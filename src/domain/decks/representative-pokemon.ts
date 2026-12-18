@@ -1,4 +1,4 @@
-import { DomainViolation } from "./violations.ts";
+import { DomainViolation } from "../shared/rule-violation.ts";
 export type PokemonChoice = { id: number; name: string; english?: string };
 export function validPokemonId(value: unknown): value is number {
   return (

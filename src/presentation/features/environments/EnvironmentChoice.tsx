@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { Row } from "../../../domain/domain";
-import { formatOf } from "../../../domain/environments";
+import type { StoredRecord } from "../../../application/records/stored-record";
+import { formatOf } from "../../../domain/regulations/regulation";
 import { Input } from "../../../shared/ui/Controls";
 import { SelectControl } from "../../../shared/ui/Select";
 export function EnvironmentChoice({
@@ -9,7 +9,7 @@ export function EnvironmentChoice({
   value,
   name = "environment_id",
 }: {
-  environments: Row[];
+  environments: StoredRecord[];
   current: string;
   value?: string;
   name?: string;

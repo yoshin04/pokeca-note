@@ -1,7 +1,7 @@
 import type { Repository } from "../application/ports";
-import type { Row } from "../domain/domain";
+import type { StoredRecord } from "../application/records/stored-record";
 import { pokemonChoices } from "../application/pokemonRecords";
-import { validatePokemonChoices } from "../domain/pokemon";
+import { validatePokemonChoices } from "../domain/decks/representative-pokemon";
 import { typeSeeds } from "./demoSeeds";
 export function createDemoRepository(
   demo: boolean,
@@ -13,7 +13,7 @@ export function createDemoRepository(
       const n = Math.floor(Math.random() * 16);
       return (c === "x" ? n : (n & 3) | 8).toString(16);
     });
-  const extra: Row = {
+  const extra: StoredRecord = {
     id: "00000000-0000-0000-0000-000000000002",
     name: "エクストラ",
     format: "エクストラ",
@@ -21,7 +21,7 @@ export function createDemoRepository(
     latest_mark: null,
     starts: "2026-12-17",
   };
-  const initial: Record<string, Row[]> = {
+  const initial: Record<string, StoredRecord[]> = {
     environments: [
       {
         id: "00000000-0000-0000-0000-000000000001",
@@ -38,7 +38,7 @@ export function createDemoRepository(
     ],
     profiles: [{ id: "demo", role: "admin" }],
   };
-  function local(): Record<string, Row[]> {
+  function local(): Record<string, StoredRecord[]> {
     if (!demo)
       throw Error(
         configurationError ||
@@ -46,7 +46,7 @@ export function createDemoRepository(
       );
     const state = JSON.parse(
       localStorage.getItem("pokeca-demo-v1") || JSON.stringify(initial),
-    ) as Record<string, Row[]>;
+    ) as Record<string, StoredRecord[]>;
     if (!state.environments.some((e) => e.format === "エクストラ")) {
       state.environments.push(extra);
       persist(state);
@@ -112,10 +112,10 @@ export function createDemoRepository(
     if (updated) persist(state);
     return state;
   }
-  function persist(state: Record<string, Row[]>) {
+  function persist(state: Record<string, StoredRecord[]>) {
     localStorage.setItem("pokeca-demo-v1", JSON.stringify(state));
   }
-  async function list(table: string): Promise<Row[]> {
+  async function list(table: string): Promise<StoredRecord[]> {
     return local()[table] ?? [];
   }
   async function save(table: string, row: Record<string, unknown>) {
@@ -198,7 +198,7 @@ export function createDemoRepository(
     };
     state[table] = [...rows.filter((r) => r.id !== id), next];
     persist(state);
-    return next as Row;
+    return next as StoredRecord;
   }
   async function remove(table: string, id: string) {
     const state = local();

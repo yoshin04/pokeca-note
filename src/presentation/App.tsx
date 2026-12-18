@@ -3,7 +3,7 @@ import { Button } from "../shared/ui/Controls";
 import { SelectControl } from "../shared/ui/Select";
 import { AuthEntry } from "./features/membership/AuthEntry";
 
-import type { Row } from "../domain/domain";
+import type { StoredRecord } from "../application/records/stored-record";
 import "./style.css";
 
 import {
@@ -17,7 +17,7 @@ const roleLabel: Record<string, string> = {
   guest: "一般ゲスト",
 };
 
-const str = (r: Row | undefined, k: string) => String(r?.[k] ?? "");
+const str = (r: StoredRecord | undefined, k: string) => String(r?.[k] ?? "");
 
 import { useAppController } from "./hooks/useAppController";
 import { DeckTypesPage } from "./pages/DeckTypesPage";

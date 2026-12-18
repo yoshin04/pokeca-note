@@ -9,7 +9,7 @@ flowchart TD
   Root --> Context[presentation: ServicesContext]
   Pages[presentation: pages / features / hooks / routing] --> Context
   Pages --> UI[shared/ui: native controls]
-  Pages --> Domain[domain: pure rules and persisted shapes]
+  Pages --> Domain[domain: pure business values and rules]
   UseCases --> Domain
   Infra --> UseCases
   Infra --> Domain
@@ -36,7 +36,7 @@ flowchart TD
 `StudyPage → saveStudy → Repository + ImageStore → Supabase RPC/Storage`。
 座学はまず本人だけの保存先を確定し、旧構築画像を資料固有の場所へコピーしてから保存します。既存の構築snapshotは再取得しないので、元の変更で過去記録を上書きしません。共有はbegin/copy/finish、失敗時remove/cancel。回収にも失敗した場合は未公開であることと回収導線を明示します。単なるCRUDのために同名のpass-through use caseは増やしません。
 
-旧Rowは既存の動的metadataとの互換DTOとして残します。本文JSONのRichTextNode構造・見出し・テンプレートはpresentation/features/studies/editorDocumentで扱い、domainは本文文字列に対するアンカー一致を判定します。独自の型名へ変えただけでeditor構造をdomainへ残すことはしません。schemaとRLS、Auth UUID、Storage path、アンカーのrevision/quote/context、既存localStorageキーは変更しません。カードビルダーは通常UIへ復活させません。
+汎用の保存行はapplication/records/stored-record.tsのStoredRecordとして外側へ置き、domainは参照しません。本文JSONのRichTextNode構造・見出し・テンプレートはpresentation/features/studies/editorDocumentで扱い、domainは本文文字列に対するアンカー一致を判定します。独自の型名へ変えただけでeditor構造をdomainへ残すことはしません。schemaとRLS、Auth UUID、Storage path、アンカーのrevision/quote/context、既存localStorageキーは変更しません。カードビルダーは通常UIへ復活させません。
 
 ## 汎用UI
 
@@ -53,3 +53,19 @@ Buttonはvariant/sizeとnative disabled/type/aria/refを保持、Input/Textarea�
 importに加えてexportの利用者と目的を確認します。表示名/候補制限/ラベル連結/HTML/editor node/文言付きエラー/外部予定形式はpureでもdomainへ置きません。業務上の分類・上限・重複・revisionと引用の一致・公開情報whitelistはdomainに残します。具体的移動一覧とASCII routeスキームは [ADR 0002](docs/adr/0002-domain-meaning-and-routes.md) を参照してください。
 
 ページの内部IDとURLはASCII、日本語表示はpresentation/routing/routesのlabel表です。`#/studies`、`#/my-studies`、`#/deck-types`、`#/practices`、`#/admin/environments`を使用し、旧日本語hashはreplace互換遷移します。Googleの実パス/auth/callbackは維持します。
+
+## 業務概念によるモジュール名
+
+`domain/domain.ts`と互換reexportはありません。domainの現在の構成は次の通りです。値と関連ルールを同じ業務モジュールに置きます。
+
+```text
+domain/
+  studies/review-anchor.ts
+  decks/representative-pokemon.ts
+  practices/practice.ts
+  regulations/regulation.ts
+  shared/rule-violation.ts
+application/records/stored-record.ts  # repository互換DTO、domainの外側
+```
+
+移動表・テスト配置・他レイヤ点検は [ADR 0003](docs/adr/0003-business-module-names.md) を参照してください。`npm run test:architecture`は境界ルール試験とproduction moduleの循環/曖昧な集約名を検査します。

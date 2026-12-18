@@ -1,11 +1,11 @@
-import type { Row } from "../domain/domain";
+import type { StoredRecord } from "./records/stored-record";
 export type CopyJob = {
   id: string;
   files: { bucket: string; src: string; dest: string }[];
 };
 export interface Repository {
-  list(table: string): Promise<Row[]>;
-  save(table: string, row: Record<string, unknown>): Promise<Row>;
+  list(table: string): Promise<StoredRecord[]>;
+  save(table: string, row: Record<string, unknown>): Promise<StoredRecord>;
   remove(table: string, id: string): Promise<void>;
   rpc(name: string, args?: Record<string, unknown>): Promise<unknown>;
   localId(): string;
@@ -36,12 +36,15 @@ export interface Authentication {
   verifiedUser(): Promise<boolean>;
 }
 export interface PokemonCatalog {
-  load(): Promise<import("../domain/pokemon").PokemonChoice[]>;
+  load(): Promise<
+    import("../domain/decks/representative-pokemon").PokemonChoice[]
+  >;
   spritePath(id: unknown): string | undefined;
 }
-export type CalendarInput = import("../domain/practices").CalendarDisclosure & {
-  title: string;
-};
+export type CalendarInput =
+  import("../domain/practices/practice").CalendarDisclosure & {
+    title: string;
+  };
 export interface AppServices extends Repository, Authentication {
   calendar(input: CalendarInput): { ics: string; google: string };
   pokemonCatalog: PokemonCatalog;
@@ -51,10 +54,10 @@ export interface AppServices extends Repository, Authentication {
   images: ImageStore;
   imageURL(path: string): Promise<string>;
   abortSnapshot(job: CopyJob): Promise<void>;
-  shareSnapshot(source: Row, target: string | null): Promise<string>;
+  shareSnapshot(source: StoredRecord, target: string | null): Promise<string>;
   saveStudy(
     input: Record<string, unknown>,
-    previous?: Row,
+    previous?: StoredRecord,
     refreshDecks?: boolean,
-  ): Promise<Row>;
+  ): Promise<StoredRecord>;
 }

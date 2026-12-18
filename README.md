@@ -79,3 +79,5 @@ SQL/HTTP試験はローカルの架空fixtureを作って片付けます。CLI�
 責務・依存方向・汎用UIの配置は [architecture](architecture.md)、移行判断と制約は [ADR 0001](docs/adr/0001-clean-boundaries.md) を参照してください。`npm run lint` で依存方向、`npm run test:architecture` で境界ルール自体を検証します。
 
 表示とdomainの境界・旧URL互換の詳細は [ADR 0002](docs/adr/0002-domain-meaning-and-routes.md) を参照してください。座学URLは `http://127.0.0.1:5186/#/studies`、デモは `http://localhost:5173/#/studies` です。見出しを変更してもルートIDは変えません。
+
+domainの業務別配置と保存DTOの分離は [ADR 0003](docs/adr/0003-business-module-names.md) を参照してください。

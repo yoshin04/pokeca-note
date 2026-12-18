@@ -1,16 +1,16 @@
-import type { Row } from "../../../domain/domain";
-export const typeLabel = (type: Row | undefined) =>
+import type { StoredRecord } from "../../../application/records/stored-record";
+export const typeLabel = (type: StoredRecord | undefined) =>
   type
     ? `${String(type.family)}${type.variant ? " / " + String(type.variant) : ""}`
     : "";
 export function selectedType(
-  doc: Row | undefined,
+  doc: StoredRecord | undefined,
   side: "used" | "opponent",
-  types: Row[],
-  legacyDecks: Row[] = [],
-): Row | undefined {
+  types: StoredRecord[],
+  legacyDecks: StoredRecord[] = [],
+): StoredRecord | undefined {
   const m = (doc?.metadata ?? {}) as Record<string, unknown>;
-  const saved = m[side + "_type"] as Row | undefined;
+  const saved = m[side + "_type"] as StoredRecord | undefined;
   if (saved) {
     const live = types.find((t) => t.id === saved.id);
     if (
@@ -32,7 +32,7 @@ export function selectedType(
   const key = side === "used" ? "deck" : "opponent",
     labelKey = side === "used" ? "from" : "to";
   const legacy = (m[key + "Snapshot"] ??
-    legacyDecks.find((d) => d.id === m[key])) as Row | undefined;
+    legacyDecks.find((d) => d.id === m[key])) as StoredRecord | undefined;
   const found =
     types.find((t) => t.id === m[key]) ??
     types.find((t) => typeLabel(t) === m[labelKey]);

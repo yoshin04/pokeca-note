@@ -1,5 +1,5 @@
-import type { Row } from "../domain/domain";
-export const typeSeeds: Row[] = [
+import type { StoredRecord } from "../application/records/stored-record";
+export const typeSeeds: StoredRecord[] = [
   ["1", "ドラパルト", "", "ドラパルト", "ド"],
   ["2", "ドラパルト", "ボムドラパ", "ボムドラパ", "ド"],
   ["3", "ドラパルト", "バシャドラパ", "バシャドラパ", "ド"],

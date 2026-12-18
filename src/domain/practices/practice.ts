@@ -1,4 +1,4 @@
-import { DomainViolation } from "./violations";
+import { DomainViolation } from "../shared/rule-violation";
 export type CalendarDisclosure = {
   id: string;
   location: string;

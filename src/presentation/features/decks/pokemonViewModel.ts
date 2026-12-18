@@ -1,5 +1,5 @@
 import { pokemonChoices } from "../../../application/pokemonRecords";
-import type { PokemonChoice } from "../../../domain/pokemon";
+import type { PokemonChoice } from "../../../domain/decks/representative-pokemon";
 export function pokemonNames(type: Record<string, unknown>) {
   return pokemonChoices(type)
     .map((p) => p.name)

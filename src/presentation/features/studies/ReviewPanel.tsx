@@ -3,12 +3,17 @@ import { Button, Input, Textarea } from "../../../shared/ui/Controls";
 import { SelectControl } from "../../../shared/ui/Select";
 import { useServices } from "../../ServicesContext";
 
-import type { Anchor, Row, Scene } from "../../../domain/domain";
-import { anchorValid, makeAnchor, sceneText } from "../../../domain/domain";
+import type { Anchor, Scene } from "../../../domain/studies/review-anchor";
+import type { StoredRecord } from "../../../application/records/stored-record";
+import {
+  anchorValid,
+  makeAnchor,
+  sceneText,
+} from "../../../domain/studies/review-anchor";
 type Props = {
-  document: Row;
-  threads: Row[];
-  comments: Row[];
+  document: StoredRecord;
+  threads: StoredRecord[];
+  comments: StoredRecord[];
   user: string;
   refresh: () => Promise<void>;
   run: (fn: () => Promise<void>) => Promise<void>;

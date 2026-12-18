@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from "react";
 import { typeLabel } from "./deckViewModel";
-import type { Row } from "../../../domain/domain";
-import type { PokemonChoice } from "../../../domain/pokemon";
+import type { StoredRecord } from "../../../application/records/stored-record";
+import type { PokemonChoice } from "../../../domain/decks/representative-pokemon";
 import {
   pokemonChoices,
   pokemonFields,
@@ -17,9 +17,9 @@ export function DeckTypePicker({
   onChange,
 }: {
   label: string;
-  types: Row[];
-  value?: Row;
-  onChange: (type: Row | undefined) => void;
+  types: StoredRecord[];
+  value?: StoredRecord;
+  onChange: (type: StoredRecord | undefined) => void;
 }) {
   const [query, setQuery] = useState("");
   const candidates = types.filter((t) =>
@@ -98,7 +98,7 @@ export function DeckTypeMaster({
   editingId?: string;
   onEdit: (id?: string) => void;
   onList: () => void;
-  types: Row[];
+  types: StoredRecord[];
   user: string;
   role: string;
   onSave: (payload: Record<string, unknown>, id?: string) => Promise<void>;
@@ -107,7 +107,7 @@ export function DeckTypeMaster({
   const editing = types.find((t) => t.id === editingId);
   const [icon, setIcon] = useState("◈"),
     [pokemon, setPokemon] = useState<PokemonChoice[]>([]);
-  const edit = (type?: Row) => {
+  const edit = (type?: StoredRecord) => {
     setPokemon(type ? pokemonChoices(type) : []);
     setIcon(String(type?.icon ?? "◈"));
   };

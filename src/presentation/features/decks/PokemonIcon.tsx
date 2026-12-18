@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Row } from "../../../domain/domain";
+import type { StoredRecord } from "../../../application/records/stored-record";
 import { pokemonChoices } from "../../../application/pokemonRecords";
 import { useServices } from "../../ServicesContext";
 function Single({
@@ -46,7 +46,7 @@ export function PokemonIcon({
   type,
   labels = true,
 }: {
-  type: Row;
+  type: StoredRecord;
   labels?: boolean;
 }) {
   const choices = pokemonChoices(type);
@@ -76,7 +76,13 @@ export function PokemonIcon({
   );
 }
 
-export function DeckDisplay({ type, label }: { type: Row; label?: string }) {
+export function DeckDisplay({
+  type,
+  label,
+}: {
+  type: StoredRecord;
+  label?: string;
+}) {
   return (
     <span className="deck-display">
       <PokemonIcon type={type} />

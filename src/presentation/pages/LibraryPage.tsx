@@ -1,7 +1,7 @@
 import { Button, Input } from "../../shared/ui/Controls";
 import { SelectControl } from "../../shared/ui/Select";
 
-import type { Row } from "../../domain/domain";
+import type { StoredRecord } from "../../application/records/stored-record";
 import "../style.css";
 
 import { selectedType } from "../features/decks/deckViewModel";
@@ -17,7 +17,7 @@ const kindLabel: Record<string, string> = {
   video: "動画研究",
   reflection: "振り返り",
 };
-const str = (r: Row | undefined, k: string) => String(r?.[k] ?? "");
+const str = (r: StoredRecord | undefined, k: string) => String(r?.[k] ?? "");
 
 import type { AppController } from "../hooks/useAppController";
 export function LibraryPage({

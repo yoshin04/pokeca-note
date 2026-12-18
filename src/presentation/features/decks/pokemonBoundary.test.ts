@@ -6,7 +6,7 @@ import {
 } from "../../../infrastructure/spriteSource";
 import { pokemonChoices } from "../../../application/pokemonRecords";
 import { searchPokemon } from "./pokemonViewModel";
-import { validatePokemonChoices } from "../../../domain/pokemon";
+import { validatePokemonChoices } from "../../../domain/decks/representative-pokemon";
 it("permits only pinned HTTPS PNG source and ignores arbitrary URLs", () => {
   const good = remoteSpriteURL(887);
   expect(allowedSpriteURL(good)).toBe(true);

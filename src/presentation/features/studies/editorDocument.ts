@@ -6,7 +6,7 @@ export type RichTextNode = {
   text?: string;
   marks?: { type: string; attrs?: Record<string, unknown> }[];
 };
-import type { Row } from "../../../domain/domain";
+import type { StoredRecord } from "../../../application/records/stored-record";
 export const legacyFields = [
   ["advantage", "有利・不利と理由"],
   ["unpleasant", "されて嫌な動き"],
@@ -26,7 +26,7 @@ const paragraphs = (text: string): RichTextNode[] =>
     type: "paragraph",
     ...(line ? { content: [textNode(line)] } : {}),
   }));
-export function hasLegacy(d: Row) {
+export function hasLegacy(d: StoredRecord) {
   const m = (d.metadata ?? {}) as Record<string, unknown>;
   return (
     m.unifiedBodyVersion !== 1 &&
@@ -34,7 +34,7 @@ export function hasLegacy(d: Row) {
       (Array.isArray(m.scenes) && m.scenes.length > 0))
   );
 }
-export function unifiedBody(d?: Row): RichTextNode {
+export function unifiedBody(d?: StoredRecord): RichTextNode {
   const original = structuredClone(
     d?.body ?? { type: "doc", content: [{ type: "paragraph" }] },
   ) as RichTextNode;

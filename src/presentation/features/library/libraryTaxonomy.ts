@@ -1,9 +1,9 @@
-import type { Row } from "../../../domain/domain";
+import type { StoredRecord } from "../../../application/records/stored-record";
 export const deckParts = (value: unknown) => {
   const [family = "", ...rest] = String(value ?? "").split(/\s*[/／]\s*/);
   return { family, variant: rest.join(" / ") };
 };
-export function taxonomy(documents: Row[], decks: Row[]) {
+export function taxonomy(documents: StoredRecord[], decks: StoredRecord[]) {
   const map = new Map<string, Set<string>>();
   const add = (family: string, variant: string) => {
     if (!family) return;

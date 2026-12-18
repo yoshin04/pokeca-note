@@ -1,4 +1,7 @@
-import { calendarDisclosure, assertPracticeRange } from "../domain/practices";
+import {
+  calendarDisclosure,
+  assertPracticeRange,
+} from "../domain/practices/practice";
 const escapeICS = (s: string) =>
   s
     .replace(/\\/g, "\\\\")

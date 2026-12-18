@@ -1,12 +1,12 @@
-import { formatOf } from "../../domain/environments";
+import { formatOf } from "../../domain/regulations/regulation";
 import { Button, Input } from "../../shared/ui/Controls";
 import { SelectControl } from "../../shared/ui/Select";
 
-import type { Row } from "../../domain/domain";
-import { marks } from "../../domain/domain";
+import type { StoredRecord } from "../../application/records/stored-record";
+import { marks } from "../../domain/regulations/regulation";
 import "../style.css";
 
-const str = (r: Row | undefined, k: string) => String(r?.[k] ?? "");
+const str = (r: StoredRecord | undefined, k: string) => String(r?.[k] ?? "");
 
 import type { AppController } from "../hooks/useAppController";
 export function EnvironmentPage({

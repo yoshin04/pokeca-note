@@ -1,5 +1,5 @@
-import { DomainViolation } from "../domain/violations";
-import type { ViolationCode } from "../domain/violations";
+import { DomainViolation } from "../domain/shared/rule-violation";
+import type { ViolationCode } from "../domain/shared/rule-violation";
 const messages: Record<ViolationCode, string> = {
   "pokemon.limit": "代表ポケモンは最大2匹です",
   "pokemon.identity": "代表ポケモンのIDと名前を確認してください",

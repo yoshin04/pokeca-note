@@ -1,6 +1,6 @@
 import { Button, Textarea } from "../../shared/ui/Controls";
 
-import type { Row } from "../../domain/domain";
+import type { StoredRecord } from "../../application/records/stored-record";
 import { useServices } from "../ServicesContext";
 import "../style.css";
 
@@ -11,7 +11,7 @@ const localDate = (value: string) => {
     .slice(0, 16);
 };
 
-const str = (r: Row | undefined, k: string) => String(r?.[k] ?? "");
+const str = (r: StoredRecord | undefined, k: string) => String(r?.[k] ?? "");
 
 import type { AppController } from "../hooks/useAppController";
 export function PracticesPage({

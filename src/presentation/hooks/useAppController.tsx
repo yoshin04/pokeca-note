@@ -2,7 +2,7 @@ import { userMessage } from "../violationMessages";
 import { useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import React, { useEffect, useRef, useState } from "react";
-import { formatOf } from "../../domain/environments";
+import { formatOf } from "../../domain/regulations/regulation";
 import { unifiedBody } from "../features/studies/editorDocument";
 import { Input } from "../../shared/ui/Controls";
 import { useServices } from "../ServicesContext";
@@ -10,13 +10,13 @@ import { PrivateImage } from "../features/studies/PrivateImage";
 import { useNavigation } from "../routing/useNavigation";
 import { useLibraryFilters } from "./useLibraryFilters";
 
-import type { Row } from "../../domain/domain";
+import type { StoredRecord } from "../../application/records/stored-record";
 import "../style.css";
 
 import { selectedType } from "../features/decks/deckViewModel";
 import { EnvironmentChoice } from "../features/environments/EnvironmentChoice";
 
-const str = (r: Row | undefined, k: string) => String(r?.[k] ?? "");
+const str = (r: StoredRecord | undefined, k: string) => String(r?.[k] ?? "");
 
 export function useAppController() {
   const {
@@ -47,15 +47,15 @@ export function useAppController() {
     clean,
     markDirty,
   } = useNavigation();
-  const [tables, setTables] = useState<Record<string, Row[]>>({}),
+  const [tables, setTables] = useState<Record<string, StoredRecord[]>>({}),
     [user, setUser] = useState(demo ? "demo" : ""),
     [inviteToken, setInviteToken] = useState(() => captureInvite()),
     [error, setError] = useState(() => inviteError()),
-    [selected, setSelected] = useState<Row>(),
-    [usedType, setUsedType] = useState<Row>(),
-    [opponentType, setOpponentType] = useState<Row>(),
+    [selected, setSelected] = useState<StoredRecord>(),
+    [usedType, setUsedType] = useState<StoredRecord>(),
+    [opponentType, setOpponentType] = useState<StoredRecord>(),
     [editorText, setEditorText] = useState(""),
-    [environmentDraft, setEnvironmentDraft] = useState<Row>(),
+    [environmentDraft, setEnvironmentDraft] = useState<StoredRecord>(),
     [adminFormat, setAdminFormat] = useState("スタンダード");
   const [deckQuery, setDeckQuery] = useState("");
   const authUserRef = useRef(user);
@@ -200,7 +200,7 @@ export function useAppController() {
     : String(ownProfile?.status ?? "loading");
   const role =
     membershipStatus === "active" ? str(ownProfile, "role") : "guest";
-  const open = (r?: Row, readOnly = false) => {
+  const open = (r?: StoredRecord, readOnly = false) => {
     if (!setPage(readOnly ? "study-detail" : "study-edit", r?.id || "new"))
       return;
     loadedRoute.current =

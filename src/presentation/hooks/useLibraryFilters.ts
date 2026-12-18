@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { deckParts, taxonomy } from "../features/library/libraryTaxonomy";
-import type { Row } from "../../domain/domain";
-import { formatOf } from "../../domain/environments";
+import type { StoredRecord } from "../../application/records/stored-record";
+import { formatOf } from "../../domain/regulations/regulation";
 import { unifiedBody } from "../features/studies/editorDocument";
 const kindLabel: Record<string, string> = {
   matchup: "対面考察",
@@ -9,9 +9,9 @@ const kindLabel: Record<string, string> = {
   reflection: "振り返り",
 };
 
-const str = (r: Row | undefined, k: string) => String(r?.[k] ?? "");
+const str = (r: StoredRecord | undefined, k: string) => String(r?.[k] ?? "");
 export function useLibraryFilters(
-  rows: (name: string) => Row[],
+  rows: (name: string) => StoredRecord[],
   current: string,
   mine?: string,
 ) {
@@ -25,11 +25,11 @@ export function useLibraryFilters(
     [fromVariant, setFromVariant] = useState(""),
     [toVariant, setToVariant] = useState("");
 
-  const environmentOf = (r: Row) =>
+  const environmentOf = (r: StoredRecord) =>
     rows("environments").find((e) => e.id === r.environment_id);
-  const matchesFormat = (r: Row) =>
+  const matchesFormat = (r: StoredRecord) =>
     !formatFilter || formatOf(environmentOf(r)) === formatFilter;
-  const environmentBadge = (r: Row) => {
+  const environmentBadge = (r: StoredRecord) => {
     const e = environmentOf(r);
     return `${formatOf(e)} · ${str(e, "name")}${formatOf(e) === "スタンダード" && r.environment_id !== current ? " · 過去環境" : ""}`;
   };

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { Row } from "../../../domain/domain";
-import { formatOf } from "../../../domain/environments";
+import type { StoredRecord } from "../../../application/records/stored-record";
+import { formatOf } from "../../../domain/regulations/regulation";
 import { hasLegacy, studyTemplate, unifiedBody } from "./editorDocument";
 describe("non destructive unified study", () => {
-  const d: Row = {
+  const d: StoredRecord = {
     id: "old",
     revision: 7,
     body: {

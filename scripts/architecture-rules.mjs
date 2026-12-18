@@ -99,6 +99,8 @@ export default {
             "HTMLElement",
             "RichTextNode",
             "JSONContent",
+            "StoredRecord",
+            "Row",
           ].includes(n.name)
         )
           context.report({

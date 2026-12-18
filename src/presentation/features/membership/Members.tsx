@@ -3,7 +3,7 @@ import { Button, Input } from "../../../shared/ui/Controls";
 import { SelectControl } from "../../../shared/ui/Select";
 import { useServices } from "../../ServicesContext";
 
-import type { Row } from "../../../domain/domain";
+import type { StoredRecord } from "../../../application/records/stored-record";
 const roleNames: Record<string, string> = {
   admin: "管理者",
   core: "コア",
@@ -20,7 +20,7 @@ export function PendingMembership({
   onAccepted,
   run,
 }: {
-  profile?: Row;
+  profile?: StoredRecord;
   token: string;
   onAccepted: () => Promise<void>;
   run: (fn: () => Promise<void>) => Promise<void>;
@@ -125,8 +125,8 @@ export function MemberManager({
 }) {
   const { demo, rpc } = useServices();
 
-  const [members, setMembers] = useState<Row[]>([]),
-    [invites, setInvites] = useState<Row[]>([]),
+  const [members, setMembers] = useState<StoredRecord[]>([]),
+    [invites, setInvites] = useState<StoredRecord[]>([]),
     [query, setQuery] = useState(""),
     [link, setLink] = useState(""),
     [note, setNote] = useState("");
@@ -135,8 +135,8 @@ export function MemberManager({
       rpc("admin_members", {}),
       rpc("admin_invites", {}),
     ]);
-    setMembers(m as Row[]);
-    setInvites(i as Row[]);
+    setMembers(m as StoredRecord[]);
+    setInvites(i as StoredRecord[]);
   };
   useEffect(() => {
     void run(load);

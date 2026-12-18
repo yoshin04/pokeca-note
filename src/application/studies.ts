@@ -1,4 +1,4 @@
-import type { Row } from "../domain/domain";
+import type { StoredRecord } from "./records/stored-record";
 import type { CopyJob, ImageStore, Repository } from "./ports";
 export function createStudyUseCases(
   repository: Repository,
@@ -17,7 +17,7 @@ export function createStudyUseCases(
     await rpc("cancel_snapshot", { target: job.id });
   }
   async function shareSnapshot(
-    source: Row,
+    source: StoredRecord,
     target: string | null,
   ): Promise<string> {
     if (demo) {
@@ -80,7 +80,7 @@ export function createStudyUseCases(
   // Capture selected construction contents in the study's own permission boundary.
   async function saveStudy(
     input: Record<string, unknown>,
-    previous?: Row,
+    previous?: StoredRecord,
     refreshDecks = false,
   ) {
     const metadata = structuredClone(input.metadata) as Record<string, unknown>;

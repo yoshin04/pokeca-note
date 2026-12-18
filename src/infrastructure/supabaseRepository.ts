@@ -1,13 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Repository } from "../application/ports";
-import type { Row } from "../domain/domain";
-import { validatePokemonChoices } from "../domain/pokemon";
+import type { StoredRecord } from "../application/records/stored-record";
+import { validatePokemonChoices } from "../domain/decks/representative-pokemon";
 export function createSupabaseRepository(db: SupabaseClient): Repository {
   const localId = () => globalThis.crypto.randomUUID();
-  async function list(table: string): Promise<Row[]> {
+  async function list(table: string): Promise<StoredRecord[]> {
     const { data, error } = await db.from(table).select("*");
     if (error) throw error;
-    return data as Row[];
+    return data as StoredRecord[];
   }
   async function save(table: string, row: Record<string, unknown>) {
     if (table === "deck_types" && row.representative_pokemon !== undefined)
@@ -19,7 +19,7 @@ export function createSupabaseRepository(db: SupabaseClient): Repository {
         payload: row,
       });
       if (error) throw error;
-      return data as Row;
+      return data as StoredRecord;
     }
     const request = row.id
       ? db
@@ -33,7 +33,7 @@ export function createSupabaseRepository(db: SupabaseClient): Repository {
       : db.from(table).insert(row);
     const { data, error } = await request.select().single();
     if (error) throw error;
-    return data as Row;
+    return data as StoredRecord;
   }
   async function remove(table: string, id: string) {
     const { error } = await db.from(table).delete().eq("id", id);

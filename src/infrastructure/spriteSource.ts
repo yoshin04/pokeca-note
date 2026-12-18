@@ -1,4 +1,4 @@
-import { validPokemonId } from "../domain/pokemon.ts";
+import { validPokemonId } from "../domain/decks/representative-pokemon.ts";
 export const SPRITES_REVISION = "d7b009d97244ac1454f6ef44ed808ad5b9f8edab";
 export function allowedSpriteURL(value: string) {
   try {

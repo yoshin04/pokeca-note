@@ -1,4 +1,7 @@
-export type Row = { id: string; [key: string]: unknown };
+export type SceneReviewTarget = {
+  sceneId?: string;
+  context?: Partial<Pick<Scene, "game" | "player" | "turn">> | null;
+};
 export type Anchor = {
   documentId: string;
   revision: number;
@@ -20,9 +23,6 @@ export function anchorValid(
     Array.from(text).slice(a.from, a.to).join("") === a.quote
   );
 }
-export const marks = Array.from({ length: 26 }, (_, i) =>
-  String.fromCharCode(65 + i),
-);
 export type Scene = {
   id: string;
   game: string;
@@ -43,14 +43,17 @@ export const sceneContext = (scene: Partial<Scene>) => ({
   player: scene.player ?? "",
   turn: scene.turn ?? "",
 });
-export function sceneBoundary(thread: Row, scene: Partial<Scene> | undefined) {
-  const context = thread.scene_context as Record<string, string> | null;
+export function sceneBoundary(
+  thread: SceneReviewTarget,
+  scene: Partial<Scene> | undefined,
+) {
+  const context = thread.context;
   return Boolean(
     scene &&
-    thread.scene_id === scene.id &&
+    thread.sceneId === scene.id &&
     context &&
     ["game", "player", "turn"].every(
-      (k) => context[k] === scene[k as keyof Scene],
+      (k) => context[k as keyof typeof context] === scene[k as keyof Scene],
     ),
   );
 }

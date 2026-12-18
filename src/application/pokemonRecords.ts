@@ -1,5 +1,8 @@
-import { validPokemonId, validatePokemonChoices } from "../domain/pokemon";
-import type { PokemonChoice } from "../domain/pokemon";
+import {
+  validPokemonId,
+  validatePokemonChoices,
+} from "../domain/decks/representative-pokemon";
+import type { PokemonChoice } from "../domain/decks/representative-pokemon";
 export function pokemonChoices(type: Record<string, unknown>): PokemonChoice[] {
   if (Array.isArray(type.representative_pokemon))
     return type.representative_pokemon
