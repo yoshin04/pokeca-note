@@ -1,0 +1,132 @@
+import { pkceProblem } from "./authConfig";
+import { db, demo, configurationError } from "./data";
+const key = "pokeca-pending-invite";
+export function captureInvite() {
+  const url = new URL(window.location.href);
+  const token = url.searchParams.get("invite");
+  if (token !== null) {
+    if (/^[0-9a-f]{64}$/.test(token) || (demo && token.startsWith("demo-"))) {
+      sessionStorage.setItem(key, token);
+      sessionStorage.removeItem("pokeca-invite-error");
+    } else {
+      sessionStorage.removeItem(key);
+      sessionStorage.setItem(
+        "pokeca-invite-error",
+        "招待リンクが無効です。管理者に新しい招待を依頼してください。",
+      );
+    }
+    url.searchParams.delete("invite");
+    history.replaceState({}, "", url.pathname + url.search + url.hash);
+  }
+  return sessionStorage.getItem(key) ?? "";
+}
+export function clearInvite() {
+  sessionStorage.removeItem(key);
+}
+let redirect: Promise<void> | undefined;
+export function finishAuthRedirect() {
+  if (!db) return Promise.resolve();
+  if (!redirect)
+    redirect = (async () => {
+      const url = new URL(window.location.href);
+      if (url.pathname !== "/auth/callback") return;
+      try {
+        const error =
+          url.searchParams.get("error") ??
+          (url.searchParams.has("error_description") ? "provider_error" : null);
+        if (error)
+          throw Error(
+            error === "access_denied"
+              ? "Googleログインがキャンセルされました。もう一度ログインできます。"
+              : "Google認証を完了できませんでした。設定と戻り先を確認して再試行してください。",
+          );
+        const code = url.searchParams.get("code");
+        if (!code)
+          throw Error(
+            "認証コードがありません。最初のログイン画面からやり直してください。",
+          );
+        const problem = pkceProblem(
+          window.isSecureContext,
+          Boolean(globalThis.crypto?.subtle),
+        );
+        if (problem) throw Error(problem);
+        if (code) {
+          const result = await db!.auth.exchangeCodeForSession(code);
+          if (result.error)
+            throw Error(
+              "認証コードが無効・期限切れか、開始したブラウザと異なります。同じブラウザの同じURLでログインをやり直してください。",
+            );
+        }
+      } finally {
+        history.replaceState({}, "", "/");
+      }
+    })();
+  return redirect;
+}
+export async function loginProblem() {
+  if (demo) return "デモでは実認証を行いません";
+  if (configurationError) return configurationError;
+  const problem = pkceProblem(
+    window.isSecureContext,
+    Boolean(globalThis.crypto?.subtle),
+  );
+  if (problem) return problem;
+  const api = new URL(import.meta.env.VITE_SUPABASE_URL);
+  if (
+    !["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(api.hostname)
+  )
+    return "この端末のlocalhostはPCを指しません。到達可能な認証APIとHTTPSを設定してください。";
+  try {
+    const response = await fetch(
+      new URL(
+        "auth/v1/settings",
+        api.href.endsWith("/") ? api.href : api.href + "/",
+      ),
+      {
+        headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY },
+        signal: AbortSignal.timeout(8000),
+      },
+    );
+    if (!response.ok)
+      return "認証APIに接続できません。PCのローカルSupabaseと公開キーの設定を確認してください。";
+    const settings = await response.json();
+    return settings.external?.google === true
+      ? ""
+      : "Googleログインはサーバーで未設定です。本人のClient設定後にローカルSupabaseを再起動してください。";
+  } catch {
+    return "認証APIへ到達できません。Supabaseの起動・接続URL・通信を確認してください。";
+  }
+}
+export async function signInGoogle() {
+  if (!db) throw Error(configurationError || "デモでは実認証を行いません");
+  const problem = await loginProblem();
+  if (problem) throw Error(problem);
+  const { data, error } = await db.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: new URL("/auth/callback", location.origin).href,
+      skipBrowserRedirect: true,
+    },
+  });
+  if (error || !data.url)
+    throw Error(
+      "ログインを開始できません。認証設定と通信を確認して再試行してください。",
+    );
+  const url = new URL(data.url);
+  if (
+    url.origin !== new URL(import.meta.env.VITE_SUPABASE_URL).origin ||
+    url.searchParams.get("code_challenge_method")?.toLowerCase() !== "s256"
+  )
+    throw Error("安全なPKCEログインを準備できません。設定を確認してください。");
+  location.assign(url.href);
+}
+export async function signOut() {
+  if (db) {
+    const { error } = await db.auth.signOut({ scope: "local" });
+    if (error)
+      throw Error(
+        "この端末からログアウトしましたが、サーバーでのセッション失効を確認できません。通信復旧後に確認してください。",
+      );
+  }
+}
