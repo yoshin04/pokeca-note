@@ -71,3 +71,5 @@ SQL/HTTP試験はローカルの架空fixtureを作って片付けます。CLI�
 第三者画像、キャッシュ、調査mock、スクリーンショット、ログ、env実値、DBダンプ、実メンバー/メール情報、個人LANアドレスはコード/履歴に含めません。ループバックURLは開発設定、example.invalid等は試験fixtureです。
 
 本人作成コードの再利用ライセンスは未設定です。公開閲覧と再利用許諾は別で、依存OSSは各ライセンスに従います。Pokémon等の名称・素材に勝手にライセンスを適用せず、権利保証や公式関係を主張しません。[第三者素材と任意のローカル補助](docs/assets.md)を参照してください。
+
+既存クラウドSupabaseへの接続はローカルと別の`.env.cloud.local`と`npm run dev:cloud`（PC5186）を使用します。[接続先/スキーマの事前監査](docs/cloud-connection.md)を済ませるまでDB適用は行いません。`npm run test:cloud-config`で公開キー限定/接続先分離の設定検証を行えます。

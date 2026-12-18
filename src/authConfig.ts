@@ -34,5 +34,5 @@ export function authConfiguration(
 export function pkceProblem(secure: boolean, subtle: boolean): string {
   return secure && subtle
     ? ""
-    : "このHTTP/LANページでは安全なGoogleログインを開始できません。PCで http://127.0.0.1:5185/ を開くか、承認済みのHTTPS環境を使用してください。スマホのlocalhostはPCを指しません。";
+    : "このHTTP/LANページでは安全なGoogleログインを開始できません。PCのloopback開発URL、または承認済みのHTTPSアプリを使用してください。スマホのlocalhostはPCを指しません。";
 }
