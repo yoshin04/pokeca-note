@@ -4,7 +4,7 @@ React / TypeScript / Supabaseで作る、日本語の座学・レビュー・練
 
 ## 実装を見る
 
-このmainブランチはREADME・開発設定と最小の起動用土台です。**全実装は[feat/initial-app](https://github.com/yoshin04/pokeca-note/tree/feat/initial-app)と[初期実装Pull Request](https://github.com/yoshin04/pokeca-note/pulls)をご覧ください。** PRはレビュー用で、まだマージしていません。
+このmainブランチはREADME・開発設定と最小の起動用土台です。**全実装は[feat/initial-app](https://github.com/yoshin04/pokeca-note/tree/feat/initial-app)と[初期実装Pull Request](https://github.com/yoshin04/pokeca-note/pull/1)をご覧ください。** PRはレビュー用で、まだマージしていません。
 
 ```sh
 git switch feat/initial-app
