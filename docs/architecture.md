@@ -28,3 +28,7 @@
 deck_typesは系統/型/名称/文字アイコンを保持し、owner=nullの共通初期種類と本人専用種類を区別。本人専用は本人だけが閲覧/編集し、共通変更は管理者を照合するedit_deck_type RPCだけです。新しい資料はused_type/opponent_typeに保存時の最小記述子を持ち、from/toに検索用の系統/型を保存します。マスター編集は過去資料へ遡及しません。
 
 旧decksのidを維持した互換種類を移行時に作り、旧行/カード/コード/画像は削除しません。資料の旧構築関連は新仕様保存時に本人専用legacy_deck_linksへ保管し、共有metadataから除去します。旧共有スナップショットはそのままです。カードビルダーの旧コード/列は保管用で、通常UIからは参照しません。
+
+## ソースの責務と依存方向
+
+ソース配置・ports・composition root・汎用UI・依存lintは [ソース構成](../architecture.md) と [ADR 0001](adr/0001-clean-boundaries.md) を参照してください。この文書のRLS・Storage・snapshot境界は構成変更後も維持します。

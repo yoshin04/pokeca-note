@@ -75,3 +75,5 @@ SQL/HTTP試験はローカルの架空fixtureを作って片付けます。CLI�
 既存クラウドSupabaseへの接続はローカルと別の`.env.cloud.local`と`npm run dev:cloud`（PC5186）を使用します。[接続先/スキーマの事前監査](docs/cloud-connection.md)を済ませるまでDB適用は行いません。`npm run test:cloud-config`で公開キー限定/接続先分離の設定検証を行えます。
 
 認証環境の区別・空値設定・初期管理者の安全な承認と再読込は [Google認証と初期管理者の運用](docs/cloud-admin-operations.md) を参照してください。開発時の完了条件は [開発規約](CONTRIBUTING.md) を参照してください。
+
+責務・依存方向・汎用UIの配置は [architecture](architecture.md)、移行判断と制約は [ADR 0001](docs/adr/0001-clean-boundaries.md) を参照してください。`npm run lint` で依存方向、`npm run test:architecture` で境界ルール自体を検証します。

@@ -18,7 +18,8 @@
     "audit:public": "node scripts/check-public-files.mjs",
     "dev:cloud": "node scripts/auth-cloud.mjs",
     "cloud:doctor": "node scripts/cloud-doctor.mjs",
-    "test:cloud-config": "node --test scripts/cloud-env.test.mjs"
+    "test:cloud-config": "node --test scripts/cloud-env.test.mjs",
+    "test:architecture": "node --test scripts/architecture-rules.test.mjs"
   },
   "keywords": [],
   "author": "",

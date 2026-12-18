@@ -5,3 +5,5 @@
 環境固有のref、Auth UUID、氏名、メール、秘密、ログ、スクリーンショット、DB dumpは公開文書や履歴へ追加せず、空値またはplaceholderを使います。デモ・ローカル実Auth・クラウド実Authを区別し、権限を弱めて試験を通さないでください。
 
 DB変更前に対象と既存schema/data/migration履歴を確認し、既存データを非破壊で扱います。初期管理者設定は[専用手順](docs/cloud-admin-operations.md)に従い本人の明示承認とAuth照合を必要とします。
+
+構成変更は [architecture](architecture.md) と [ADR 0001](docs/adr/0001-clean-boundaries.md) に従います。domain/applicationへReact・SDKを持ち込まず、UIから直接SupabaseやlocalStorageを操作せずapp/runtimeでportsへ注入します。汎用UIはshared/ui、業務UIはfeature側へ置き、依存lint・関係unit/adapter統合/PCとスマホ導線の検証結果をdocsへ記録してください。

@@ -1,0 +1,133 @@
+import type { Row } from "../domain/domain";
+import type { CopyJob, ImageStore, Repository } from "./ports";
+export function createStudyUseCases(
+  repository: Repository,
+  images: ImageStore,
+  demo: boolean,
+) {
+  const { list, save, rpc, localId } = repository;
+  async function abortSnapshot(job: CopyJob) {
+    if (demo) return;
+    if (job.files.length) {
+      await images.remove(
+        "study-images",
+        job.files.map((f) => f.dest),
+      );
+    }
+    await rpc("cancel_snapshot", { target: job.id });
+  }
+  async function shareSnapshot(
+    source: Row,
+    target: string | null,
+  ): Promise<string> {
+    if (demo) {
+      const decks = await list("decks");
+      const metadata = structuredClone(source.metadata) as Record<
+        string,
+        unknown
+      >;
+      for (const key of metadata.deckTypeVersion === 1
+        ? []
+        : ["deck", "opponent"]) {
+        const d = decks.find((d) => d.id === metadata[key]);
+        if (d) metadata[key + "Snapshot"] = structuredClone(d);
+      }
+      if (metadata.unifiedBodyVersion === 1)
+        for (const key of [
+          "advantage",
+          "unpleasant",
+          "response",
+          "deepDive",
+          "summary",
+          "analysis",
+          "scenes",
+        ])
+          delete metadata[key];
+      const copy = await save("documents", {
+        ...structuredClone(source),
+        id: undefined,
+        revision: undefined,
+        metadata,
+        scope: target ? "practice" : "private",
+        practice_id: target,
+        snapshot: Boolean(target),
+        published: true,
+      });
+      return copy.id;
+    }
+    const job = (await rpc("begin_snapshot", {
+      source: source.id,
+      target,
+      expected_revision: source.revision,
+    })) as CopyJob;
+    try {
+      for (const f of job.files) {
+        await images.copy(f.bucket, f.src, f.dest, "study-images");
+      }
+      await rpc("finish_snapshot", { target: job.id });
+      return job.id;
+    } catch (error) {
+      try {
+        await abortSnapshot(job);
+      } catch {
+        throw Error(
+          "共有は公開されていません。準備画像の回収に失敗しました。「未完了の共有」から回収してください",
+        );
+      }
+      throw error;
+    }
+  }
+  // Capture selected construction contents in the study's own permission boundary.
+  async function saveStudy(
+    input: Record<string, unknown>,
+    previous?: Row,
+    refreshDecks = false,
+  ) {
+    const metadata = structuredClone(input.metadata) as Record<string, unknown>;
+    const before = (previous?.metadata ?? {}) as Record<string, unknown>;
+    let base = previous;
+    if (!base?.id)
+      base = await save("documents", { ...input, scope: "private" });
+    const copied: string[] = [];
+    try {
+      for (const key of metadata.deckTypeVersion === 1
+        ? []
+        : ["deck", "opponent"]) {
+        const id = String(metadata[key] ?? "");
+        if (!id) continue;
+        if (!refreshDecks && before[key] === id && before[key + "Snapshot"]) {
+          metadata[key + "Snapshot"] = before[key + "Snapshot"];
+          continue;
+        }
+        const deck = (await list("decks")).find((d) => d.id === id);
+        if (!deck)
+          throw Error("選択した構築を取得できません。構築を選び直してください");
+        const frozen = structuredClone(deck);
+        delete frozen.owner;
+        if (frozen.image_path && !demo) {
+          const dest = `${base.id}/${localId()}`;
+          await images.copy(
+            "deck-images",
+            String(frozen.image_path),
+            dest,
+            "study-images",
+          );
+          copied.push(dest);
+          frozen.image_path = dest;
+        }
+        metadata[key + "Snapshot"] = frozen;
+      }
+      return await save("documents", {
+        ...input,
+        id: base.id,
+        revision: base.revision,
+        metadata,
+      });
+    } catch (error) {
+      if (!demo && copied.length) await images.remove("study-images", copied);
+      throw error;
+    }
+  }
+
+  return { abortSnapshot, shareSnapshot, saveStudy };
+}

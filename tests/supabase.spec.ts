@@ -997,7 +997,7 @@ test("real local PKCE code exchange restores a session using the local email sin
     await admin.from("profiles").update({ role: "guest" }).eq("id", userId);
     await page.goto(`http://127.0.0.1:5184/?invite=${invitation.data.token}`);
     await page.evaluate(async (email) => {
-      const { db } = await import("/src/data.ts");
+      const { db } = await import("/src/app/runtime.ts");
       const { error } = await db.auth.signInWithOtp({
         email,
         options: {
