@@ -73,3 +73,5 @@ SQL/HTTP試験はローカルの架空fixtureを作って片付けます。CLI�
 本人作成コードの再利用ライセンスは未設定です。公開閲覧と再利用許諾は別で、依存OSSは各ライセンスに従います。Pokémon等の名称・素材に勝手にライセンスを適用せず、権利保証や公式関係を主張しません。[第三者素材と任意のローカル補助](docs/assets.md)を参照してください。
 
 既存クラウドSupabaseへの接続はローカルと別の`.env.cloud.local`と`npm run dev:cloud`（PC5186）を使用します。[接続先/スキーマの事前監査](docs/cloud-connection.md)を済ませるまでDB適用は行いません。`npm run test:cloud-config`で公開キー限定/接続先分離の設定検証を行えます。
+
+認証環境の区別・空値設定・初期管理者の安全な承認と再読込は [Google認証と初期管理者の運用](docs/cloud-admin-operations.md) を参照してください。開発時の完了条件は [開発規約](CONTRIBUTING.md) を参照してください。
