@@ -2,7 +2,7 @@
 
 日本語の座学・対面考察・動画研究を、権限を守って練習仲間と共有するWebアプリです。React / TypeScript strict / Vite / Supabase Auth・Postgres・非公開Storageを使用しています。実メンバー情報、認証情報、DBデータ、画像素材は含みません。アプリ自体の外部デプロイはしていません。
 
-**このブランチが初期実装です。** [main](https://github.com/yoshin04/pokeca-note/tree/main)は開発土台、[初期実装PR](https://github.com/yoshin04/pokeca-note/pulls)で変更をレビューできます。
+**このブランチが初期実装です。** [main](https://github.com/yoshin04/pokeca-note/tree/main)は開発土台、[初期実装PR](https://github.com/yoshin04/pokeca-note/pull/1)で変更をレビューできます。
 
 ## 機能
 
