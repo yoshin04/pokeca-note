@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { readFile, mkdir, writeFile, rename } from "node:fs/promises";
 import { resolve } from "node:path";
-import { allowedSpriteURL, remoteSpriteURL } from "./src/domain/pokemon.ts";
+import { allowedSpriteURL, remoteSpriteURL } from "./src/infrastructure/spriteSource.ts";
 export default defineConfig({
   plugins: [
     react(),
