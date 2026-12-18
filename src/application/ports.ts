@@ -39,7 +39,11 @@ export interface PokemonCatalog {
   load(): Promise<import("../domain/pokemon").PokemonChoice[]>;
   spritePath(id: unknown): string | undefined;
 }
+export type CalendarInput = import("../domain/practices").CalendarDisclosure & {
+  title: string;
+};
 export interface AppServices extends Repository, Authentication {
+  calendar(input: CalendarInput): { ics: string; google: string };
   pokemonCatalog: PokemonCatalog;
   demo: boolean;
   connected: boolean;

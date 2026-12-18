@@ -1,3 +1,4 @@
+import { practiceCalendar } from "../infrastructure/calendarExport";
 import { createClient } from "@supabase/supabase-js";
 import type { AppServices } from "../application/ports";
 import { createStudyUseCases } from "../application/studies";
@@ -38,6 +39,7 @@ const repository = db
   : createDemoRepository(demo, configurationError);
 const images = createImages(db, repository.localId);
 export const services: AppServices = {
+  calendar: practiceCalendar,
   pokemonCatalog: createPokemonCatalog(import.meta.env.DEV),
   ...repository,
   ...createAuth(db, demo, configurationError),

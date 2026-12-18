@@ -1,7 +1,7 @@
 import { Button, Textarea } from "../../shared/ui/Controls";
 
 import type { Row } from "../../domain/domain";
-import { practiceCalendar as calendar } from "../../domain/domain";
+import { useServices } from "../ServicesContext";
 import "../style.css";
 
 const localDate = (value: string) => {
@@ -39,6 +39,7 @@ export function PracticesPage({
     | "message"
   >;
 }) {
+  const { calendar } = useServices();
   const {
     save,
     rpc,
@@ -61,14 +62,14 @@ export function PracticesPage({
   } = model;
   return (
     <>
-      {page === "練習" ? (
-        <Button onClick={() => setPage("練習登録", "new")}>
+      {page === "practices" ? (
+        <Button onClick={() => setPage("practice-new", "new")}>
           ＋ 練習会を登録
         </Button>
       ) : (
-        <Button onClick={() => setPage("練習")}>練習会一覧へ戻る</Button>
+        <Button onClick={() => setPage("practices")}>練習会一覧へ戻る</Button>
       )}
-      {["練習登録", "練習編集"].includes(page) && (
+      {["practice-new", "practice-edit"].includes(page) && (
         <form
           key={routeId}
           onSubmit={(e) => {
@@ -100,7 +101,7 @@ export function PracticesPage({
                   );
               await message();
               clean();
-              setPage("練習詳細", id);
+              setPage("practice-detail", id);
             });
           }}
         >
@@ -141,10 +142,10 @@ export function PracticesPage({
           </Button>
         </form>
       )}
-      {["練習", "練習詳細"].includes(page) &&
+      {["practices", "practice-detail"].includes(page) &&
         rows("practices")
           .filter((p) =>
-            page === "練習詳細" ? p.id === routeId : matchesFormat(p),
+            page === "practice-detail" ? p.id === routeId : matchesFormat(p),
           )
           .map((p) => (
             <article key={p.id}>
@@ -157,16 +158,16 @@ export function PracticesPage({
                 {str(p, "location")}
               </p>
               {p.owner === user && (
-                <Button onClick={() => setPage("練習編集", p.id)}>
+                <Button onClick={() => setPage("practice-edit", p.id)}>
                   この練習回を編集
                 </Button>
               )}
-              {page === "練習" && (
-                <Button onClick={() => setPage("練習詳細", p.id)}>
+              {page === "practices" && (
+                <Button onClick={() => setPage("practice-detail", p.id)}>
                   詳細・参加者・資料
                 </Button>
               )}
-              {page === "練習詳細" && (
+              {page === "practice-detail" && (
                 <>
                   <small>
                     予定には固定名「ポケカ練習会」・日時・場所のみ含みます。テーマ詳細は出力しません。

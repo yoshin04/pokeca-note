@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { typeSeeds } from "../infrastructure/demoSeeds";
-import { selectedType, typeLabel } from "./deckTypes";
+import { typeSeeds } from "../../../infrastructure/demoSeeds";
+import { selectedType, typeLabel } from "./deckViewModel";
 it("keeps a saved descriptor despite later master renaming", () => {
   const saved = {
     id: "d",

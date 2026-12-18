@@ -42,10 +42,10 @@ export function DeckTypesPage({
     <DeckTypeMaster
       query={deckQuery}
       onQuery={setDeckQuery}
-      mode={page === "デッキ" ? "list" : "form"}
-      editingId={page === "デッキ編集" ? routeId : undefined}
-      onEdit={(id) => setPage(id ? "デッキ編集" : "デッキ登録", id ?? "new")}
-      onList={() => setPage("デッキ")}
+      mode={page === "deck-types" ? "list" : "form"}
+      editingId={page === "deck-edit" ? routeId : undefined}
+      onEdit={(id) => setPage(id ? "deck-edit" : "deck-new", id ?? "new")}
+      onList={() => setPage("deck-types")}
       types={rows("deck_types")}
       user={user}
       role={role}
@@ -55,7 +55,7 @@ export function DeckTypesPage({
         else await save("deck_types", payload);
         await message();
         clean();
-        setPage("デッキ");
+        setPage("deck-types");
       }}
     />
   );

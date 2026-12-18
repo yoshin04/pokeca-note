@@ -1,3 +1,4 @@
+import { pageLabel } from "./routing/routes";
 import { Button } from "../shared/ui/Controls";
 import { SelectControl } from "../shared/ui/Select";
 import { AuthEntry } from "./features/membership/AuthEntry";
@@ -55,7 +56,7 @@ export function App() {
       onClickCapture={(e) => {
         const target = e.target as HTMLElement;
         if (
-          ["編集", "デッキ登録", "デッキ編集"].includes(page) &&
+          ["study-edit", "deck-new", "deck-edit"].includes(page) &&
           target.closest("form") &&
           target.closest('button[type="button"]')
         )
@@ -63,9 +64,13 @@ export function App() {
       }}
       onChangeCapture={(e) => {
         if (
-          ["編集", "デッキ登録", "デッキ編集", "練習登録", "練習編集"].includes(
-            page,
-          ) &&
+          [
+            "study-edit",
+            "deck-new",
+            "deck-edit",
+            "practice-new",
+            "practice-edit",
+          ].includes(page) &&
           (e.target as HTMLElement).closest("form")
         )
           markDirty();
@@ -138,7 +143,7 @@ export function App() {
           {!demo && (
             <Button onClick={() => void run(signOut)}>ログアウト</Button>
           )}
-          <h1>{page === "デッキ" ? "デッキ種類" : page}</h1>
+          <h1>{pageLabel(page)}</h1>
           <Button
             onClick={() =>
               void run(async () => {
@@ -149,7 +154,7 @@ export function App() {
           >
             最新情報を取得
           </Button>
-          {["座学ライブラリ", "練習"].includes(page) && (
+          {["studies", "my-studies", "practices"].includes(page) && (
             <>
               <label className="format-control">
                 形式で絞り込み
@@ -175,47 +180,53 @@ export function App() {
               </p>
             </>
           )}
-          {page === "座学ライブラリ" && <LibraryPage model={model} />}
-          {["編集", "座学詳細"].includes(page) && <StudyPage model={model} />}
-          {["デッキ", "デッキ登録", "デッキ編集"].includes(page) && (
+          {["studies", "my-studies"].includes(page) && (
+            <LibraryPage model={model} />
+          )}
+          {["study-edit", "study-detail"].includes(page) && (
+            <StudyPage model={model} />
+          )}
+          {["deck-types", "deck-new", "deck-edit"].includes(page) && (
             <DeckTypesPage model={model} />
           )}
-          {["練習", "練習登録", "練習編集", "練習詳細"].includes(page) && (
-            <PracticesPage model={model} />
-          )}
-          {page === "メンバー" && role === "admin" && (
+          {[
+            "practices",
+            "practice-new",
+            "practice-edit",
+            "practice-detail",
+          ].includes(page) && <PracticesPage model={model} />}
+          {page === "members" && role === "admin" && (
             <MemberManager user={user} run={run} refresh={refresh} />
           )}
-          {page === "環境" && <EnvironmentPage model={model} />}
+          {page === "environments" && <EnvironmentPage model={model} />}
           <nav>
             {[
-              "座学ライブラリ",
-              "デッキ",
-              "練習",
-              "環境",
-              ...(role === "admin" ? ["メンバー"] : []),
+              "studies",
+              "my-studies",
+              "deck-types",
+              "practices",
+              "environments",
+              ...(role === "admin" ? ["members"] : []),
             ].map((p) => (
               <Button
                 key={p}
-                aria-label={
-                  p === "座学ライブラリ" ? "座学ライブラリ" : undefined
-                }
+                aria-label={pageLabel(p)}
                 aria-current={
                   page === p ||
-                  (["編集", "座学詳細"].includes(page) &&
-                    p === "座学ライブラリ") ||
-                  (page.startsWith("デッキ") && p === "デッキ") ||
-                  (page.startsWith("練習") && p === "練習")
+                  (["study-edit", "study-detail"].includes(page) &&
+                    p === "studies") ||
+                  (page.startsWith("deck-") && p === "deck-types") ||
+                  (page.startsWith("practice") && p === "practices")
                     ? "page"
                     : undefined
                 }
                 onClick={() => setPage(p)}
               >
-                {p === "座学ライブラリ"
+                {p === "studies"
                   ? "座学"
-                  : p === "デッキ"
+                  : p === "deck-types"
                     ? "デッキ種類"
-                    : p}
+                    : pageLabel(p)}
               </Button>
             ))}
           </nav>

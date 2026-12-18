@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Row } from "./domain";
-import { formatOf, hasLegacy, studyTemplate, unifiedBody } from "./unified";
+import type { Row } from "../../../domain/domain";
+import { formatOf } from "../../../domain/environments";
+import { hasLegacy, studyTemplate, unifiedBody } from "./editorDocument";
 describe("non destructive unified study", () => {
   const d: Row = {
     id: "old",

@@ -1,7 +1,9 @@
+import { userMessage } from "../violationMessages";
 import { useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import React, { useEffect, useRef, useState } from "react";
-import { formatOf, unifiedBody } from "../../domain/unified";
+import { formatOf } from "../../domain/environments";
+import { unifiedBody } from "../features/studies/editorDocument";
 import { Input } from "../../shared/ui/Controls";
 import { useServices } from "../ServicesContext";
 import { PrivateImage } from "../features/studies/PrivateImage";
@@ -11,7 +13,7 @@ import { useLibraryFilters } from "./useLibraryFilters";
 import type { Row } from "../../domain/domain";
 import "../style.css";
 
-import { selectedType } from "../../domain/deckTypes";
+import { selectedType } from "../features/decks/deckViewModel";
 import { EnvironmentChoice } from "../features/environments/EnvironmentChoice";
 
 const str = (r: Row | undefined, k: string) => String(r?.[k] ?? "");
@@ -61,7 +63,7 @@ export function useAppController() {
   const editor = useEditor({
     extensions: [StarterKit, PrivateImage],
     onUpdate: ({ editor: e }) => {
-      if (page === "編集" && e.isFocused) markDirty();
+      if (page === "study-edit" && e.isFocused) markDirty();
       setEditorText(e.state.doc.textBetween(0, e.state.doc.content.size, "\n"));
     },
     content: { type: "doc", content: [{ type: "paragraph" }] },
@@ -71,7 +73,7 @@ export function useAppController() {
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(userMessage(e));
     }
   };
   const refresh = async () => {
@@ -111,7 +113,7 @@ export function useAppController() {
   };
   useEffect(() => {
     editor?.setEditable(
-      page === "編集" &&
+      page === "study-edit" &&
         !selected?.snapshot &&
         (!selected || selected.owner === user),
     );
@@ -129,7 +131,7 @@ export function useAppController() {
         setEditorText("");
         editor?.commands.clearContent();
         clean();
-        setPage("座学ライブラリ");
+        setPage("studies");
       }
       authUserRef.current = next;
       setUser(next);
@@ -154,7 +156,7 @@ export function useAppController() {
       !tables.documents.some((d) => d.id === selected.id)
     ) {
       setSelected(undefined);
-      setPage("座学ライブラリ");
+      setPage("studies");
       editor?.commands.clearContent();
       setError("資料が削除されたか、閲覧権限が変更されました");
     }
@@ -187,7 +189,11 @@ export function useAppController() {
     deckTaxonomy,
     clearFilters,
     chips,
-  } = useLibraryFilters(rows, current);
+  } = useLibraryFilters(
+    rows,
+    current,
+    page === "my-studies" ? user : undefined,
+  );
   const ownProfile = rows("profiles").find((r) => r.id === user);
   const membershipStatus = demo
     ? "active"
@@ -195,9 +201,10 @@ export function useAppController() {
   const role =
     membershipStatus === "active" ? str(ownProfile, "role") : "guest";
   const open = (r?: Row, readOnly = false) => {
-    if (!setPage(readOnly ? "座学詳細" : "編集", r?.id || "new")) return;
+    if (!setPage(readOnly ? "study-detail" : "study-edit", r?.id || "new"))
+      return;
     loadedRoute.current =
-      (readOnly ? "座学詳細" : "編集") + "/" + (r?.id || "new");
+      (readOnly ? "study-detail" : "study-edit") + "/" + (r?.id || "new");
     setSelected(r);
     setUsedType(selectedType(r, "used", rows("deck_types"), rows("decks")));
     setOpponentType(
@@ -211,7 +218,7 @@ export function useAppController() {
     clean();
   };
   useEffect(() => {
-    if (!["編集", "座学詳細"].includes(page)) {
+    if (!["study-edit", "study-detail"].includes(page)) {
       loadedRoute.current = "";
       return;
     }
@@ -234,7 +241,7 @@ export function useAppController() {
     clean();
   }, [page, routeId, editor, tables.documents]);
   const practiceEditing =
-    page === "練習編集"
+    page === "practice-edit"
       ? rows("practices").find((p) => p.id === routeId)
       : undefined;
   const form = (event: React.FormEvent<HTMLFormElement>) =>

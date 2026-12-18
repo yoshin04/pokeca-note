@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { PokemonChoice } from "../../../domain/pokemon";
-import { searchPokemon } from "../../../domain/pokemon";
+import { searchPokemon } from "./pokemonViewModel";
 import { Button, Input } from "../../../shared/ui/Controls";
 import { useServices } from "../../ServicesContext";
 import { PokemonIcon } from "./PokemonIcon";

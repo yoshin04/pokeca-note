@@ -4,7 +4,7 @@ import { SelectControl } from "../../shared/ui/Select";
 import type { Row } from "../../domain/domain";
 import "../style.css";
 
-import { selectedType } from "../../domain/deckTypes";
+import { selectedType } from "../features/decks/deckViewModel";
 import { DeckDisplay } from "../features/decks/PokemonIcon";
 
 const scopeLabel: Record<string, string> = {

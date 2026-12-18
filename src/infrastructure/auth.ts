@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { pkceProblem } from "../infrastructure/authConfig";
+import { pkceProblem } from "./authConfig";
 export function createAuth(
   db: SupabaseClient | null,
   demo: boolean,

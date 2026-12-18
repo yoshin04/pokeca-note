@@ -856,7 +856,7 @@ test("auth entry distinguishes demo, disabled Google and callback errors without
   );
   await expect(page.getByRole("status")).toContainText("キャンセル");
   await expect(page.locator("body")).not.toContainText("DO-NOT-ECHO");
-  await expect(page).toHaveURL("http://127.0.0.1:5184/");
+  await expect(page).toHaveURL("http://127.0.0.1:5184/#/studies");
   await page.goto("http://127.0.0.1:5184/auth/callback");
   await expect(page.getByRole("status")).toContainText(
     "認証コードがありません",

@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import type { Card, DeckCard } from "../../../domain/cards";
+import type { Card, DeckCard } from "./legacyCards";
 import {
   cardAdapter,
   cardIssues,
   exportCardList,
   importCardList,
   totalCards,
-} from "../../../domain/cards";
+} from "./legacyCards";
 import { Button, Input, Textarea } from "../../../shared/ui/Controls";
 import { SelectControl } from "../../../shared/ui/Select";
 export function DeckBuilder({

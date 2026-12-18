@@ -1,8 +1,11 @@
 import { useLayoutEffect, useState } from "react";
-import { typeLabel } from "../../../domain/deckTypes";
+import { typeLabel } from "./deckViewModel";
 import type { Row } from "../../../domain/domain";
 import type { PokemonChoice } from "../../../domain/pokemon";
-import { pokemonChoices, pokemonFields } from "../../../domain/pokemon";
+import {
+  pokemonChoices,
+  pokemonFields,
+} from "../../../application/pokemonRecords";
 import { Button, Input } from "../../../shared/ui/Controls";
 import { SelectControl } from "../../../shared/ui/Select";
 import { DeckDisplay } from "./PokemonIcon";

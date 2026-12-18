@@ -36,7 +36,7 @@ flowchart TD
 `StudyPage → saveStudy → Repository + ImageStore → Supabase RPC/Storage`。
 座学はまず本人だけの保存先を確定し、旧構築画像を資料固有の場所へコピーしてから保存します。既存の構築snapshotは再取得しないので、元の変更で過去記録を上書きしません。共有はbegin/copy/finish、失敗時remove/cancel。回収にも失敗した場合は未公開であることと回収導線を明示します。単なるCRUDのために同名のpass-through use caseは増やしません。
 
-旧Rowは既存の動的metadataとの互換DTOとして残します。本文JSONはeditor非依存のRichTextNodeを定義し、Tiptap型をdomainから排除しました。schemaとRLS、Auth UUID、Storage path、アンカーのrevision/quote/context、既存localStorageキーは変更しません。カードビルダーは通常UIへ復活させません。
+旧Rowは既存の動的metadataとの互換DTOとして残します。本文JSONのRichTextNode構造・見出し・テンプレートはpresentation/features/studies/editorDocumentで扱い、domainは本文文字列に対するアンカー一致を判定します。独自の型名へ変えただけでeditor構造をdomainへ残すことはしません。schemaとRLS、Auth UUID、Storage path、アンカーのrevision/quote/context、既存localStorageキーは変更しません。カードビルダーは通常UIへ復活させません。
 
 ## 汎用UI
 
@@ -47,3 +47,9 @@ Buttonはvariant/sizeとnative disabled/type/aria/refを保持、Input/Textarea�
 `npm run lint`にarchitecture/boundariesを組込み、domain/applicationの外部package依存、内→外のimport、presentationのSDK/直接保存を拒否します。domain/applicationのテストはVitestのみ例外。import/export/dynamic importを検査します。`main`とcomposition rootだけが実装を組み立てます。
 
 変更前の公開head: `806855eef0112457bfb7686161421ac93781d4ae`。通常追加commitでレビューし、公開履歴は書き換えません。今回の判断と検証は[ADR](docs/adr/0001-clean-boundaries.md)、[開発規約](CONTRIBUTING.md)を参照してください。
+
+## domainの意味上の境界とURL
+
+importに加えてexportの利用者と目的を確認します。表示名/候補制限/ラベル連結/HTML/editor node/文言付きエラー/外部予定形式はpureでもdomainへ置きません。業務上の分類・上限・重複・revisionと引用の一致・公開情報whitelistはdomainに残します。具体的移動一覧とASCII routeスキームは [ADR 0002](docs/adr/0002-domain-meaning-and-routes.md) を参照してください。
+
+ページの内部IDとURLはASCII、日本語表示はpresentation/routing/routesのlabel表です。`#/studies`、`#/my-studies`、`#/deck-types`、`#/practices`、`#/admin/environments`を使用し、旧日本語hashはreplace互換遷移します。Googleの実パス/auth/callbackは維持します。

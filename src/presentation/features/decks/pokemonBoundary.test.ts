@@ -3,12 +3,10 @@ import {
   allowedSpriteURL,
   localSpritePath,
   remoteSpriteURL,
-} from "../infrastructure/spriteSource";
-import {
-  pokemonChoices,
-  searchPokemon,
-  validatePokemonChoices,
-} from "./pokemon";
+} from "../../../infrastructure/spriteSource";
+import { pokemonChoices } from "../../../application/pokemonRecords";
+import { searchPokemon } from "./pokemonViewModel";
+import { validatePokemonChoices } from "../../../domain/pokemon";
 it("permits only pinned HTTPS PNG source and ignores arbitrary URLs", () => {
   const good = remoteSpriteURL(887);
   expect(allowedSpriteURL(good)).toBe(true);
@@ -48,6 +46,10 @@ it("preserves a single legacy icon and validates ordered pairs", () => {
     { id: 887, name: "ドラパルト" },
   ];
   expect(validatePokemonChoices(pair)).toEqual(pair);
-  expect(() => validatePokemonChoices([...pair, pair[0]])).toThrow("最大2匹");
-  expect(() => validatePokemonChoices([pair[0], pair[0]])).toThrow("重複");
+  expect(() => validatePokemonChoices([...pair, pair[0]])).toThrow(
+    "pokemon.limit",
+  );
+  expect(() => validatePokemonChoices([pair[0], pair[0]])).toThrow(
+    "pokemon.duplicate",
+  );
 });

@@ -1,13 +1,13 @@
 import { EditorContent } from "@tiptap/react";
-import { hasLegacy, studyTemplate } from "../../domain/unified";
+import { hasLegacy, studyTemplate } from "../features/studies/editorDocument";
 import { Button, Input } from "../../shared/ui/Controls";
 import { SelectControl } from "../../shared/ui/Select";
 
 import type { Row } from "../../domain/domain";
-import { pokemonChoices } from "../../domain/pokemon";
+import { pokemonChoices } from "../../application/pokemonRecords";
 import "../style.css";
 
-import { selectedType, typeLabel } from "../../domain/deckTypes";
+import { selectedType, typeLabel } from "../features/decks/deckViewModel";
 import { DeckTypePicker } from "../features/decks/DeckTypeUI";
 import { DeckDisplay } from "../features/decks/PokemonIcon";
 import { ReviewPanel } from "../features/studies/ReviewPanel";
@@ -93,10 +93,8 @@ export function StudyPage({
   return (
     <>
       <p className="muted">下書きは本人のみ。練習共有版は編集できません。</p>
-      <Button onClick={() => setPage("座学ライブラリ")}>
-        座学ライブラリへ戻る
-      </Button>
-      {page === "座学詳細" && selected && (
+      <Button onClick={() => setPage("studies")}>座学ライブラリへ戻る</Button>
+      {page === "study-detail" && selected && (
         <article>
           <h2>{str(selected, "title")}</h2>
           <p>{environmentBadge(selected)}</p>
@@ -115,13 +113,13 @@ export function StudyPage({
           )}
           <EditorContent editor={editor} aria-label="座学本文" />
           {selected.owner === user && !selected.snapshot && (
-            <Button onClick={() => setPage("編集", selected.id)}>
+            <Button onClick={() => setPage("study-edit", selected.id)}>
               この座学を編集
             </Button>
           )}
         </article>
       )}
-      {page === "編集" && (
+      {page === "study-edit" && (
         <form
           data-study-form
           key={selected?.id ?? "new"}
@@ -189,7 +187,7 @@ export function StudyPage({
               setSelected(row);
               await message();
               clean();
-              setPage("座学詳細", row.id, true);
+              setPage("study-detail", row.id, true);
             });
           }}
         >
@@ -522,7 +520,7 @@ export function StudyPage({
                     await images.removeStudyImages(selected.id);
                     await remove("documents", selected.id);
                     setSelected(undefined);
-                    setPage("座学ライブラリ");
+                    setPage("studies");
                     await message();
                   })
                 }

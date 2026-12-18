@@ -57,7 +57,54 @@ export default {
       ImportExpression(n) {
         check(n, n.source.value);
       },
+      JSXElement(n) {
+        if (layer === "domain" || layer === "application")
+          context.report({ node: n, message: "Inner layers cannot render UI" });
+      },
+      Literal(n) {
+        if (
+          layer === "domain" &&
+          typeof n.value === "string" &&
+          (/^https?:\/\//.test(n.value) ||
+            /^#[0-9a-f]{3,8}$/i.test(n.value) ||
+            [
+              "paragraph",
+              "heading",
+              "bulletList",
+              "orderedList",
+              "textStyle",
+              "BEGIN:VCALENDAR",
+            ].includes(n.value))
+        )
+          context.report({
+            node: n,
+            message:
+              "Move editor, visual or serialization representation outside domain",
+          });
+      },
+      NewExpression(n) {
+        if (layer === "domain" && n.callee.name === "Error")
+          context.report({
+            node: n,
+            message:
+              "Domain errors need stable codes; presentation owns user-facing wording",
+          });
+      },
       Identifier(n) {
+        if (
+          layer === "domain" &&
+          [
+            "window",
+            "document",
+            "HTMLElement",
+            "RichTextNode",
+            "JSONContent",
+          ].includes(n.name)
+        )
+          context.report({
+            node: n,
+            message: "Domain must not contain browser/editor representation",
+          });
         if (
           ["presentation", "shared", "domain", "application"].includes(layer) &&
           ["localStorage", "sessionStorage"].includes(n.name)

@@ -6,8 +6,8 @@ import {
   exportCardList,
   importCardList,
   totalCards,
-} from "./cards";
-import { deckParts, taxonomy } from "./dictionary";
+} from "./legacyCards";
+import { deckParts, taxonomy } from "../library/libraryTaxonomy";
 describe("builder and dependent filters", () => {
   it("counts, validates, and round-trips an explicitly local list", () => {
     const cards = [

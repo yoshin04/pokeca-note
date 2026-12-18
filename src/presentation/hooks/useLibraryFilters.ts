@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { deckParts, taxonomy } from "../../domain/dictionary";
+import { deckParts, taxonomy } from "../features/library/libraryTaxonomy";
 import type { Row } from "../../domain/domain";
-import { formatOf, unifiedBody } from "../../domain/unified";
+import { formatOf } from "../../domain/environments";
+import { unifiedBody } from "../features/studies/editorDocument";
 const kindLabel: Record<string, string> = {
   matchup: "対面考察",
   video: "動画研究",
@@ -12,6 +13,7 @@ const str = (r: Row | undefined, k: string) => String(r?.[k] ?? "");
 export function useLibraryFilters(
   rows: (name: string) => Row[],
   current: string,
+  mine?: string,
 ) {
   const [query, setQuery] = useState("");
   const [formatFilter, setFormatFilter] = useState("スタンダード"),
@@ -32,7 +34,8 @@ export function useLibraryFilters(
     return `${formatOf(e)} · ${str(e, "name")}${formatOf(e) === "スタンダード" && r.environment_id !== current ? " · 過去環境" : ""}`;
   };
   const visibleDocuments = rows("documents").filter((r) => {
-    if (r.published === false || !matchesFormat(r)) return false;
+    if ((mine ? r.owner !== mine : r.published === false) || !matchesFormat(r))
+      return false;
     const m = r.metadata as Record<string, unknown>;
     const from = deckParts(m.from),
       to = deckParts(m.to);

@@ -1,15 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-const home = "座学ライブラリ";
+import { parseRoute, routeHash } from "./routes";
 function readRoute() {
-  try {
-    const [page, id] = location.hash
-      .slice(2)
-      .split("/")
-      .map(decodeURIComponent);
-    return { page: page || home, id: id || "" };
-  } catch {
-    return { page: home, id: "" };
-  }
+  return parseRoute(location.hash);
 }
 export function useNavigation() {
   const [route, setRoute] = useState(readRoute),
@@ -39,13 +31,17 @@ export function useNavigation() {
     history[replace ? "replaceState" : "pushState"](
       { pokecaIndex: index.current },
       "",
-      `#/${encodeURIComponent(page)}/${encodeURIComponent(id)}`,
+      routeHash(page, id),
     );
-    setRoute({ page, id });
+    setRoute(parseRoute(routeHash(page, id)));
     return true;
   };
   useEffect(() => {
-    history.replaceState({ pokecaIndex: index.current }, "", location.href);
+    history.replaceState(
+      { ...history.state, pokecaIndex: index.current },
+      "",
+      location.pathname + location.search + routeHash(route.page, route.id),
+    );
     const pop = () => {
       if (skipping.current) {
         skipping.current = false;
@@ -60,7 +56,15 @@ export function useNavigation() {
       remember();
       index.current = next;
       clean();
-      setRoute(readRoute());
+      const nextRoute = readRoute();
+      history.replaceState(
+        { ...history.state },
+        "",
+        location.pathname +
+          location.search +
+          routeHash(nextRoute.page, nextRoute.id),
+      );
+      setRoute(nextRoute);
     };
     const unload = (e: BeforeUnloadEvent) => {
       if (dirty.current) {

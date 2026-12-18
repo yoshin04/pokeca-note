@@ -23,3 +23,5 @@ domain/application/infrastructure/presentation/shared/ui/appに分離。pure rul
 依存方向はESLintで強制。domain既存試験に加え、mock repositoryを用いた過去構築snapshotの保持、画像コピー失敗時の非公開/cancel、回収失敗時の明示エラーをapplicationで試験。ローカルHTTP/RLS/Storage/招待/失効統合を維持する。PC/スマホの保存・再編集・レビュー・辞書条件・戻る進む・選択値サイズは既存browser回帰で確認する。実施結果はPR説明へ記録し、実機スマホの実施とは区別する。
 
 最終結果：公開用ソースの型検査/lint/依存境界試験/unit22件/build成功。既存browser44件成功、追加route排他2件はaccessible nameの試験修正後に成功し、関連module移動後には画像/route/Google開始/実ローカルPKCEの8件を再実行して全成功。viewportは320/375/390/430/1440px、PC/375pxのスクリーンショットを実見し、フォームと一覧の分離・native selectとボタン配置を確認。local-integrationとmembership-integrationのHTTP/RLS/Storage/snapshot/招待競合/失効も成功。公開画像は追加していない。buildには従来同様500kB超chunk警告が残る。実機スマホ試験や本人Google画面の代行はしていない。クラウドのDB/schema/会員/envは変更していない。
+
+追記: editor構造を独自型へ変えるだけではdomain分離にならないため、意味上の再監査で表示投影/書式を移動した。[ADR 0002](0002-domain-meaning-and-routes.md) が本文形式・表示モデル・URLの境界を補足し、旧記述より優先する。

@@ -1,4 +1,4 @@
-import type { Row } from "./domain";
+import type { Row } from "../../../domain/domain";
 export const typeLabel = (type: Row | undefined) =>
   type
     ? `${String(type.family)}${type.variant ? " / " + String(type.variant) : ""}`

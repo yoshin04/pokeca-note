@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Row } from "../../../domain/domain";
-import { pokemonChoices } from "../../../domain/pokemon";
+import { pokemonChoices } from "../../../application/pokemonRecords";
 import { useServices } from "../../ServicesContext";
 function Single({
   id,

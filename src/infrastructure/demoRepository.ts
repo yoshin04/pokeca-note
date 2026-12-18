@@ -1,6 +1,7 @@
 import type { Repository } from "../application/ports";
 import type { Row } from "../domain/domain";
-import { pokemonChoices, validatePokemonChoices } from "../domain/pokemon";
+import { pokemonChoices } from "../application/pokemonRecords";
+import { validatePokemonChoices } from "../domain/pokemon";
 import { typeSeeds } from "./demoSeeds";
 export function createDemoRepository(
   demo: boolean,

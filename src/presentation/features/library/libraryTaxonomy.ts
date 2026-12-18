@@ -1,4 +1,4 @@
-import type { Row } from "./domain";
+import type { Row } from "../../../domain/domain";
 export const deckParts = (value: unknown) => {
   const [family = "", ...rest] = String(value ?? "").split(/\s*[/／]\s*/);
   return { family, variant: rest.join(" / ") };

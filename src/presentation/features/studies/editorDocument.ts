@@ -1,4 +1,4 @@
-/** Persisted rich text DTO; independent of the editor implementation. */
+/** Persisted Tiptap-compatible payload, interpreted only at the editor boundary. */
 export type RichTextNode = {
   type?: string;
   attrs?: Record<string, unknown>;
@@ -6,7 +6,7 @@ export type RichTextNode = {
   text?: string;
   marks?: { type: string; attrs?: Record<string, unknown> }[];
 };
-import type { Row } from "./domain";
+import type { Row } from "../../../domain/domain";
 export const legacyFields = [
   ["advantage", "有利・不利と理由"],
   ["unpleasant", "されて嫌な動き"],
@@ -88,7 +88,4 @@ export function studyTemplate(kind: "matchup" | "video"): RichTextNode {
     type: "doc",
     content: titles.flatMap((title) => [heading(title), { type: "paragraph" }]),
   };
-}
-export function formatOf(environment: Row | undefined) {
-  return environment?.format === "エクストラ" ? "エクストラ" : "スタンダード";
 }

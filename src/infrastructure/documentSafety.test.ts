@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   anchorValid,
-  calendar,
   makeAnchor,
   marks,
-  practiceCalendar,
   sceneBoundary,
-} from "./domain";
+} from "../domain/domain";
+import { calendar, practiceCalendar } from "./calendarExport";
 describe("safety primitives", () => {
   it("anchors never silently move across edits or documents", () => {
     const a = {
