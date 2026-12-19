@@ -65,6 +65,17 @@ test("Pages build excludes ambient/env-file settings, public copies and source m
       .map((file) => readFileSync(resolve(dir, "dist/assets", file), "utf8"))
       .join("");
     assert(js.includes("sb_publishable_fixture"));
+    const headers = readFileSync(resolve(dir, "dist/_headers"), "utf8");
+    assert(
+      headers.includes(
+        "https://raw.githubusercontent.com/PokeAPI/pokeapi/8ad646541e6b13fd4a51734ea7444bfd4da224be/data/v2/csv/pokemon_species_names.csv",
+      ),
+    );
+    assert(
+      headers.includes(
+        "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/pokemon/",
+      ),
+    );
     for (const value of [
       "env-file-sentinel",
       "ambient-key-sentinel",

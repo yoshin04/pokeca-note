@@ -74,7 +74,7 @@ Auth の現在値を読み、Site URL と追加 allowlist だけを対象に変�
 
 HTTPS の `/`、`/auth/callback`、hash route、招待 URL、静的 assets を確認します。未認証 REST の資料・メンバー・練習・コメント・Storage 一覧が公開されないこと、375px と PC の表示、PKCE の S256・正確な redirect、予定 URL/ICS の情報範囲を確認します。Google の実同意とスマホ本体は本人の操作が必要で、自動 viewport 試験とは分けて報告します。
 
-ポケモン画像とカタログの LAN キャッシュは公開しません。権利者の再配布許諾を確認できないため、公開版は登録済み代表名と文字アイコンを表示し、画像/名前検索を提供しない旨を選択画面へ表示します。画像がなくてもデッキ名・系統・型・文字アイコンの登録、座学と練習会は使えます。[素材の扱い](assets.md)を参照してください。private Storage に本人が登録した本文画像は従来どおり短命 signed URL で取得します。
+ポケモン画像とカタログのLANキャッシュは同梱しません。公開版はPokeAPI公式repositoryの名前CSVとsprite URLをブラウザから取得し、日本語検索とメイン/サブ選択・画像表示を提供します。障害時は名前/文字表示を残します。[取得元・cache・権利表記と検証](public-pokemon.md)を参照してください。private Storageの本文画像は従来どおり短命signed URLで取得します。
 
 ## 無料枠と rollback
 

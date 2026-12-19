@@ -3,6 +3,10 @@ import process from "node:process";
 import console from "node:console";
 import { writeFileSync } from "node:fs";
 import { readCloudEnvironment } from "./cloud-env.mjs";
+const pokemonData =
+  "https://raw.githubusercontent.com/PokeAPI/pokeapi/8ad646541e6b13fd4a51734ea7444bfd4da224be/data/v2/csv/pokemon_species_names.csv";
+const pokemonSprites =
+  "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/pokemon/";
 try {
   const values = readCloudEnvironment();
   if (!values.VITE_SUPABASE_ANON_KEY.startsWith("sb_publishable_"))
@@ -33,7 +37,7 @@ try {
   Referrer-Policy: no-referrer
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: ${values.VITE_SUPABASE_URL}; connect-src 'self' ${values.VITE_SUPABASE_URL} ${values.VITE_SUPABASE_URL.replace("https:", "wss:")}; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: ${values.VITE_SUPABASE_URL} ${pokemonSprites}; connect-src 'self' ${values.VITE_SUPABASE_URL} ${values.VITE_SUPABASE_URL.replace("https:", "wss:")} ${pokemonData}; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'
 /index.html
   Cache-Control: no-store
 /

@@ -208,6 +208,17 @@ export function App() {
             <MemberManager user={user} run={run} refresh={refresh} />
           )}
           {page === "environments" && <EnvironmentPage model={model} />}
+          <p className="muted">
+            代表ポケモン画像：
+            <a
+              href="https://pokeapi.co/sprites"
+              target="_blank"
+              rel="noreferrer"
+            >
+              PokéAPI/sprites
+            </a>{" "}
+            · © The Pokémon Company
+          </p>
           <nav aria-label="メインナビゲーション">
             {[
               "studies",

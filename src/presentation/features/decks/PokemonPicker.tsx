@@ -16,6 +16,8 @@ export function PokemonPicker({
   const [catalog, setCatalog] = useState<PokemonChoice[]>([]),
     [query, setQuery] = useState(""),
     [error, setError] = useState(""),
+    [loading, setLoading] = useState(true),
+    [attempt, setAttempt] = useState(0),
     [slot, setSlot] = useState<number>(),
     [pickerOpen, setPickerOpen] = useState(false);
   const openSlot = (index: number) => {
@@ -24,6 +26,8 @@ export function PokemonPicker({
   };
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setError("");
     void pokemonCatalog
       .load()
       .then((data: PokemonChoice[]) => {
@@ -32,13 +36,16 @@ export function PokemonPicker({
       .catch(() => {
         if (active)
           setError(
-            "この環境ではポケモン画像と名前検索を提供していません。登録済みの代表名は文字で表示します。デッキ名・系統・型・文字アイコンは引き続き編集できます。",
+            "ポケモン一覧に接続できません。通信状態を確認して再試行してください。登録済みの名前は引き続き表示します。",
           );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [attempt]);
   const results = searchPokemon(
     catalog,
     query || value[0]?.name || "ドラパルト",
@@ -148,6 +155,16 @@ export function PokemonPicker({
         />
       </label>
       {error && <p role="note">{error}</p>}
+      {loading && <p role="status">ポケモン一覧を読み込んでいます…</p>}
+      {error && (
+        <Button
+          type="button"
+          data-selection-trigger
+          onClick={() => setAttempt(attempt + 1)}
+        >
+          ポケモン一覧を再取得
+        </Button>
+      )}
       {pickerOpen && (
         <SelectionSheet
           label={slot === 1 ? "サブポケモン" : "メインポケモン"}
@@ -162,7 +179,8 @@ export function PokemonPicker({
             ),
           }))}
           emptyMessage={
-            error || "一致するポケモンがありません。検索語を変えてください。"
+            (loading ? "ポケモン一覧を読み込んでいます…" : error) ||
+            "一致するポケモンがありません。検索語を変えてください。"
           }
           renderOption={(option) => {
             const pokemon = catalog.find(
@@ -223,8 +241,16 @@ export function PokemonPicker({
         <p>一致する日本語名がありません。</p>
       )}
       <small>
-        画像：PokeAPI/sprites。画像著作権：The Pokémon
-        Company。本人限定LANデモで表示し、外部公開・配布の許諾を確認したものではありません。
+        データ：
+        <a href="https://pokeapi.co/" target="_blank" rel="noreferrer">
+          PokéAPI
+        </a>
+        。 画像：
+        <a href="https://pokeapi.co/sprites" target="_blank" rel="noreferrer">
+          PokeAPI/sprites
+        </a>
+        （© The Pokémon Company）。
+        名前と画像は外部配信元から取得します。画像が読み込めない場合も名前を表示します。
       </small>
     </fieldset>
   );

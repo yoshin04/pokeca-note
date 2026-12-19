@@ -1,6 +1,6 @@
 # ポケカ学習ノート
 
-日本語の座学・対面考察・動画研究を、権限を守って練習仲間と共有するWebアプリです。React / TypeScript strict / Vite / Supabase Auth・Postgres・非公開Storageを使用しています。実メンバー情報、認証情報、DBデータ、画像素材は含みません。Cloudflare Pagesで[本番公開中](https://pokeca-note.pages.dev/#/studies)です。配信commit・認証設定・検証・rollbackは[公開記録](docs/production-deployment.md)を参照してください。
+日本語の座学・対面考察・動画研究を、権限を守って練習仲間と共有するWebアプリです。React / TypeScript strict / Vite / Supabase Auth・Postgres・非公開Storageを使用しています。実メンバー情報、認証情報、DBデータ、画像binaryは同梱せず、代表画像は外部配信元から表示します。Cloudflare Pagesで[本番公開中](https://pokeca-note.pages.dev/#/studies)です。配信commit・認証設定・検証・rollbackは[公開記録](docs/production-deployment.md)を参照してください。
 
 初期実装は [PR #1](https://github.com/yoshin04/pokeca-note/pull/1) で main へ統合済みです。UI/公開準備はPR #2でmainへ統合済みです。公開時の配信設定修正は別PRでレビューします。
 
@@ -93,3 +93,5 @@ domainの業務別配置と保存DTOの分離は [ADR 0003](docs/adr/0003-busine
 選択候補が小さいという実機指摘には、[SP下部シート/PC選択dialog](docs/selection-dialog.md)で対応しています。候補行自体を56px/17pxにし、検索・独立スクロール・キャンセル・キーボード操作を提供します。
 
 本番のスマホURL：**https://pokeca-note.pages.dev/#/studies**。[配信commit・Supabaseの限定callback・公開検証・rollback](docs/production-deployment.md)を記録しています。
+
+公開版の日本語名検索・メイン/サブ画像選択は[外部PokeAPIデータ/画像adapter](docs/public-pokemon.md)を使用します。名前はbrowser内cache、画像は配信元のHTTP cacheを使い、外部へ検索語・認証キー・資料は送りません。[出典/credit/利用条件と制限](docs/assets.md)も記載しています。

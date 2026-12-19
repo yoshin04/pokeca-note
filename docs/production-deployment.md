@@ -11,7 +11,7 @@
 
 Cloudflareの本人OAuthログイン後、利用可能accountが1つ、既存Pages projectが0件であることを確認し、このアプリ専用のprojectを作成しました。Wrangler 4.176.0は新規Pages作成をWorkersへ委譲したため、CLIが案内する`pages project create ... --force`で従来Pagesへ直接作成しました。これは初回作成時のみで、以後のdeployに`--force`は不要です。Workers/Functions/R2、課金変更、ドメイン購入は行っていません。
 
-`npm run build:pages`で既存SupabaseのHTTPS URLとpublishable keyだけを組み込みました。出力はHTML/JS/CSSと配信設定の5ファイルです。Google secret、service_role、管理token、DB password、私的IP、実会員/資料、env、source map、ポケモン画像/catalog/cacheは同梱しません。画像/名前検索を提供できない公開環境では、登録済みの名前と文字アイコン、制限説明を表示します。
+`npm run build:pages`で既存SupabaseのHTTPS URLとpublishable keyだけを組み込みました。出力はHTML/JS/CSSと配信設定の5ファイルです。Google secret、service_role、管理token、DB password、私的IP、実会員/資料、env、source map、ポケモン画像/catalog/cacheは同梱しません。公開画像修正では外部配信元からの日本語名検索/画像表示を提供し、通信失敗時だけ名前/文字へfallbackします。[公開ポケモンadapter](public-pokemon.md)を参照してください。
 
 Supabaseは既存`pokeca`とpublic接続先の一致を確認し、現在設定との差分を確認して以下の2項目だけを適用しました。
 
