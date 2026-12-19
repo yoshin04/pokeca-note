@@ -1,8 +1,8 @@
 # ポケカ学習ノート
 
-日本語の座学・対面考察・動画研究を、権限を守って練習仲間と共有するWebアプリです。React / TypeScript strict / Vite / Supabase Auth・Postgres・非公開Storageを使用しています。実メンバー情報、認証情報、DBデータ、画像素材は含みません。Cloudflare Pagesへの公開準備を実装しています。公開状況と残る本人操作は[公開手順](docs/cloudflare-pages.md)を参照してください。
+日本語の座学・対面考察・動画研究を、権限を守って練習仲間と共有するWebアプリです。React / TypeScript strict / Vite / Supabase Auth・Postgres・非公開Storageを使用しています。実メンバー情報、認証情報、DBデータ、画像素材は含みません。Cloudflare Pagesで[本番公開中](https://pokeca-note.pages.dev/#/studies)です。配信commit・認証設定・検証・rollbackは[公開記録](docs/production-deployment.md)を参照してください。
 
-初期実装は [PR #1](https://github.com/yoshin04/pokeca-note/pull/1) で main へ統合済みです。公開とUIの変更は別PRでレビューします。
+初期実装は [PR #1](https://github.com/yoshin04/pokeca-note/pull/1) で main へ統合済みです。UI/公開準備はPR #2でmainへ統合済みです。公開時の配信設定修正は別PRでレビューします。
 
 ## 機能
 
@@ -84,10 +84,12 @@ domainの業務別配置と保存DTOの分離は [ADR 0003](docs/adr/0003-busine
 
 ## Cloudflare Pages とスマホでの利用
 
-[公開・空値env・認証の設定・無料枠・rollback・制限](docs/cloudflare-pages.md)に正規ログインからHTTPS公開までの手順をまとめています。公開用は `npm run build:pages` を使い、既存SupabaseのURL/publishable keyだけを組み込み、デモfallback・画像cache・env・source mapを含めません。本人ログインで対象アカウントとPages projectを確認するまで本番URLは未確定です。
+[公開・空値env・認証の設定・無料枠・rollback・制限](docs/cloudflare-pages.md)に正規ログインからHTTPS公開までの手順をまとめています。公開用は `npm run build:pages` を使い、既存SupabaseのURL/publishable keyだけを組み込み、デモfallback・画像cache・env・source mapを含めません。本番URLは https://pokeca-note.pages.dev/ です。実Google同意とスマホ本体の操作確認は本人確認が残ります。
 
 [コンテンツ中心の操作配置とSP入力](docs/content-navigation.md)では、プロフィールメニュー内の更新/ログアウト、座学と練習の導線、SPの全幅選択欄と展開候補dialogを説明しています。`POKECA_UI_URL=http://127.0.0.1:5190 npx playwright test tests/pages-ui.spec.ts` で、別途そのポートに起動したデモの320〜430px/PC回帰を実行できます。実Google同意・実機本体の確認は別途必要です。
 
-公開準備で実施した試験と、未実施のHTTPS/実機確認は[公開準備の検証記録](docs/deployment-verification.md)で区別しています。
+公開前の試験と公開後のHTTPS確認、実機の未確認範囲は[公開準備の検証記録](docs/deployment-verification.md)で区別しています。
 
 選択候補が小さいという実機指摘には、[SP下部シート/PC選択dialog](docs/selection-dialog.md)で対応しています。候補行自体を56px/17pxにし、検索・独立スクロール・キャンセル・キーボード操作を提供します。
+
+本番のスマホURL：**https://pokeca-note.pages.dev/#/studies**。[配信commit・Supabaseの限定callback・公開検証・rollback](docs/production-deployment.md)を記録しています。

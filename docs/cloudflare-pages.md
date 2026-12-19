@@ -2,7 +2,7 @@
 
 ## 対象と現在地
 
-既存 main の初期実装を基に、静的 React/Vite を無料 Pages に Direct Upload します。既存の専用 Supabase を使い、DB・Google provider・メンバー・RLS・private Storage は維持します。新しいバックエンドや課金機能は作りません。公開 URL は Cloudflare の本人ログインとアカウント確認後に確定します。未認証のため現時点ではアカウント・既存 Pages project・HTTPS 配信は未確認です。
+既存 main の初期実装を基に、静的 React/Vite を無料 Pages に Direct Upload します。既存の専用 Supabase を使い、DB・Google provider・メンバー・RLS・private Storage は維持します。新しいバックエンドや課金機能は作りません。本番URLは https://pokeca-note.pages.dev/ です。本人ログインと単一account/既存project確認後に専用projectを作成し、HTTPS配信と限定callback設定を確認しました。[公開記録](production-deployment.md)を参照してください。
 
 ## 端末上の認証と作成
 
@@ -17,7 +17,8 @@ npx wrangler@4.176.0 pages project list
 アカウントと既存 project を確認後、衝突しない専用名を選びます。既存の別 project へは deploy しません。以下の `<NEW_PROJECT>` は確認後の名前へ置換します。
 
 ```sh
-npx wrangler@4.176.0 pages project create <NEW_PROJECT> --production-branch main
+# この固定CLI版で新規作成がWorkersへ委譲される場合のみ、初回作成に --force を付ける
+npx wrangler@4.176.0 pages project create <NEW_PROJECT> --production-branch main --force
 ```
 
 Direct Upload project は後から Git integration に切替できないため、当面は監査済みのローカル成果物を明示 deploy します。GitHub PR の merge は別途本人判断です。
@@ -52,7 +53,7 @@ npm run build:pages
 npx wrangler@4.176.0 pages deploy dist --project-name <NEW_PROJECT> --branch main --commit-hash <DEPLOY_COMMIT>
 ```
 
-`--branch main` は Pages の production 配信先の指定です。feature branch の commit を配信する場合も Git main を merge する操作ではありません。ビルドはローカルで行い、Pages へソースや env ファイルを渡しません。`_headers` で CSP・nosniff・frame 拒否・Referrer-Policy と callback の no-store、`_redirects` で `/auth/callback` を SPA へルーティングします。
+`--branch main` は Pages の production 配信先の指定です。feature branch の commit を配信する場合も Git main を merge する操作ではありません。ビルドはローカルで行い、Pages へソースや env ファイルを渡しません。`_headers` で CSP・nosniff・frame 拒否・Referrer-Policy と callback の no-store、標準SPA fallbackで `/auth/callback` のパスとクエリを保ちます。`/index.html` へのrewriteはcanonical 308を起こすため設定しません。
 
 ## 公開 URL 確定後の Supabase / Google
 
