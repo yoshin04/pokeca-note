@@ -249,6 +249,7 @@ export function LibraryPage({
                 return type ? (
                   <span key={side}>
                     <DeckDisplay
+                      environments={rows("environments")}
                       type={type}
                       label={side === "used" ? "使用" : "相手"}
                     />

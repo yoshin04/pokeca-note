@@ -78,6 +78,24 @@ for (const width of [375, 1440])
       ({ key, session }) => localStorage.setItem(key, JSON.stringify(session)),
       { key: `sb-${api.hostname.split(".")[0]}-auth-token`, session },
     );
+    // Continuing users may retain a fresh seven-day species-only cache from older releases.
+    await page.addInitScript(() => {
+      const revision = "b5b860c21d16c158c53cf5a26bc576fac17ea1e9";
+      for (const key of [
+        `pokeca-pokemon-names-8ad646541e6b13fd4a51734ea7444bfd4da224be`,
+        `pokeca-pokemon-names-v1-${revision}`,
+        `pokeca-pokemon-names-mega-v2-${revision}`,
+      ]) {
+        if (!localStorage.getItem(key))
+          localStorage.setItem(
+            key,
+            JSON.stringify({
+              at: Date.now(),
+              rows: [{ id: 6, name: "リザードン", english: "Charizard" }],
+            }),
+          );
+      }
+    });
     let types: Record<string, unknown>[] = [];
     await page.route(`${api.origin}/**`, async (route) => {
       const path = new URL(route.request().url()).pathname;
@@ -172,6 +190,8 @@ for (const width of [375, 1440])
         exact: true,
       }),
     });
+    expect(types[0].environment_id).toBe(envId);
+    await expect(row.locator(".environment-summary")).toContainText("H・I・J");
     await loaded(row.locator('img[alt="ドラパルト"]'));
     await loaded(row.locator('img[alt="ヨノワール"]'));
     await page.screenshot({ path: `docs/public-pokemon-${width}-list.png` });
@@ -213,7 +233,7 @@ for (const width of [375, 1440])
     expect(
       await page.evaluate(() => {
         const key = Object.keys(localStorage).find((key) =>
-          key.startsWith("pokeca-pokemon-names-mega-v2-"),
+          key.startsWith("pokeca-pokemon-names-mega-v3-"),
         );
         if (!key) return 0;
         return JSON.parse(localStorage.getItem(key)!).rows.filter(
@@ -241,6 +261,21 @@ for (const width of [375, 1440])
     await row.getByRole("button", { name: "この種類・型を編集" }).click();
     const inline = page.getByLabel("日本語名でポケモンを検索", { exact: true });
     const savedBefore = JSON.stringify(types);
+    await inline.fill("メガシンカ");
+    await expect(page.locator(".pokemon-options button")).toHaveCount(12);
+    await page
+      .getByRole("button", { name: "一致する全99件から選ぶ", exact: true })
+      .click();
+    await expect(dialog.getByRole("option")).toHaveCount(99);
+    await dialog
+      .getByRole("option", { name: "メガセグレイブ", exact: true })
+      .scrollIntoViewIfNeeded();
+    await expect(
+      dialog.getByRole("option", { name: "メガセグレイブ", exact: true }),
+    ).toBeVisible();
+    await dialog
+      .getByRole("button", { name: "キャンセル", exact: true })
+      .click();
     await inline.fill("めがりざーどん");
     await inline.press("Enter");
     await inline.dispatchEvent("compositionstart");
@@ -259,6 +294,19 @@ for (const width of [375, 1440])
       .getByRole("button", { name: "メインを変更", exact: true })
       .click();
     const search = dialog.getByRole("searchbox");
+    for (const term of ["メガシンカ", "メガ進化", "めがしんかぽけもん"]) {
+      await search.fill(term);
+      await expect(dialog.getByRole("option")).toHaveCount(99);
+    }
+    for (const term of ["リザードン", "りざーどん", "メガリザードンex"]) {
+      await search.fill(term);
+      await expect(
+        dialog.getByRole("option", { name: "メガリザードンX", exact: true }),
+      ).toBeVisible();
+      await expect(
+        dialog.getByRole("option", { name: "メガリザードンY", exact: true }),
+      ).toBeVisible();
+    }
     await search.fill("めがりざーどんx");
     await expect(
       dialog.getByRole("option", { name: "メガリザードンX", exact: true }),
