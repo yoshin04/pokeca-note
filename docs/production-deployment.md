@@ -1,11 +1,11 @@
 # HTTPS 公開記録
 
-確認日：2026-12-19。
+確認日：2026-12-20。
 
 - スマホ/PC共通URL：**https://pokeca-note.pages.dev/#/studies**
 - Cloudflare Pages project：`pokeca-note`。静的 Direct Upload、production branch 表示は`main`。
-- 配信commit：`2a1583d69ec37d206221fed8b5d7c8f1b9b30d68`。PR #2のmain merge `66e4200bff79ddcdd5f354425f992a01797b5d27`に、Pages callback配信設定の修正を加えたもの。
-- 確認済みdeployment：`5d715142-90d6-4a9c-95cb-40cc43098dd3`、[固定deployment URL](https://5d715142.pokeca-note.pages.dev)。通常利用は上の安定した本番URLを使います。
+- 配信commit：`0577805d5e1889d87b29ff777ddad10b7e9e49bd`（CI SUCCESS確認後配信）。main `66e4200`にPR #3のcallback修正と公開ポケモンadapterを加えたもの。PR #3は未mergeで、本番指定とmain mergeを区別します。
+- 確認済みdeployment：`a70e69bb-32cf-4dc8-8ebb-2a9cb7ed33d4`、[固定deployment URL](https://a70e69bb.pokeca-note.pages.dev)。通常利用は上の安定した本番URLを使います。
 
 ## 設定と公開範囲
 
@@ -33,16 +33,23 @@ Google Cloud側の既存OAuth clientは変更していません。Supabaseへの
 - private/source/cacheのパスへアクセスしてもSPAの公開HTMLのみを返し、env・ソース・catalogを返さないことを確認。SPAのHTTP200を秘密ファイルの存在とは扱いません。
 - 公開キーだけで13テーブルとStorageのbucket/画像一覧を確認し、すべて空または拒否。実ユーザーのデータは列挙していません。
 - 本番URLに対するbrowser試験7件が成功。375px/1440pxの表示とassets、secure context/WebCrypto、S256と正確なapp callback、招待token保持とURL除去、callbackキャンセル処理を確認。承認待ち/停止/管理者/一般の4ケースは架空Auth/RESTをmockした表示/ログアウト検証です。
-- Orcaでも実HTTPS URLのPC/393px画面を目視。型/lint/unit24、依存境界、隔離build試験、公開sourceとdist監査を実施。従来のローカル/LANサーバーは維持しました。
+- Orcaでも実HTTPS URLのPC/393px画面を目視。型/lint/unit27、依存境界、隔離build試験、公開sourceとdist監査を実施。従来のローカル/LANサーバーは維持しました。
+
+## 公開ポケモン修正の検証（2026-12-20）
+
+- 本番URLと監査済みdistのHTML/JS/CSSがbyte単位で一致。実際のCSPが固定revisionのCSVと画像directoryを許可することを確認。
+- 本番に対するbrowser試験9件成功（認証/callback回帰7、画像機能2）。375px/1440pxで外部の実CSV/PNG、日本語/ひらがな検索、メイン/サブ保存再編集、一覧2枠、片側画像失敗、cache、CSP違反なし、認証情報/referrer非送信を検証。Auth/RESTの保存は架空fixtureであり本人データは変更していません。
+- 別途ローカルSupabaseの実DB回帰2件成功（375px/1440px）。保存再編集、入れ替え、座学の使用/相手デッキへの2枠保存と一覧表示をfixture会員で確認。任意LAN cacheが未準備の初回試験は失敗したため、試験専用の公開画像取得を追加して再実行しました。
+- 本番で撮影したPC/SPの選択dialog・一覧・画像失敗スクリーンショットを目視。画像ファイルはignoredで公開資料へ同梱していません。取得元/権利/外部通信/cacheは[公開画像の説明](public-pokemon.md)に記載。
 
 ## 本人の確認と制限
 
 スマホで本番URLを開き「Googleでログイン」し、開始から戻り先まで同じブラウザを使ってください。途中でcallback URLを他ブラウザへコピーするとPKCEを完了できません。既存承認済みアカウントは従来の権限、未承認者は承認/招待待ちです。
 
-実スマホ本体/OS keyboard、実Google同意から戻る一連の操作、実会員による公開環境の資料操作は未検証です。自動試験のmockやローカルメール経由PKCEと区別します。画像素材の制限、signed URLの残存時間、約952KBのJSサイズ警告は継続します。
+実スマホ本体/OS keyboard、実Google同意から戻る一連の操作、実会員による公開環境の資料操作は未検証です。自動試験のmockやローカルメール経由PKCEと区別します。外部画像源への依存と権利上の留意点、signed URLの残存時間、約955KBのJSサイズ警告は継続します。
 
 ## 再配信と rollback
 
 [公開手順](cloudflare-pages.md)の空値env/公開build/監査を使い、対象project名と配信commitを明示してdeployします。Git mainへのmergeとPagesのproduction指定は別です。この公開設定修正の追加PRは自動mergeしません。
 
-Cloudflare Dashboard → Workers & Pages → `pokeca-note` → Deploymentsで、上記の確認済み`5d715142-90d6-4a9c-95cb-40cc43098dd3`を既知の正常版としてRollbackできます。初回の`9f090626`はcallback rewriteに問題があったため戻し先に選びません。deployment保持期限を過ぎたら、配信commitをcheckoutして同じ公開envで再ビルド/監査して配信します。DB/RLS/会員のrollbackは不要です。以前のSite URL/allowlistはPC callbackだけでしたが、本番公開の継続中は現在の限定allowlistを保持します。
+Cloudflare Dashboard → Workers & Pages → `pokeca-note` → Deploymentsで、直前のcallback正常版`5d715142-90d6-4a9c-95cb-40cc43098dd3`へRollbackできます（その版ではポケモン検索/画像が利用不可になります）。初回の`9f090626`はcallback rewriteに問題があったため戻し先に選びません。deployment保持期限を過ぎたら、配信commitをcheckoutして同じ公開envで再ビルド/監査して配信します。DB/RLS/会員のrollbackは不要です。以前のSite URL/allowlistはPC callbackだけでしたが、本番公開の継続中は現在の限定allowlistを保持します。

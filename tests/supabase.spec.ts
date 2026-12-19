@@ -3,6 +3,27 @@ import { chooseSelect, choosePokemon } from "./choose-select";
 import { test, expect } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => d.accept());
+  // Test-only public fixture source; never writes binary assets or touches cloud DB.
+  if (process.env.POKECA_TEST_REMOTE_SPRITES) {
+    await page.route("**/__pokemon/catalog", (route) =>
+      route.fulfill({
+        json: [
+          { id: 257, name: "バシャーモ" },
+          { id: 477, name: "ヨノワール" },
+          { id: 887, name: "ドラパルト" },
+          { id: 1021, name: "タケルライコ" },
+        ],
+      }),
+    );
+    await page.route("**/__pokemon/sprites/*.png", async (route) => {
+      const id = new URL(route.request().url()).pathname.split("/").at(-1);
+      if (!/^[1-9][0-9]{0,4}\.png$/.test(id ?? "")) return route.abort();
+      const response = await route.fetch({
+        url: `https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/pokemon/${id}`,
+      });
+      await route.fulfill({ response });
+    });
+  }
   await page.route("**/auth/v1/settings", (r) =>
     r.fulfill({ json: { external: { google: false } } }),
   );

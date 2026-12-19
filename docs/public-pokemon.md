@@ -23,3 +23,5 @@
 `src/infrastructure/pokemonCatalog.test.ts`はCSV解析/validation・取得の共有・公開URL固定・credentials/referrer省略・cache・storage拒否・通信失敗後の再取得を検証します。既存のsource許可/日本語検索/2枠ルール試験も維持します。
 
 `POKECA_PAGES_URL=<production build URL> npx playwright test tests/public-pokemon.spec.ts`は375px/1440pxで実際の外部CSV/PNGを取得し、ひらがな検索→メイン/サブ選択→保存再編集→主だけ変更→片側画像失敗を検証します。cacheによりreload後もCSV取得は1回、外部へ認証headerやreferrerを送らず、CSP違反がないことも確認します。Auth/RESTは架空fixtureを使うため本人の会員・資料を変更しません。実DB保存はローカルSupabase fixtureの回帰で確認し、公開環境の実会員操作と区別します。スクリーンショットはignoredのdocs画像だけへ保存します。
+
+ローカルDBの画像回帰は`POKECA_TEST_ASSETS=1 POKECA_TEST_REMOTE_SPRITES=1 npx playwright test tests/supabase.spec.ts --grep 'real DB ordered' --workers=1`で実行できます。このフラグは試験内だけで4件の名前fixtureと外部PNG応答を供給し、LAN cacheの準備を不要にします。fixture会員を作成/削除する接続先は127.0.0.1に限定し、本番DBには書き込みません。DEVの本来のLAN adapterとproductionの外部adapterの違いは維持します。
