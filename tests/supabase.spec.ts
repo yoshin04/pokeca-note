@@ -1,0 +1,1117 @@
+// Existing cross-screen flows explicitly discard unsaved form edits when navigating.
+import { test, expect } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+  page.on("dialog", (d) => d.accept());
+  await page.route("**/auth/v1/settings", (r) =>
+    r.fulfill({ json: { external: { google: false } } }),
+  );
+});
+import { execFileSync, spawn } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
+import { createClient } from "@supabase/supabase-js";
+import type { Session } from "@supabase/supabase-js";
+import { randomUUID } from "node:crypto";
+import { Buffer } from "node:buffer";
+import process from "node:process";
+import { setTimeout } from "node:timers/promises";
+const status = JSON.parse(
+  execFileSync("npx", ["supabase", "status", "-o", "json"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  }),
+);
+if (new URL(status.API_URL).hostname !== "127.0.0.1") throw Error("local only");
+const options = { auth: { persistSession: false, autoRefreshToken: false } };
+const admin = createClient(status.API_URL, status.SERVICE_ROLE_KEY, options);
+let server: ChildProcess, userId: string, session: Session;
+let testEmail: string, testPassword: string;
+test.beforeAll(async () => {
+  const email = `browser-${randomUUID()}@example.invalid`,
+    password = randomUUID() + "Aa1!";
+  testEmail = email;
+  testPassword = password;
+  const created = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+  });
+  if (created.error) throw created.error;
+  userId = created.data.user.id;
+  await admin.from("profiles").update({ status: "active" }).eq("id", userId);
+  const client = createClient(status.API_URL, status.ANON_KEY, options);
+  const login = await client.auth.signInWithPassword({ email, password });
+  if (login.error) throw login.error;
+  session = login.data.session!;
+  server = spawn(
+    "node",
+    [
+      "node_modules/vite/bin/vite.js",
+      "--host",
+      "0.0.0.0",
+      "--port",
+      "5184",
+      "--strictPort",
+      "--bypass-lock",
+    ],
+    {
+      cwd: process.cwd(),
+      env: {
+        ...process.env,
+        VITE_DATA_MODE: "supabase",
+        VITE_SUPABASE_URL: status.API_URL,
+        VITE_SUPABASE_ANON_KEY: status.ANON_KEY,
+      },
+      stdio: "ignore",
+    },
+  );
+  for (let i = 0; i < 50; i++) {
+    try {
+      if ((await fetch("http://127.0.0.1:5184")).ok) return;
+    } catch {
+      /* wait for this local server only */
+    }
+    await setTimeout(100);
+  }
+  throw Error("local Vite startup failed");
+});
+test.afterAll(async () => {
+  server?.kill();
+  const docs = await admin.from("documents").select("id").eq("owner", userId);
+  for (const d of docs.data ?? []) {
+    const images = await admin.storage.from("study-images").list(d.id);
+    if (images.data?.length)
+      await admin.storage
+        .from("study-images")
+        .remove(images.data.map((f) => `${d.id}/${f.name}`));
+  }
+  await admin.from("documents").delete().eq("owner", userId);
+  await admin.from("decks").delete().eq("owner", userId);
+  await admin.from("deck_types").delete().eq("owner", userId);
+  await admin.from("practices").delete().eq("owner", userId);
+  if (userId) await admin.auth.admin.deleteUser(userId);
+});
+test.use({
+  viewport: { width: 375, height: 812 },
+  isMobile: true,
+  hasTouch: true,
+});
+test("real Supabase adapter saves, freezes construction, uploads, reviews and shares", async ({
+  page,
+}) => {
+  await page.addInitScript(
+    ({ session }) =>
+      localStorage.setItem("sb-127-auth-token", JSON.stringify(session)),
+    { session },
+  );
+  await page.goto("http://127.0.0.1:5184");
+  await expect(page.getByText("Supabase · 一般ゲスト")).toBeVisible();
+  await page.getByRole("button", { name: "デッキ種類", exact: true }).click();
+  await page
+    .getByRole("button", { name: "＋ デッキ種類を登録", exact: true })
+    .click();
+  await page.getByLabel("デッキ系統", { exact: true }).fill("HTTPライコ");
+  await page.getByLabel("型の名前（任意）").fill("HTTP型");
+  await page.getByRole("button", { name: "アイコンラ", exact: true }).click();
+  await page.getByRole("button", { name: "デッキ種類を保存" }).click();
+  await expect(
+    page.getByRole("heading", { name: "HTTP型", exact: true }),
+  ).toBeVisible();
+  const customType = page.locator("article").filter({
+    has: page.getByRole("heading", { name: "HTTP型", exact: true }),
+  });
+  await customType.getByRole("button", { name: "この種類・型を編集" }).click();
+  await page
+    .getByRole("textbox", { name: "型の名前（任意）", exact: true })
+    .fill("HTTP型改");
+  await page.getByRole("button", { name: "デッキ種類を保存" }).click();
+  await expect(
+    page.getByRole("heading", { name: "HTTP型改", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "練習", exact: true }).click();
+  await page.getByRole("button", { name: "＋ 練習会を登録" }).click();
+  await page
+    .getByLabel("テーマ", { exact: true })
+    .fill("HTTP回\n非公開のテーマ詳細");
+  await page.getByLabel("場所", { exact: true }).fill("会議室");
+  await page.getByLabel("開始（端末の時間帯）").fill("2026-12-19T18:00");
+  await page.getByLabel("終了（端末の時間帯）").fill("2026-12-19T20:00");
+  await page.getByRole("button", { name: "練習回を作成" }).click();
+  await expect(page.getByRole("button", { name: "ICSを保存" })).toBeVisible();
+  expect(
+    await page.locator(".practice-theme").evaluate((e) => e.textContent),
+  ).toBe("HTTP回\n非公開のテーマ詳細");
+  expect(
+    decodeURIComponent(
+      (await page
+        .getByRole("link", { name: "Google予定へ追加" })
+        .getAttribute("href")) ?? "",
+    ),
+  ).not.toContain("非公開");
+  await page.getByText("この練習回を編集", { exact: true }).click();
+  await page
+    .getByRole("textbox", { name: "テーマ", exact: true })
+    .fill("HTTP回\n非公開のテーマ詳細\n再編集");
+  await page.getByRole("button", { name: "練習回の変更を保存" }).click();
+  await expect(page.locator(".practice-theme")).toHaveText(
+    "HTTP回\n非公開のテーマ詳細\n再編集",
+  );
+  expect(
+    await page.locator(".practice-theme").evaluate((e) => e.textContent),
+  ).toBe("HTTP回\n非公開のテーマ詳細\n再編集");
+  await page
+    .getByRole("button", { name: "座学ライブラリ", exact: true })
+    .click();
+  await page.getByRole("button", { name: "＋ 座学を書く" }).click();
+  await page.getByLabel("タイトル", { exact: true }).fill("実接続の動画");
+  await page
+    .getByRole("combobox", { name: "種類", exact: true })
+    .selectOption("video");
+  await page
+    .getByRole("combobox", { name: "使用デッキ", exact: true })
+    .selectOption({ label: "ラ HTTP型改（HTTPライコ）" });
+  await page
+    .getByRole("combobox", { name: "相手デッキ", exact: true })
+    .selectOption({ label: "ド ボムドラパ（ドラパルト）" });
+  await expect(page.locator("form[data-study-form] textarea")).toHaveCount(0);
+  await page.locator(".tiptap").fill(`ゲーム1・B視点・1ターン
+準備する
+実接続の本文`);
+  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("保存しました");
+  await page.getByRole("button", { name: "この座学を編集" }).click();
+  await page.getByLabel("本文画像（先に下書きを保存）").setInputFiles({
+    name: "pixel.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aKh8AAAAASUVORK5CYII=",
+      "base64",
+    ),
+  });
+  await expect(page.locator(".tiptap img")).toBeVisible();
+  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("保存しました");
+  await page.getByLabel("引用（任意・空欄なら対象全体）").fill("準備");
+  await page.getByLabel("コメント", { exact: true }).fill("実DBのレビュー");
+  await page.getByRole("button", { name: "全体 / 選択文章へ投稿" }).click();
+  await expect(page.getByText("実DBのレビュー", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "この内容を参加者に共有" }).click();
+  await expect(page.getByRole("status")).toHaveText("保存しました");
+  await page
+    .getByRole("button", { name: "座学ライブラリ", exact: true })
+    .click();
+  await expect(
+    page.getByText("参加者限定 · 動画研究 · 固定共有版"),
+  ).toBeVisible();
+  await page
+    .locator(".document-grid article")
+    .filter({ hasText: "自分のみ" })
+    .getByRole("button", { name: "読む・レビュー" })
+    .click();
+  await page.getByRole("button", { name: "この座学を編集" }).click();
+  await expect(
+    page.getByRole("combobox", { name: "相手デッキ", exact: true }),
+  ).toHaveValue("60000000-0000-0000-0000-000000000002");
+  await page
+    .getByRole("button", { name: "座学ライブラリ", exact: true })
+    .click();
+  await page.getByText("詳細条件", { exact: true }).click();
+  await page
+    .getByRole("combobox", { name: "使用系統で絞り込み", exact: true })
+    .selectOption("HTTPライコ");
+  await page
+    .getByRole("combobox", { name: "使用型で絞り込み", exact: true })
+    .selectOption("HTTP型改");
+  await page
+    .getByRole("combobox", { name: "相手系統で絞り込み", exact: true })
+    .selectOption("ドラパルト");
+  await page
+    .getByRole("combobox", { name: "相手型で絞り込み", exact: true })
+    .selectOption("ボムドラパ");
+  await expect(page.locator(".result-count")).toContainText("2件の座学");
+  await page.screenshot({ path: "docs/mobile-supabase.png", fullPage: true });
+});
+test("real legacy conversion keeps images, old snapshot and review identity", async ({
+  page,
+}) => {
+  const env = "00000000-0000-0000-0000-000000000001";
+  const oldDeck = await admin
+    .from("decks")
+    .insert({
+      owner: userId,
+      family: "旧ドラパルト",
+      variant: "旧型",
+      name: "過去の構築版",
+      mascot: "ド",
+      code: "OLD-PRIVATE-CODE",
+      environment_id: env,
+    })
+    .select()
+    .single();
+  if (oldDeck.error) throw oldDeck.error;
+  const metadata = {
+    deck: oldDeck.data.id,
+    deckSnapshot: {
+      family: "旧ドラパルト",
+      variant: "旧型",
+      mascot: "ド",
+      code: "OLD-PRIVATE-CODE",
+    },
+    summary: "旧独立サマリー",
+    scenes: [
+      {
+        id: "legacy-scene",
+        game: "1",
+        player: "A",
+        turn: "2",
+        action: "旧実行動",
+      },
+    ],
+  };
+  const created = await admin
+    .from("documents")
+    .insert({
+      owner: userId,
+      title: "旧実資料",
+      kind: "video",
+      scope: "private",
+      environment_id: env,
+      body: {
+        type: "doc",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "旧実本文" }] },
+        ],
+      },
+      plain: "旧実本文",
+      metadata,
+    })
+    .select()
+    .single();
+  if (created.error) throw created.error;
+  let original = created.data;
+  const path = `${original.id}/legacy.png`;
+  const upload = await admin.storage
+    .from("study-images")
+    .upload(
+      path,
+      Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aKh8AAAAASUVORK5CYII=",
+        "base64",
+      ),
+      { contentType: "image/png" },
+    );
+  if (upload.error) throw upload.error;
+  const updated = await admin
+    .from("documents")
+    .update({
+      body: {
+        type: "doc",
+        content: [
+          ...original.body.content,
+          { type: "image", attrs: { src: path } },
+        ],
+      },
+    })
+    .eq("id", original.id)
+    .select()
+    .single();
+  if (updated.error) throw updated.error;
+  original = updated.data;
+  const thread = await admin
+    .from("threads")
+    .insert({
+      document_id: original.id,
+      author: userId,
+      scene_id: "legacy-scene",
+      scene_context: { game: "1", player: "A", turn: "2" },
+      anchor: {
+        documentId: original.id,
+        revision: original.revision,
+        from: 0,
+        to: 4,
+        quote: "旧実行動",
+        text: "旧実行動\n\n\n",
+      },
+    })
+    .select()
+    .single();
+  if (thread.error) throw thread.error;
+  await admin.from("comments").insert({
+    thread_id: thread.data.id,
+    author: userId,
+    body: "旧実レビュー",
+  });
+  const practice = await admin
+    .from("practices")
+    .insert({
+      owner: userId,
+      title: "旧資料検証回",
+      location: "会議室",
+      starts: "2026-12-19T10:00:00Z",
+      ends: "2026-12-19T12:00:00Z",
+      environment_id: env,
+    })
+    .select()
+    .single();
+  if (practice.error) throw practice.error;
+  await admin
+    .from("participants")
+    .insert({ practice_id: practice.data.id, user_id: userId });
+  const frozen = await admin
+    .from("documents")
+    .insert({
+      owner: userId,
+      title: "旧固定版",
+      kind: "video",
+      scope: "practice",
+      practice_id: practice.data.id,
+      snapshot: true,
+      environment_id: env,
+      body: {
+        type: "doc",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "旧実本文" }] },
+        ],
+      },
+      plain: "旧実本文",
+      metadata,
+    })
+    .select()
+    .single();
+  if (frozen.error) throw frozen.error;
+  await page.addInitScript(
+    ({ session }) =>
+      localStorage.setItem("sb-127-auth-token", JSON.stringify(session)),
+    { session },
+  );
+  await page.goto("http://127.0.0.1:5184");
+  await page.getByLabel("キーワード・タグ").fill("旧実資料");
+  await page.getByRole("button", { name: "読む・レビュー" }).click();
+  await expect(page.locator(".tiptap")).toContainText("旧独立サマリー");
+  await expect(page.locator(".tiptap img")).toBeVisible();
+  await page.getByRole("button", { name: "この座学を編集" }).click();
+  await expect(page.locator("form[data-study-form] textarea")).toHaveCount(0);
+  await expect(page.getByText("旧実レビュー", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("保存しました");
+  const saved = await admin
+    .from("documents")
+    .select("*")
+    .eq("id", original.id)
+    .single();
+  expect(saved.data.metadata.unifiedBodyVersion).toBe(1);
+  expect(saved.data.metadata.used_type.name).toBe("旧型");
+  expect(saved.data.metadata.deckSnapshot).toBeUndefined();
+  const oldLink = await admin
+    .from("legacy_deck_links")
+    .select("*")
+    .eq("document_id", original.id)
+    .single();
+  expect(oldLink.data.metadata.deck).toBe(oldDeck.data.id);
+  expect(saved.data.metadata.scenes).toBeUndefined();
+  const archive = await admin
+    .from("legacy_archives")
+    .select("*")
+    .eq("document_id", original.id)
+    .single();
+  expect(archive.data.metadata.scenes).toEqual(metadata.scenes);
+  expect(saved.data.plain).toContain("旧独立サマリー");
+  expect(
+    saved.data.body.content.some(
+      (n: { type: string; attrs?: { src: string } }) =>
+        n.type === "image" && n.attrs?.src === path,
+    ),
+  ).toBe(true);
+  const retained = await admin
+    .from("threads")
+    .select("*")
+    .eq("id", thread.data.id)
+    .single();
+  expect(retained.data.anchor.revision).toBe(original.revision);
+  expect(retained.data.scene_id).toBe("legacy-scene");
+  const unchanged = await admin
+    .from("documents")
+    .select("*")
+    .eq("id", frozen.data.id)
+    .single();
+  expect(unchanged.data).toEqual(frozen.data);
+  await page.getByRole("button", { name: "この内容を参加者に共有" }).click();
+  await expect(page.getByRole("status")).toHaveText("保存しました");
+  const shared = await admin
+    .from("documents")
+    .select("*")
+    .eq("owner", userId)
+    .eq("title", "旧実資料")
+    .eq("snapshot", true)
+    .single();
+  expect(shared.data.metadata.scenes).toBeUndefined();
+  expect(shared.data.metadata.summary).toBeUndefined();
+  expect(shared.data.metadata.used_type.name).toBe("旧型");
+  expect(JSON.stringify(shared.data.metadata)).not.toContain(
+    "OLD-PRIVATE-CODE",
+  );
+  expect(shared.data.plain).toContain("旧独立サマリー");
+  expect(
+    shared.data.body.content.find((n: { type: string }) => n.type === "image")
+      .attrs.src,
+  ).not.toBe(path);
+});
+test("desktop real DB type edit and both-side dictionary search", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.addInitScript(
+    ({ session }) =>
+      localStorage.setItem("sb-127-auth-token", JSON.stringify(session)),
+    { session },
+  );
+  await page.goto("http://127.0.0.1:5184");
+  await page.getByRole("button", { name: "デッキ種類", exact: true }).click();
+  await page
+    .getByRole("button", { name: "＋ デッキ種類を登録", exact: true })
+    .click();
+  await page.getByLabel("デッキ系統", { exact: true }).fill("PC研究系統");
+  await page.getByLabel("型の名前（任意）").fill("PC研究型");
+  await page.getByRole("button", { name: "アイコン超", exact: true }).click();
+  await page.getByRole("button", { name: "デッキ種類を保存" }).click();
+  const row = page.locator("article").filter({
+    has: page.getByRole("heading", { name: "PC研究型", exact: true }),
+  });
+  await row.getByRole("button", { name: "この種類・型を編集" }).click();
+  await page
+    .getByRole("textbox", { name: "型の名前（任意）", exact: true })
+    .fill("PC研究型改");
+  await page.getByRole("button", { name: "デッキ種類を保存" }).click();
+  await expect(
+    page.getByRole("heading", { name: "PC研究型改", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "座学ライブラリ", exact: true })
+    .click();
+  await page.getByRole("button", { name: "＋ 座学を書く" }).click();
+  await page.getByLabel("タイトル", { exact: true }).fill("PC実DB対面");
+  await page
+    .getByRole("combobox", { name: "使用デッキ", exact: true })
+    .selectOption({ label: "超 PC研究型改（PC研究系統）" });
+  await page
+    .getByRole("combobox", { name: "相手デッキ", exact: true })
+    .selectOption({ label: "ラ タケルライコ" });
+  await page.locator(".tiptap").fill("PCで残す本文");
+  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("保存しました");
+  await page
+    .getByRole("button", { name: "座学ライブラリ", exact: true })
+    .click();
+  await page.getByLabel("キーワード・タグ").fill("PC実DB対面");
+  await page.getByRole("button", { name: "読む・レビュー" }).click();
+  await page.getByRole("button", { name: "この座学を編集" }).click();
+  await expect(
+    page.getByRole("combobox", { name: "相手デッキ", exact: true }),
+  ).toHaveValue("60000000-0000-0000-0000-000000000005");
+  await page
+    .getByRole("button", { name: "座学ライブラリ", exact: true })
+    .click();
+  await page.getByText("詳細条件", { exact: true }).click();
+  await page
+    .getByRole("combobox", { name: "使用系統で絞り込み", exact: true })
+    .selectOption("PC研究系統");
+  await page
+    .getByRole("combobox", { name: "使用型で絞り込み", exact: true })
+    .selectOption("PC研究型改");
+  await page
+    .getByRole("combobox", { name: "相手系統で絞り込み", exact: true })
+    .selectOption("タケルライコ");
+  await expect(page.locator(".result-count")).toContainText("1件の座学");
+  await page.screenshot({
+    path: "docs/desktop-supabase-types.png",
+    fullPage: true,
+  });
+});
+for (const width of [1440, 375])
+  test(`real DB ordered Pokemon pair persists and loads at ${width}px`, async ({
+    page,
+  }) => {
+    test.skip(
+      !process.env.POKECA_TEST_ASSETS,
+      "Optional images must be prepared independently",
+    );
+    await page.setViewportSize({ width, height: 900 });
+    await page.addInitScript(
+      ({ session }) =>
+        localStorage.setItem("sb-127-auth-token", JSON.stringify(session)),
+      { session },
+    );
+    await page.goto("http://127.0.0.1:5184");
+    await page.getByRole("button", { name: "デッキ種類", exact: true }).click();
+    const family = `画像実${width}`,
+      variant = `2匹型${width}`;
+    await page
+      .getByRole("button", { name: "＋ デッキ種類を登録", exact: true })
+      .click();
+    await page.getByLabel("デッキ系統", { exact: true }).fill(family);
+    await page.getByLabel("型の名前（任意）").fill(variant);
+    await page.getByLabel("日本語名でポケモンを検索").fill("ヨノワール");
+    await page
+      .getByRole("button", { name: "ヨノワールを代表に選ぶ", exact: true })
+      .click();
+    await page.getByLabel("日本語名でポケモンを検索").fill("ドラパルト");
+    await page
+      .getByRole("button", { name: "ドラパルトを代表に選ぶ", exact: true })
+      .click();
+    await page.getByRole("button", { name: "デッキ種類を保存" }).click();
+    await expect(page.getByRole("status")).toHaveText("保存しました");
+    const getType = async () => {
+      const result = await admin
+        .from("deck_types")
+        .select("*")
+        .eq("owner", userId)
+        .eq("family", family)
+        .single();
+      if (result.error) throw result.error;
+      return result.data;
+    };
+    expect(
+      (await getType()).representative_pokemon.map((p: { id: number }) => p.id),
+    ).toEqual([477, 887]);
+    const row = page.locator(".type-grid article").filter({
+      has: page.getByRole("heading", { name: variant, exact: true }),
+    });
+    await row.getByRole("button", { name: "この種類・型を編集" }).click();
+    await expect(
+      page.locator(
+        ".pokemon-selected-list .pokemon-unit small:not(.pokemon-slot)",
+      ),
+    ).toHaveText(["ヨノワール", "ドラパルト"]);
+    await page
+      .getByRole("button", { name: "メインを変更", exact: true })
+      .click();
+    await page.getByLabel("日本語名でポケモンを検索").fill("バシャーモ");
+    await page
+      .getByRole("button", { name: "バシャーモを代表に選ぶ", exact: true })
+      .click();
+    await page.getByRole("button", { name: "デッキ種類を保存" }).click();
+    await expect
+      .poll(async () =>
+        (await getType()).representative_pokemon
+          .map((p: { id: number }) => p.id)
+          .join(","),
+      )
+      .toBe("257,887");
+    await row.getByRole("button", { name: "この種類・型を編集" }).click();
+    await page
+      .getByRole("button", { name: "メインを変更", exact: true })
+      .click();
+    await page.getByLabel("日本語名でポケモンを検索").fill("ヨノワール");
+    await page
+      .getByRole("button", { name: "ヨノワールを代表に選ぶ", exact: true })
+      .click();
+    await page.getByRole("button", { name: "デッキ種類を保存" }).click();
+    await expect
+      .poll(async () =>
+        (await getType()).representative_pokemon
+          .map((p: { id: number }) => p.id)
+          .join(","),
+      )
+      .toBe("477,887");
+    await row.getByRole("button", { name: "この種類・型を編集" }).click();
+    await page.getByRole("button", { name: "ドラパルトを解除" }).click();
+    await page.getByRole("button", { name: "デッキ種類を保存" }).click();
+    await expect
+      .poll(async () => (await getType()).representative_pokemon.length)
+      .toBe(1);
+    await row.getByRole("button", { name: "この種類・型を編集" }).click();
+    await page.getByLabel("日本語名でポケモンを検索").fill("ドラパルト");
+    await page
+      .getByRole("button", { name: "ドラパルトを代表に選ぶ", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "メインとサブを入れ替える" })
+      .click();
+    await page.getByRole("button", { name: "デッキ種類を保存" }).click();
+    await expect
+      .poll(async () =>
+        (await getType()).representative_pokemon
+          .map((p: { id: number }) => p.id)
+          .join(","),
+      )
+      .toBe("887,477");
+    await page
+      .getByRole("button", { name: "座学ライブラリ", exact: true })
+      .click();
+    await page.getByRole("button", { name: "＋ 座学を書く" }).click();
+    const title = `実画像動画${width}`;
+    await page.getByLabel("タイトル", { exact: true }).fill(title);
+    await page
+      .getByRole("combobox", { name: "種類", exact: true })
+      .selectOption("video");
+    await page
+      .getByRole("combobox", { name: "使用デッキ", exact: true })
+      .selectOption({ label: `◈ ${variant}（${family}）` });
+    await page
+      .getByRole("combobox", { name: "相手デッキ", exact: true })
+      .selectOption({ label: "ド ボムドラパ（ドラパルト）" });
+    await page.locator(".tiptap").fill("2匹を使う動画研究");
+    await page.getByRole("button", { name: "保存する", exact: true }).click();
+    await expect(page.getByRole("status")).toHaveText("保存しました");
+    const stored = await admin
+      .from("documents")
+      .select("*")
+      .eq("owner", userId)
+      .eq("title", title)
+      .single();
+    expect(
+      stored.data.metadata.used_type.representative_pokemon.map(
+        (p: { id: number }) => p.id,
+      ),
+    ).toEqual([887, 477]);
+    expect(
+      stored.data.metadata.opponent_type.representative_pokemon.map(
+        (p: { id: number }) => p.id,
+      ),
+    ).toEqual([887, 477]);
+    await page
+      .getByRole("button", { name: "座学ライブラリ", exact: true })
+      .click();
+    await page.getByLabel("キーワード・タグ").fill(title);
+    const article = page.locator(".document-grid article");
+    await expect(article).toHaveCount(1);
+    const images = article.locator("img");
+    await expect(images).toHaveCount(4);
+    for (const image of await images.all()) {
+      await image.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() => image.evaluate((e) => (e as HTMLImageElement).naturalWidth))
+        .toBeGreaterThan(0);
+    }
+    expect(
+      await images.evaluateAll((nodes) =>
+        nodes.map((n) => n.getAttribute("alt")),
+      ),
+    ).toEqual(["ドラパルト", "ヨノワール", "ドラパルト", "ヨノワール"]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    const box = await article.boundingBox();
+    for (const image of await images.all()) {
+      const rect = await image.boundingBox();
+      expect(rect!.x).toBeGreaterThanOrEqual(box!.x);
+      expect(rect!.x + rect!.width).toBeLessThanOrEqual(box!.x + box!.width);
+    }
+    const groups = article.locator(".dictionary-types .pokemon-icon");
+    for (const group of await groups.all()) {
+      const pair = await group.locator("img").all();
+      const first = await pair[0].boundingBox(),
+        second = await pair[1].boundingBox();
+      expect(first!.x + first!.width).toBeLessThanOrEqual(second!.x);
+    }
+    await page.screenshot({
+      path: `docs/real-pokemon-pair-${width}.png`,
+      fullPage: true,
+    });
+  });
+for (const width of [1440, 375])
+  test(`real member approval and session gates ${width}`, async ({ page }) => {
+    await admin.from("profiles").update({ role: "admin" }).eq("id", userId);
+    const renewed = await createClient(
+      status.API_URL,
+      status.ANON_KEY,
+      options,
+    ).auth.signInWithPassword({ email: testEmail, password: testPassword });
+    if (renewed.error) throw renewed.error;
+    session = renewed.data.session!;
+    const created = await admin.auth.admin.createUser({
+      email: `pending-${randomUUID()}@example.invalid`,
+      password: randomUUID() + "Aa1!",
+      email_confirm: true,
+    });
+    if (created.error) throw created.error;
+    const target = created.data.user.id;
+    try {
+      await page.setViewportSize({ width, height: 900 });
+      await page.addInitScript(
+        ({ session }) =>
+          localStorage.setItem("sb-127-auth-token", JSON.stringify(session)),
+        { session },
+      );
+      await page.goto("http://127.0.0.1:5184");
+      await page.getByRole("button", { name: "メンバー", exact: true }).click();
+      await page.getByLabel("メンバーを検索").fill(target);
+      const card = page.locator(".member-grid article");
+      await expect(card).toHaveCount(1);
+      await card.getByRole("checkbox").check();
+      await card
+        .getByRole("button", { name: "承認してメンバーへ追加" })
+        .click();
+      await expect(card).toContainText("利用中");
+      await card.getByRole("combobox").selectOption("core");
+      await card.getByRole("button", { name: "役割を保存" }).click();
+      await expect
+        .poll(
+          async () =>
+            (
+              await admin
+                .from("profiles")
+                .select("role")
+                .eq("id", target)
+                .single()
+            ).data?.role,
+        )
+        .toBe("core");
+      await card.getByRole("button", { name: "利用を停止" }).click();
+      await expect(card).toContainText("利用停止");
+      await card.getByRole("button", { name: "利用を再開" }).click();
+      await expect(card).toContainText("利用中");
+      await page
+        .getByRole("button", { name: "失効可能な招待リンクを作成" })
+        .click();
+      await expect(page.getByLabel("作成した招待リンク")).toHaveValue(
+        /invite=[a-f0-9]{64}/,
+      );
+      await page.screenshot({
+        path: `docs/real-members-${width}.png`,
+        fullPage: true,
+      });
+      await page.reload();
+      await expect(page.getByText("Supabase · 管理者")).toBeVisible();
+      await page
+        .getByRole("button", { name: "ログアウト", exact: true })
+        .click();
+      await expect(
+        page.getByRole("button", { name: "Googleでログイン" }),
+      ).toBeVisible();
+    } finally {
+      await admin.from("member_invites").delete().eq("created_by", userId);
+      await admin.auth.admin.deleteUser(target);
+      await admin.from("profiles").update({ role: "guest" }).eq("id", userId);
+    }
+  });
+test("pending account sees only its gate and can restore/logout", async ({
+  page,
+}) => {
+  const email = `gate-${randomUUID()}@example.invalid`,
+    password = randomUUID() + "Aa1!";
+  const created = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+  });
+  if (created.error) throw created.error;
+  const c = createClient(status.API_URL, status.ANON_KEY, options);
+  const login = await c.auth.signInWithPassword({ email, password });
+  if (login.error) throw login.error;
+  try {
+    await page.addInitScript(
+      (s) => localStorage.setItem("sb-127-auth-token", JSON.stringify(s)),
+      login.data.session,
+    );
+    for (const width of [320, 375, 390, 430]) {
+      await page.setViewportSize({ width, height: 812 });
+      await page.goto("http://127.0.0.1:5184");
+      await expect(
+        page.getByRole("heading", { name: "管理者の承認をお待ちください" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "＋ 座学を書く" }),
+      ).toHaveCount(0);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await page.screenshot({
+        path: `docs/pending-${width}.png`,
+        fullPage: true,
+      });
+    }
+    await page
+      .getByRole("button", { name: "別のアカウントでログインする" })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Googleでログイン" }),
+    ).toBeVisible();
+  } finally {
+    await admin.auth.admin.deleteUser(created.data.user.id);
+  }
+});
+test("auth entry distinguishes demo, disabled Google and callback errors without echoing secrets", async ({
+  page,
+}) => {
+  await page.goto("http://127.0.0.1:5173");
+  await expect(
+    page.getByText("デモ体験中（Google未ログイン）", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Googleでログイン", exact: true }),
+  ).toHaveCount(0);
+  await page.goto("http://127.0.0.1:5184");
+  await expect(
+    page.getByRole("button", { name: "Googleでログイン", exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByText("Googleログインはサーバーで未設定です。", { exact: false }),
+  ).toBeVisible();
+  await page.goto(
+    "http://127.0.0.1:5184/auth/callback?error=access_denied&error_description=DO-NOT-ECHO",
+  );
+  await expect(page.getByRole("status")).toContainText("キャンセル");
+  await expect(page.locator("body")).not.toContainText("DO-NOT-ECHO");
+  await expect(page).toHaveURL("http://127.0.0.1:5184/#/studies");
+  await page.goto("http://127.0.0.1:5184/auth/callback");
+  await expect(page.getByRole("status")).toContainText(
+    "認証コードがありません",
+  );
+  await page.goto(
+    "http://127.0.0.1:5184/auth/callback?code=invalid-local-test",
+  );
+  await expect(page.getByRole("status")).toContainText("同じブラウザ");
+  await expect(page.getByRole("button", { name: "＋ 座学を書く" })).toHaveCount(
+    0,
+  );
+  await page.screenshot({ path: "docs/auth-callback-error-375.png" });
+});
+test("Google initiation uses S256 and the exact application callback", async ({
+  page,
+}) => {
+  await page.route("**/auth/v1/settings", (r) =>
+    r.fulfill({ json: { external: { google: true } } }),
+  );
+  let authorize: URL | undefined;
+  await page.route("**/auth/v1/authorize?**", (r) => {
+    authorize = new URL(r.request().url());
+    return r.fulfill({
+      contentType: "text/html",
+      body: "Local test: provider redirect intercepted",
+    });
+  });
+  await page.goto("http://127.0.0.1:5184");
+  await page
+    .getByRole("button", { name: "Googleでログイン", exact: true })
+    .click();
+  await expect(
+    page.getByText("Local test: provider redirect intercepted"),
+  ).toBeVisible();
+  expect(authorize!.searchParams.get("provider")).toBe("google");
+  expect(authorize!.searchParams.get("redirect_to")).toBe(
+    "http://127.0.0.1:5184/auth/callback",
+  );
+  expect(authorize!.searchParams.get("code_challenge_method")).toBe("s256");
+  expect(authorize!.searchParams.get("code_challenge")).toMatch(
+    /^[A-Za-z0-9_-]{43}$/,
+  );
+});
+test("actual LAN HTTP blocks PKCE before authorization and preserves demo usability", async ({
+  page,
+}) => {
+  let authorizeCalls = 0;
+  await page.route("**/auth/v1/authorize?**", (r) => {
+    authorizeCalls++;
+    return r.abort();
+  });
+  test.skip(
+    !process.env.POKECA_LAN_ORIGIN,
+    "Set POKECA_LAN_ORIGIN for optional real LAN tests",
+  );
+  const lan = new URL(process.env.POKECA_LAN_ORIGIN!);
+  lan.port = "5184";
+  await page.goto(lan.href);
+  expect(await page.evaluate(() => isSecureContext)).toBe(false);
+  expect(await page.evaluate(() => Boolean(crypto.subtle))).toBe(false);
+  await expect(
+    page.getByText(
+      "このHTTP/LANページでは安全なGoogleログインを開始できません。",
+      { exact: false },
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Googleでログイン", exact: true }),
+  ).toBeDisabled();
+  expect(authorizeCalls).toBe(0);
+  await page.screenshot({ path: "docs/auth-lan-block-375.png" });
+});
+test("expired session with revoked refresh token returns to login without cached private content", async ({
+  page,
+}) => {
+  const stale = {
+    ...session,
+    expires_at: 1,
+    expires_in: 0,
+    refresh_token: "revoked-local-fixture",
+  };
+  await page.addInitScript(
+    (s) => localStorage.setItem("sb-127-auth-token", JSON.stringify(s)),
+    stale,
+  );
+  await page.goto("http://127.0.0.1:5184");
+  await expect(
+    page.getByRole("button", { name: "Googleでログイン", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "＋ 座学を書く" })).toHaveCount(
+    0,
+  );
+  expect(
+    await page.evaluate(() => localStorage.getItem("sb-127-auth-token")),
+  ).toBeNull();
+});
+test("malformed invitation removes old pending token and sanitizes address", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    sessionStorage.setItem("pokeca-pending-invite", "a".repeat(64)),
+  );
+  await page.goto("http://127.0.0.1:5184/?invite=invalid-test");
+  await expect(page.getByRole("status")).toContainText("招待リンクが無効");
+  expect(
+    await page.evaluate(() => sessionStorage.getItem("pokeca-pending-invite")),
+  ).toBeNull();
+  expect(new URL(page.url()).searchParams.has("invite")).toBe(false);
+});
+test("real local PKCE code exchange restores a session using the local email sink, not Google", async ({
+  page,
+}) => {
+  const email = `pkce-invite-${randomUUID()}@example.invalid`;
+  const created = await admin.auth.admin.createUser({
+    email,
+    password: randomUUID() + "Aa1!",
+    email_confirm: true,
+  });
+  if (created.error) throw created.error;
+  const target = created.data.user.id;
+  let inviteId = "";
+  let mailId = "";
+  try {
+    await admin.from("profiles").update({ role: "admin" }).eq("id", userId);
+    const issuer = createClient(status.API_URL, status.ANON_KEY, options);
+    const signed = await issuer.auth.signInWithPassword({
+      email: testEmail,
+      password: testPassword,
+    });
+    if (signed.error) throw signed.error;
+    const invitation = await issuer.rpc("create_member_invite", {
+      invite_role: "guest",
+      hours: 1,
+      target,
+    });
+    if (invitation.error) throw invitation.error;
+    inviteId = invitation.data.id;
+    await admin.from("profiles").update({ role: "guest" }).eq("id", userId);
+    await page.goto(`http://127.0.0.1:5184/?invite=${invitation.data.token}`);
+    await page.evaluate(async (email) => {
+      const { db } = await import("/src/app/runtime.ts");
+      const { error } = await db.auth.signInWithOtp({
+        email,
+        options: {
+          shouldCreateUser: false,
+          emailRedirectTo: "http://127.0.0.1:5184/auth/callback",
+        },
+      });
+      if (error) throw Error("Local PKCE email request failed");
+    }, email);
+
+    for (let i = 0; i < 40; i++) {
+      const box = await (
+        await fetch("http://127.0.0.1:54324/api/v1/messages")
+      ).json();
+      const mail = box.messages.find((m: { To: { Address: string }[] }) =>
+        m.To.some((t) => t.Address === email),
+      );
+      if (mail) {
+        mailId = mail.ID;
+        break;
+      }
+      await setTimeout(100);
+    }
+    expect(Boolean(mailId)).toBe(true);
+    const mail = await (
+      await fetch(`http://127.0.0.1:54324/api/v1/message/${mailId}`)
+    ).json();
+    const match = String(mail.HTML).match(
+      /href="([^"]*\/auth\/v1\/verify[^"]*)"/,
+    );
+    expect(Boolean(match)).toBe(true);
+    const url = new URL(match![1].replaceAll("&amp;", "&"));
+    expect(url.origin).toBe(status.API_URL);
+    const verified = await fetch(url, { redirect: "manual" });
+    expect(verified.status).toBe(303);
+    const redirect = new URL(verified.headers.get("location")!);
+    const code = redirect.searchParams.get("code");
+    expect(Boolean(code)).toBe(true);
+    await page.goto(
+      `http://127.0.0.1:5184/auth/callback?code=${encodeURIComponent(code!)}`,
+    );
+    await expect(
+      page.getByRole("heading", { name: "管理者の承認をお待ちください" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "＋ 座学を書く" }),
+    ).toHaveCount(0);
+    await page.getByRole("checkbox").check();
+    await page
+      .getByRole("button", { name: "このアカウントで招待を受諾" })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "＋ 座学を書く" }),
+    ).toBeVisible();
+    expect(new URL(page.url()).searchParams.has("code")).toBe(false);
+    await page.reload();
+    await expect(
+      page.getByRole("button", { name: "＋ 座学を書く" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "ログアウト", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Googleでログイン", exact: true }),
+    ).toBeVisible();
+    await fetch("http://127.0.0.1:54324/api/v1/messages", {
+      method: "DELETE",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ IDs: [mailId] }),
+    });
+  } finally {
+    await admin.from("profiles").update({ role: "guest" }).eq("id", userId);
+    if (inviteId)
+      await admin.from("member_invites").delete().eq("id", inviteId);
+    await admin.auth.admin.deleteUser(target);
+  }
+});
+test("server session revocation clears the current UI and returns to login", async ({
+  page,
+}) => {
+  const email = `revocation-${randomUUID()}@example.invalid`,
+    password = randomUUID() + "Aa1!";
+  const created = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+  });
+  if (created.error) throw created.error;
+  const id = created.data.user.id;
+  await admin.from("profiles").update({ status: "active" }).eq("id", id);
+  const c = createClient(status.API_URL, status.ANON_KEY, options);
+  const login = await c.auth.signInWithPassword({ email, password });
+  if (login.error) throw login.error;
+  try {
+    await page.addInitScript(
+      (s) => localStorage.setItem("sb-127-auth-token", JSON.stringify(s)),
+      login.data.session,
+    );
+    await page.goto("http://127.0.0.1:5184");
+    await expect(
+      page.getByRole("button", { name: "＋ 座学を書く" }),
+    ).toBeVisible();
+    await admin.auth.admin.signOut(login.data.session!.access_token, "local");
+    await page
+      .getByRole("button", { name: "最新情報を取得", exact: true })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Googleでログイン", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "＋ 座学を書く" }),
+    ).toHaveCount(0);
+    expect(
+      await page.evaluate(() => localStorage.getItem("sb-127-auth-token")),
+    ).toBeNull();
+  } finally {
+    await admin.auth.admin.deleteUser(id);
+  }
+});

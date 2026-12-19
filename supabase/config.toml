@@ -1,0 +1,17 @@
+project_id = "pokeca-note"
+[api]
+port = 54321
+schemas = ["public", "storage", "graphql_public"]
+[db]
+port = 54322
+major_version = 15
+[studio]
+port = 54323
+[auth]
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/auth/callback", "http://127.0.0.1:5173/auth/callback", "http://127.0.0.1:5185/auth/callback"]
+[auth.external.google]
+enabled = false
+client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+redirect_uri = "http://127.0.0.1:54321/auth/v1/callback"

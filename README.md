@@ -1,23 +1,83 @@
 # ポケカ学習ノート
 
-React / TypeScript / Supabaseで作る、日本語の座学・レビュー・練習会共有アプリです。ポートフォリオ向けのソースリポジトリで、実データや認証情報、第三者画像を含みません。アプリの公開デプロイはしていません。
+日本語の座学・対面考察・動画研究を、権限を守って練習仲間と共有するWebアプリです。React / TypeScript strict / Vite / Supabase Auth・Postgres・非公開Storageを使用しています。実メンバー情報、認証情報、DBデータ、画像素材は含みません。アプリ自体の外部デプロイはしていません。
 
-## 実装を見る
+**このブランチが初期実装です。** [main](https://github.com/yoshin04/pokeca-note/tree/main)は開発土台、[初期実装PR](https://github.com/yoshin04/pokeca-note/pull/1)で変更をレビューできます。
 
-このmainブランチはREADME・開発設定と最小の起動用土台です。**全実装は[feat/initial-app](https://github.com/yoshin04/pokeca-note/tree/feat/initial-app)と[初期実装Pull Request](https://github.com/yoshin04/pokeca-note/pull/1)をご覧ください。** PRはレビュー用で、まだマージしていません。
+## 機能
+
+- 座学ライブラリの検索・詳細条件、1つのリッチテキスト本文（見出し/箇条書き/画像）、使用・相手デッキ種類の指定。
+- 個人下書き、コア公開、練習会参加者限定共有。共有時は本文・画像の独立スナップショットを作り、後の個人追記を共有しません。
+- 全体/選択文章レビュー、返信、解決/再開。本文変更時は引用の対応を確認し、別文章に誤って再配置しません。
+- デッキ系統/型とメイン・任意サブの代表情報。カードビルダー、公式コード取込、適法性判定は対象外です。
+- 練習会の日時/場所/複数行テーマ/参加者/資料、Google予定リンクとICS。予定には私的なテーマ詳細/本文/参加者を含めません。
+- Googleログイン、承認待ち、管理者による追加/役割/停止、失効可能な単回招待。ログインだけでは資料を読めません。
+- スマホ/PCの一覧・専用登録・専用編集・読取詳細、履歴移動、未保存確認、検索条件保持。
+
+## デモを起動
+
+Node.js 22.12以上（推奨24）、npmを使用します。
 
 ```sh
+git clone https://github.com/yoshin04/pokeca-note.git
+cd pokeca-note
 git switch feat/initial-app
 npm ci
 npm run dev
 ```
 
-Googleログイン/招待/承認、非公開資料、スナップショット共有、文章レビュー、デッキ種類、練習会を実装しています。設定と検証の説明は実装ブランチのREADMEにあります。
+`http://127.0.0.1:5173/`を開きます。既定は明示的なデモで、架空データをそのブラウザのlocalStorageにだけ保存します。実認証/ユーザー間権限の検証用ではなく、個人情報や本物の資料を入力しないでください。Supabase接続失敗でデモへ切り替わることはありません。
 
-## mainの土台を起動
+## ローカルSupabaseとGoogle認証
 
-Node.js 22.12以上（推奨24）で`npm ci`、`npm run dev`。`npm run typecheck` / `npm run lint` / `npm run build`で確認できます。既存設定を上書きせず、env値は端末で入力してください。
+Docker起動後に`npx supabase start`、`npm run dev:auth`で実アダプタの`http://127.0.0.1:5185/`を開きます。Google Web OAuth clientは利用者が設定し、秘密は端末の`.env.supabase.local`へ入力します。空のテンプレートと診断/再起動補助を同梱しています。[Google設定と初期管理者](docs/auth-setup.md)を参照してください。特権キー/Google secretをVITE_変数へ入れません。
 
-## ライセンスと素材
+最初の管理者は、確認済みの本人Auth UUIDを信頼したDB操作で明示設定します。先着admin化、メール一致による独自統合、自動コア昇格はありません。ログアウトはこの端末のセッションを除去し、失効JWTもDBで拒否します。
 
-本人作成コードの再利用ライセンスは未設定です。公開閲覧と再利用許諾は別です。依存OSSのライセンスは各パッケージに従います。Pokémon等の名称・画像等に本リポジトリのライセンスを適用せず、画像・カードデータ・キャッシュ・スクリーンショットは同梱していません。権利確認済み・公式関連アプリとは主張しません。
+## 検証
+
+```sh
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run audit:public
+# Docker / local Supabase起動後
+npx supabase test db
+npx supabase db lint --level warning
+node scripts/membership-integration.mjs
+node scripts/local-integration.mjs
+# Chromeをインストールし、別ターミナルでnpm run devを起動
+npm run test:mobile
+```
+
+SQL/HTTP試験はローカルの架空fixtureを作って片付けます。CLIで得た管理キーはテストプロセス内だけで扱います。Google開始はローカルintercept、成功PKCE交換はローカルメール受け口を使う試験として明示し、外部メール/DMは送りません。CIは型/lint/unit/build/公開ファイル監査を実施し、Docker・実OAuth・実機試験を実行済みと見せません。
+
+画像試験は素材を同梱しないため既定でskip。権利/提供条件を別途確認してローカルキャッシュを用意した場合だけ`POKECA_TEST_ASSETS=1 npm run test:mobile`で実施します。実LAN試験は`POKECA_LAN_ORIGIN`を自身の開発サーバーoriginに設定した場合のみ動きます。ポート5184は一時的な実アダプタ試験用です。
+
+## 設計と制限
+
+[アーキテクチャ](docs/architecture.md)ではRLS/RPCの境界、StorageコピーとDB公開の二段階処理、本文revision/アンカー、非破壊な旧データ互換を説明しています。
+
+- 管理者も他人の下書きは読めません。役割変更は検証済みRPCのみ、参加取消/停止後もDB/Storageで拒否します。
+- 現行環境pointerと過去環境を分離。初期H/I/J・最新Jは架空の検証設定で、公式現在値や自動判定ではありません。
+- 共同編集、自動予定同期、動画保存、カード連携/コード取込/適法性判定は対象外。
+- 実Googleには利用者のclient/同意画面設定が必要。LAN HTTPはS256用WebCryptoがなく、スマホのlocalhostはPCではありません。モバイル実認証は信頼済みHTTPSのアプリ/API/callbackが必要です。
+- viewport試験は実機本体/OSキーボード/OS選択画面の試験とは異なります。実Googleアカウントと実機を確認済みとは主張しません。
+- signed URLは最大120秒残存、保存済み内容は回収不可。約707KBのJSサイズ警告は最適化課題です。
+
+## 公開範囲と権利
+
+第三者画像、キャッシュ、調査mock、スクリーンショット、ログ、env実値、DBダンプ、実メンバー/メール情報、個人LANアドレスはコード/履歴に含めません。ループバックURLは開発設定、example.invalid等は試験fixtureです。
+
+本人作成コードの再利用ライセンスは未設定です。公開閲覧と再利用許諾は別で、依存OSSは各ライセンスに従います。Pokémon等の名称・素材に勝手にライセンスを適用せず、権利保証や公式関係を主張しません。[第三者素材と任意のローカル補助](docs/assets.md)を参照してください。
+
+既存クラウドSupabaseへの接続はローカルと別の`.env.cloud.local`と`npm run dev:cloud`（PC5186）を使用します。[接続先/スキーマの事前監査](docs/cloud-connection.md)を済ませるまでDB適用は行いません。`npm run test:cloud-config`で公開キー限定/接続先分離の設定検証を行えます。
+
+認証環境の区別・空値設定・初期管理者の安全な承認と再読込は [Google認証と初期管理者の運用](docs/cloud-admin-operations.md) を参照してください。開発時の完了条件は [開発規約](CONTRIBUTING.md) を参照してください。
+
+責務・依存方向・汎用UIの配置は [architecture](architecture.md)、移行判断と制約は [ADR 0001](docs/adr/0001-clean-boundaries.md) を参照してください。`npm run lint` で依存方向、`npm run test:architecture` で境界ルール自体を検証します。
+
+表示とdomainの境界・旧URL互換の詳細は [ADR 0002](docs/adr/0002-domain-meaning-and-routes.md) を参照してください。座学URLは `http://127.0.0.1:5186/#/studies`、デモは `http://localhost:5173/#/studies` です。見出しを変更してもルートIDは変えません。
+
+domainの業務別配置と保存DTOの分離は [ADR 0003](docs/adr/0003-business-module-names.md) を参照してください。

@@ -14,7 +14,12 @@
     "preview:lan": "vite preview --host 0.0.0.0 --strictPort",
     "auth:doctor": "node scripts/auth-doctor.mjs",
     "dev:auth": "node scripts/auth-local.mjs",
-    "auth:restart": "node scripts/auth-restart.mjs"
+    "auth:restart": "node scripts/auth-restart.mjs",
+    "audit:public": "node scripts/check-public-files.mjs",
+    "dev:cloud": "node scripts/auth-cloud.mjs",
+    "cloud:doctor": "node scripts/cloud-doctor.mjs",
+    "test:cloud-config": "node --test scripts/cloud-env.test.mjs",
+    "test:architecture": "node --test scripts/architecture-rules.test.mjs && node scripts/check-module-graph.mjs"
   },
   "keywords": [],
   "author": "",

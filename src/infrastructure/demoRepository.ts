@@ -1,0 +1,305 @@
+import type { Repository } from "../application/ports";
+import type { StoredRecord } from "../application/records/stored-record";
+import { pokemonChoices } from "../application/pokemonRecords";
+import { validatePokemonChoices } from "../domain/decks/representative-pokemon";
+import { typeSeeds } from "./demoSeeds";
+export function createDemoRepository(
+  demo: boolean,
+  configurationError: string,
+): Repository {
+  const localId = () =>
+    globalThis.crypto?.randomUUID?.() ??
+    "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+      const n = Math.floor(Math.random() * 16);
+      return (c === "x" ? n : (n & 3) | 8).toString(16);
+    });
+  const extra: StoredRecord = {
+    id: "00000000-0000-0000-0000-000000000002",
+    name: "エクストラ",
+    format: "エクストラ",
+    marks: [],
+    latest_mark: null,
+    starts: "2026-12-17",
+  };
+  const initial: Record<string, StoredRecord[]> = {
+    environments: [
+      {
+        id: "00000000-0000-0000-0000-000000000001",
+        name: "Hレギュ（本人指定）",
+        format: "スタンダード",
+        latest_mark: "J",
+        marks: ["H", "I", "J"],
+        starts: "2026-12-17",
+      },
+      extra,
+    ],
+    settings: [
+      { id: "true", environment_id: "00000000-0000-0000-0000-000000000001" },
+    ],
+    profiles: [{ id: "demo", role: "admin" }],
+  };
+  function local(): Record<string, StoredRecord[]> {
+    if (!demo)
+      throw Error(
+        configurationError ||
+          "実データ接続を確認してください。デモへは切り替えません。",
+      );
+    const state = JSON.parse(
+      localStorage.getItem("pokeca-demo-v1") || JSON.stringify(initial),
+    ) as Record<string, StoredRecord[]>;
+    if (!state.environments.some((e) => e.format === "エクストラ")) {
+      state.environments.push(extra);
+      persist(state);
+    }
+    if (!state.deck_types) {
+      state.deck_types = structuredClone(typeSeeds);
+      for (const d of state.decks ?? [])
+        state.deck_types.push({
+          id: d.id,
+          owner: d.owner,
+          family: d.family,
+          variant: d.variant,
+          name: d.variant || d.family,
+          icon: String(d.mascot || "◈").slice(0, 8),
+        });
+      persist(state);
+    }
+    for (const p of state.profiles ?? []) {
+      if (!p.status) {
+        p.status = p.id === "demo" ? "active" : "pending";
+        p.display_name ??= p.id === "demo" ? "デモ管理者" : "デモ参加者";
+        persist(state);
+      }
+    }
+    let updated = false;
+    for (const type of state.deck_types) {
+      const seed = typeSeeds.find(
+        (s) =>
+          s.id === type.id &&
+          s.family === type.family &&
+          s.variant === type.variant,
+      );
+      if (seed && !("pokemon_id" in type)) {
+        Object.assign(type, {
+          pokemon_id: seed.pokemon_id,
+          pokemon_name: seed.pokemon_name,
+          pokemon_source: seed.pokemon_source,
+          representative_pokemon: seed.representative_pokemon,
+        });
+        updated = true;
+      }
+    }
+    for (const type of state.deck_types) {
+      if (!("representative_pokemon" in type)) {
+        type.representative_pokemon = pokemonChoices(type);
+        updated = true;
+      }
+    }
+    for (const type of state.deck_types) {
+      const first = pokemonChoices(type)[0];
+      if (
+        type.pokemon_id !== (first?.id ?? null) ||
+        type.pokemon_name !== (first?.name ?? null)
+      ) {
+        Object.assign(type, {
+          pokemon_id: first?.id ?? null,
+          pokemon_name: first?.name ?? null,
+          pokemon_source: first ? "pokeapi-sprites" : null,
+        });
+        updated = true;
+      }
+    }
+    if (updated) persist(state);
+    return state;
+  }
+  function persist(state: Record<string, StoredRecord[]>) {
+    localStorage.setItem("pokeca-demo-v1", JSON.stringify(state));
+  }
+  async function list(table: string): Promise<StoredRecord[]> {
+    return local()[table] ?? [];
+  }
+  async function save(table: string, row: Record<string, unknown>) {
+    if (table === "deck_types" && row.representative_pokemon !== undefined)
+      validatePokemonChoices(row.representative_pokemon);
+    const state = local();
+    const rows = state[table] ?? [];
+    const id = String(row.id ?? localId());
+    const old = rows.find((r) => r.id === id);
+    if (
+      table === "documents" &&
+      old &&
+      row.revision !== undefined &&
+      old.revision !== row.revision
+    )
+      throw Error("別の編集が保存されています。再読込してください");
+    if (
+      table === "documents" &&
+      (row.metadata as Record<string, unknown>)?.unifiedBodyVersion === 1
+    ) {
+      const metadata = { ...(row.metadata as Record<string, unknown>) };
+      const fields = [
+        "advantage",
+        "unpleasant",
+        "response",
+        "deepDive",
+        "summary",
+        "analysis",
+        "scenes",
+      ];
+      if (
+        old &&
+        fields.some((key) => key in ((old.metadata ?? {}) as object))
+      ) {
+        state.legacy_archives ??= [];
+        if (!state.legacy_archives.some((a) => a.document_id === id))
+          state.legacy_archives.push({
+            id,
+            document_id: id,
+            owner: "demo",
+            body: structuredClone(old.body),
+            plain: old.plain,
+            metadata: structuredClone(old.metadata),
+            revision: old.revision,
+          });
+      }
+      fields.forEach((key) => delete metadata[key]);
+      row = { ...row, metadata };
+    }
+    if (
+      table === "documents" &&
+      (row.metadata as Record<string, unknown>)?.deckTypeVersion === 1
+    ) {
+      const metadata = { ...(row.metadata as Record<string, unknown>) };
+      const fields = ["deck", "opponent", "deckSnapshot", "opponentSnapshot"];
+      if (
+        old &&
+        fields.some((key) => key in ((old.metadata ?? {}) as object))
+      ) {
+        state.legacy_deck_links ??= [];
+        if (!state.legacy_deck_links.some((a) => a.document_id === id))
+          state.legacy_deck_links.push({
+            id,
+            document_id: id,
+            owner: "demo",
+            metadata: structuredClone(old.metadata),
+            revision: old.revision,
+          });
+      }
+      fields.forEach((key) => delete metadata[key]);
+      row = { ...row, metadata };
+    }
+    const next = {
+      ...old,
+      ...row,
+      id,
+      owner: "demo",
+      author: "demo",
+      revision: Number(old?.revision ?? 0) + 1,
+    };
+    state[table] = [...rows.filter((r) => r.id !== id), next];
+    persist(state);
+    return next as StoredRecord;
+  }
+  async function remove(table: string, id: string) {
+    const state = local();
+    state[table] = (state[table] ?? []).filter((r) => r.id !== id);
+    persist(state);
+    return;
+  }
+  async function rpc(
+    name: string,
+    args: Record<string, unknown>,
+  ): Promise<unknown> {
+    if (name === "admin_members")
+      return (await list("profiles")).map((p) => ({
+        ...p,
+        status: p.status ?? "active",
+        provider: "demo",
+      }));
+    if (name === "admin_invites")
+      return (await list("member_invites")).map((row) =>
+        Object.fromEntries(
+          Object.entries(row).filter(([key]) => key !== "token"),
+        ),
+      );
+    if (name === "demo_add_pending_member") {
+      await save("profiles", {
+        display_name: "デモ承認待ち",
+        role: "guest",
+        status: "pending",
+      });
+      return;
+    }
+    if (name === "admin_manage_member") {
+      const state = local();
+      const target = state.profiles.find((p) => p.id === args.target);
+      if (!target) throw Error("メンバーが見つかりません");
+      if (args.target === "demo") throw Error("自分自身の状態は変更できません");
+      if (args.action === "approve") {
+        target.status = "active";
+        target.role = args.value;
+      } else if (args.action === "role") target.role = args.value;
+      else if (args.action === "suspend") target.status = "suspended";
+      else if (args.action === "reactivate") target.status = "active";
+      persist(state);
+      return;
+    }
+    if (name === "create_member_invite") {
+      const token = "demo-" + localId().replaceAll("-", "");
+      const row = await save("member_invites", {
+        token,
+        role: args.invite_role,
+        target_user: args.target,
+        created_at: new Date().toISOString(),
+        expires_at: new Date(
+          Date.now() + Number(args.hours) * 3600000,
+        ).toISOString(),
+        used_by: null,
+        revoked_at: null,
+      });
+      return { token, id: row.id, expires_at: row.expires_at };
+    }
+    if (name === "revoke_member_invite") {
+      await save("member_invites", {
+        id: args.target,
+        revoked_at: new Date().toISOString(),
+      });
+      return;
+    }
+    if (name === "edit_deck_type") {
+      const payload = args.payload as Record<string, unknown>;
+      if (payload.representative_pokemon !== undefined)
+        validatePokemonChoices(payload.representative_pokemon);
+      const state = local();
+      state.deck_types = state.deck_types.map((t) =>
+        t.id === args.target ? { ...t, ...(args.payload as object) } : t,
+      );
+      persist(state);
+    } else if (name === "choose_environment") {
+      if (
+        !(await list("environments")).some(
+          (e) => e.id === args.target && e.format === "スタンダード",
+        )
+      )
+        throw Error("現行にはスタンダード環境を選択してください");
+      await save("settings", { id: "true", environment_id: args.target });
+    } else if (name === "add_environment") {
+      await save("environments", args.payload as Record<string, unknown>);
+    } else if (name === "remove_participant") {
+      const state = local();
+      state.participants = (state.participants ?? []).filter(
+        (r) => !(r.practice_id === args.target && r.user_id === args.member),
+      );
+      persist(state);
+    } else if (name === "create_practice") {
+      const p = await save(
+        "practices",
+        args.payload as Record<string, unknown>,
+      );
+      await save("participants", { practice_id: p.id, user_id: "demo" });
+      return p.id;
+    } else throw Error("デモではこの管理操作を実行しません");
+  }
+
+  return { list, save, remove, rpc, localId };
+}

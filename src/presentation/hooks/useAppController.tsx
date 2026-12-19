@@ -1,0 +1,351 @@
+import { userMessage } from "../violationMessages";
+import { useEditor } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import React, { useEffect, useRef, useState } from "react";
+import { formatOf } from "../../domain/regulations/regulation";
+import { unifiedBody } from "../features/studies/editorDocument";
+import { Input } from "../../shared/ui/Controls";
+import { useServices } from "../ServicesContext";
+import { PrivateImage } from "../features/studies/PrivateImage";
+import { useNavigation } from "../routing/useNavigation";
+import { useLibraryFilters } from "./useLibraryFilters";
+
+import type { StoredRecord } from "../../application/records/stored-record";
+import "../style.css";
+
+import { selectedType } from "../features/decks/deckViewModel";
+import { EnvironmentChoice } from "../features/environments/EnvironmentChoice";
+
+const str = (r: StoredRecord | undefined, k: string) => String(r?.[k] ?? "");
+
+export function useAppController() {
+  const {
+    demo,
+    connected,
+    list,
+    save,
+    rpc,
+    shareSnapshot,
+    saveStudy,
+    remove,
+    abortSnapshot,
+    captureInvite,
+    finishAuthRedirect,
+    signOut,
+    clearInvite,
+    sessionUser,
+    watchSession,
+    inviteError,
+    pendingInvite,
+    images,
+  } = useServices();
+
+  const {
+    page,
+    routeId,
+    navigate: setPage,
+    clean,
+    markDirty,
+  } = useNavigation();
+  const [tables, setTables] = useState<Record<string, StoredRecord[]>>({}),
+    [user, setUser] = useState(demo ? "demo" : ""),
+    [inviteToken, setInviteToken] = useState(() => captureInvite()),
+    [error, setError] = useState(() => inviteError()),
+    [selected, setSelected] = useState<StoredRecord>(),
+    [usedType, setUsedType] = useState<StoredRecord>(),
+    [opponentType, setOpponentType] = useState<StoredRecord>(),
+    [editorText, setEditorText] = useState(""),
+    [environmentDraft, setEnvironmentDraft] = useState<StoredRecord>(),
+    [adminFormat, setAdminFormat] = useState("スタンダード");
+  const [deckQuery, setDeckQuery] = useState("");
+  const authUserRef = useRef(user);
+  const loadedRoute = useRef("");
+  const editor = useEditor({
+    extensions: [StarterKit, PrivateImage],
+    onUpdate: ({ editor: e }) => {
+      if (page === "study-edit" && e.isFocused) markDirty();
+      setEditorText(e.state.doc.textBetween(0, e.state.doc.content.size, "\n"));
+    },
+    content: { type: "doc", content: [{ type: "paragraph" }] },
+  });
+  const run = async (fn: () => Promise<void>) => {
+    setError("");
+    try {
+      await fn();
+    } catch (e) {
+      setError(userMessage(e));
+    }
+  };
+  const refresh = async () => {
+    const requestedUser = authUserRef.current;
+    const names = [
+      "profiles",
+      "environments",
+      "settings",
+      "decks",
+      "deck_types",
+      "legacy_deck_links",
+      "documents",
+      "practices",
+      "participants",
+      "threads",
+      "comments",
+      "snapshot_jobs",
+      "legacy_archives",
+    ];
+    const rows = await Promise.all(names.map(list));
+    if (connected && requestedUser !== authUserRef.current) return;
+    if (
+      connected &&
+      requestedUser &&
+      !rows[0].some((r) => r.id === requestedUser)
+    ) {
+      setTables({});
+      setSelected(undefined);
+      editor?.commands.clearContent();
+      clean();
+      await signOut();
+      throw Error(
+        "認証セッションが失効しました。もう一度ログインしてください。",
+      );
+    }
+    setTables(Object.fromEntries(names.map((n, i) => [n, rows[i]])));
+  };
+  useEffect(() => {
+    editor?.setEditable(
+      page === "study-edit" &&
+        !selected?.snapshot &&
+        (!selected || selected.owner === user),
+    );
+  }, [editor, selected, user, page]);
+  useEffect(() => {
+    if (!connected) return;
+    void finishAuthRedirect()
+      .then(() => sessionUser())
+      .then(setUser)
+      .catch((e) => setError(String(e)));
+    const unsubscribe = watchSession((next) => {
+      if (authUserRef.current !== next) {
+        setTables({});
+        setSelected(undefined);
+        setEditorText("");
+        editor?.commands.clearContent();
+        clean();
+        setPage("studies");
+      }
+      authUserRef.current = next;
+      setUser(next);
+    });
+    return unsubscribe;
+  }, [editor]);
+  useEffect(() => {
+    if (user) void refresh().catch((e) => setError(String(e)));
+  }, [user]);
+  useEffect(() => {
+    if (!user) return;
+    const focus = () => {
+      void refresh().catch((e) => setError(String(e)));
+    };
+    window.addEventListener("focus", focus);
+    return () => window.removeEventListener("focus", focus);
+  }, [user]);
+  useEffect(() => {
+    if (
+      tables.documents &&
+      selected?.id &&
+      !tables.documents.some((d) => d.id === selected.id)
+    ) {
+      setSelected(undefined);
+      setPage("studies");
+      editor?.commands.clearContent();
+      setError("資料が削除されたか、閲覧権限が変更されました");
+    }
+  }, [tables]);
+  const rows = (name: string) => tables[name] ?? [];
+  const current = str(rows("settings")[0], "environment_id");
+
+  const {
+    query,
+    setQuery,
+    formatFilter,
+    setFormatFilter,
+    envFilter,
+    setEnvFilter,
+    kindFilter,
+    setKindFilter,
+    statusFilter,
+    setStatusFilter,
+    fromFilter,
+    setFromFilter,
+    toFilter,
+    setToFilter,
+    fromVariant,
+    setFromVariant,
+    toVariant,
+    setToVariant,
+    matchesFormat,
+    environmentBadge,
+    visibleDocuments,
+    deckTaxonomy,
+    clearFilters,
+    chips,
+  } = useLibraryFilters(
+    rows,
+    current,
+    page === "my-studies" ? user : undefined,
+  );
+  const ownProfile = rows("profiles").find((r) => r.id === user);
+  const membershipStatus = demo
+    ? "active"
+    : String(ownProfile?.status ?? "loading");
+  const role =
+    membershipStatus === "active" ? str(ownProfile, "role") : "guest";
+  const open = (r?: StoredRecord, readOnly = false) => {
+    if (!setPage(readOnly ? "study-detail" : "study-edit", r?.id || "new"))
+      return;
+    loadedRoute.current =
+      (readOnly ? "study-detail" : "study-edit") + "/" + (r?.id || "new");
+    setSelected(r);
+    setUsedType(selectedType(r, "used", rows("deck_types"), rows("decks")));
+    setOpponentType(
+      selectedType(r, "opponent", rows("deck_types"), rows("decks")),
+    );
+    editor?.commands.setContent(unifiedBody(r));
+    setEditorText(
+      editor?.state.doc.textBetween(0, editor.state.doc.content.size, "\n") ??
+        "",
+    );
+    clean();
+  };
+  useEffect(() => {
+    if (!["study-edit", "study-detail"].includes(page)) {
+      loadedRoute.current = "";
+      return;
+    }
+    const key = page + "/" + routeId;
+    if (loadedRoute.current === key) return;
+    const r =
+      routeId && routeId !== "new"
+        ? tables.documents?.find((d) => d.id === routeId)
+        : undefined;
+    if (routeId !== "new" && !r) return;
+    loadedRoute.current = key;
+    setSelected(r);
+    setUsedType(
+      selectedType(r, "used", tables.deck_types ?? [], tables.decks ?? []),
+    );
+    setOpponentType(
+      selectedType(r, "opponent", tables.deck_types ?? [], tables.decks ?? []),
+    );
+    editor?.commands.setContent(unifiedBody(r));
+    clean();
+  }, [page, routeId, editor, tables.documents]);
+  const practiceEditing =
+    page === "practice-edit"
+      ? rows("practices").find((p) => p.id === routeId)
+      : undefined;
+  const form = (event: React.FormEvent<HTMLFormElement>) =>
+    Object.fromEntries(new FormData(event.currentTarget));
+  const creationEnvironment =
+    formatFilter === "エクストラ"
+      ? (rows("environments").find((e) => formatOf(e) === "エクストラ")?.id ??
+        current)
+      : current;
+  const envSelect = (name = "environment_id", value = creationEnvironment) => (
+    <EnvironmentChoice
+      key={`${name}:${value}`}
+      environments={rows("environments")}
+      current={current}
+      value={value}
+      name={name}
+    />
+  );
+  const field = (name: string, label: string, value = "", type = "text") => (
+    <label>
+      {label}
+      <Input name={name} defaultValue={value} type={type} required />
+    </label>
+  );
+  const message = async () => {
+    await refresh();
+    setError("保存しました");
+  };
+
+  return {
+    demo,
+    signOut,
+    clearInvite,
+    pendingInvite,
+    page,
+    setPage,
+    markDirty,
+    user,
+    inviteToken,
+    setInviteToken,
+    error,
+    setError,
+    formatFilter,
+    setFormatFilter,
+    setEnvFilter,
+    run,
+    refresh,
+    rows,
+    current,
+    ownProfile,
+    membershipStatus,
+    role,
+    save,
+    rpc,
+    routeId,
+    clean,
+    deckQuery,
+    setDeckQuery,
+    message,
+    environmentDraft,
+    setEnvironmentDraft,
+    adminFormat,
+    setAdminFormat,
+    form,
+    field,
+    abortSnapshot,
+    query,
+    setQuery,
+    envFilter,
+    kindFilter,
+    setKindFilter,
+    statusFilter,
+    setStatusFilter,
+    fromFilter,
+    setFromFilter,
+    toFilter,
+    setToFilter,
+    fromVariant,
+    setFromVariant,
+    toVariant,
+    setToVariant,
+    open,
+    environmentBadge,
+    visibleDocuments,
+    deckTaxonomy,
+    clearFilters,
+    chips,
+    practiceEditing,
+    creationEnvironment,
+    envSelect,
+    matchesFormat,
+    list,
+    shareSnapshot,
+    saveStudy,
+    remove,
+    images,
+    selected,
+    setSelected,
+    usedType,
+    setUsedType,
+    opponentType,
+    setOpponentType,
+    editorText,
+    editor,
+  };
+}
+export type AppController = ReturnType<typeof useAppController>;

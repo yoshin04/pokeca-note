@@ -1,0 +1,52 @@
+import { practiceCalendar } from "../infrastructure/calendarExport";
+import { createClient } from "@supabase/supabase-js";
+import type { AppServices } from "../application/ports";
+import { createStudyUseCases } from "../application/studies";
+import { createAuth } from "../infrastructure/auth";
+import { authConfiguration } from "../infrastructure/authConfig";
+import { createDemoRepository } from "../infrastructure/demoRepository";
+import { createImages } from "../infrastructure/images";
+import { createPokemonCatalog } from "../infrastructure/pokemonCatalog";
+import { createSupabaseRepository } from "../infrastructure/supabaseRepository";
+const mode = import.meta.env.VITE_DATA_MODE ?? "demo";
+if (!["demo", "supabase"].includes(mode))
+  throw Error("VITE_DATA_MODEはdemoまたはsupabaseです");
+const demo = mode === "demo";
+const configurationError = demo
+  ? ""
+  : authConfiguration(
+      import.meta.env.VITE_SUPABASE_URL,
+      import.meta.env.VITE_SUPABASE_ANON_KEY,
+    );
+export const db =
+  demo || configurationError
+    ? null
+    : createClient(
+        import.meta.env.VITE_SUPABASE_URL!,
+        import.meta.env.VITE_SUPABASE_ANON_KEY!,
+        {
+          auth: {
+            flowType: "pkce",
+            detectSessionInUrl: false,
+            persistSession: true,
+            autoRefreshToken: true,
+          },
+        },
+      );
+
+const repository = db
+  ? createSupabaseRepository(db)
+  : createDemoRepository(demo, configurationError);
+const images = createImages(db, repository.localId);
+export const services: AppServices = {
+  calendar: practiceCalendar,
+  pokemonCatalog: createPokemonCatalog(import.meta.env.DEV),
+  ...repository,
+  ...createAuth(db, demo, configurationError),
+  ...createStudyUseCases(repository, images, demo),
+  imageURL: images.signedURL,
+  images,
+  demo,
+  connected: Boolean(db),
+  configurationError,
+};

@@ -1,0 +1,17 @@
+begin;
+select plan(7);
+insert into auth.users(id) values('51515151-5151-5151-5151-515151515151');
+update profiles set status='active';
+insert into auth.sessions(id,user_id) select id,id from auth.users on conflict do nothing;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','51515151-5151-5151-5151-515151515151',true);
+select set_config('request.jwt.claims','{"sub":"51515151-5151-5151-5151-515151515151","session_id":"51515151-5151-5151-5151-515151515151","role":"authenticated"}',true);
+select lives_ok($$insert into decks(family,variant,name,environment_id,cards,builder_status,representative_card_id,card_source) values('仮系統','仮型','60枚','00000000-0000-0000-0000-000000000001','[{"card":{"id":"e","name":"仮エネルギー"},"count":60}]','count_ready','e','demo-catalog-v1')$$,'60-card list and representative save');
+select throws_ok($$update decks set cards='[{"card":{"id":"e","name":"仮"},"count":61}]'$$,'P0001',null,'over 60 rejected');
+select throws_ok($$update decks set cards='[{"card":{"id":"e","name":"仮"},"count":1.5}]'$$,'P0001',null,'fractional count rejected');
+select throws_ok($$update decks set cards='[{"card":{"id":"e","name":"仮"},"count":30},{"card":{"id":"e","name":"仮"},"count":30}]'$$,'P0001',null,'duplicate ids rejected');
+select throws_ok($$update decks set cards='[{"card":{"id":"e","name":"仮"},"count":59}]'$$,'P0001','60枚のときだけ枚数条件を確定できます','count-ready needs exactly 60');
+select throws_ok($$update decks set representative_card_id='other'$$,'P0001','代表カードはデッキ内から選択してください','representative must exist');
+select lives_ok($$update decks set builder_status='draft',cards='[{"card":{"id":"e","name":"仮"},"count":10}]'$$,'partial list can remain draft');
+select * from finish();
+rollback;
