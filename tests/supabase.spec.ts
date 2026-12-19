@@ -104,7 +104,9 @@ test("real Supabase adapter saves, freezes construction, uploads, reviews and sh
     { session },
   );
   await page.goto("http://127.0.0.1:5184");
-  await expect(page.getByText("Supabase · 一般ゲスト")).toBeVisible();
+  await page.getByRole("button", { name: "プロフィールメニュー" }).click();
+  await expect(page.getByText("一般ゲスト", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "デッキ種類", exact: true }).click();
   await page
     .getByRole("button", { name: "＋ デッキ種類を登録", exact: true })
@@ -773,7 +775,8 @@ for (const width of [1440, 375])
         fullPage: true,
       });
       await page.reload();
-      await expect(page.getByText("Supabase · 管理者")).toBeVisible();
+      await page.getByRole("button", { name: "プロフィールメニュー" }).click();
+      await expect(page.getByText("管理者", { exact: true })).toBeVisible();
       await page
         .getByRole("button", { name: "ログアウト", exact: true })
         .click();
@@ -849,7 +852,7 @@ test("auth entry distinguishes demo, disabled Google and callback errors without
     page.getByRole("button", { name: "Googleでログイン", exact: true }),
   ).toBeDisabled();
   await expect(
-    page.getByText("Googleログインはサーバーで未設定です。", { exact: false }),
+    page.getByText("Googleログインを準備中です。", { exact: false }),
   ).toBeVisible();
   await page.goto(
     "http://127.0.0.1:5184/auth/callback?error=access_denied&error_description=DO-NOT-ECHO",
@@ -1057,6 +1060,7 @@ test("real local PKCE code exchange restores a session using the local email sin
     await expect(
       page.getByRole("button", { name: "＋ 座学を書く" }),
     ).toBeVisible();
+    await page.getByRole("button", { name: "プロフィールメニュー" }).click();
     await page.getByRole("button", { name: "ログアウト", exact: true }).click();
     await expect(
       page.getByRole("button", { name: "Googleでログイン", exact: true }),
@@ -1099,6 +1103,7 @@ test("server session revocation clears the current UI and returns to login", asy
       page.getByRole("button", { name: "＋ 座学を書く" }),
     ).toBeVisible();
     await admin.auth.admin.signOut(login.data.session!.access_token, "local");
+    await page.getByRole("button", { name: "プロフィールメニュー" }).click();
     await page
       .getByRole("button", { name: "最新情報を取得", exact: true })
       .click();

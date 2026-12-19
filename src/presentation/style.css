@@ -1103,3 +1103,161 @@ select[aria-invalid="true"] {
 .field > [role="alert"] {
   color: var(--error-ink);
 }
+
+/* Keep account actions out of the reading flow. Native buttons retain Tab order. */
+.app-header {
+  position: relative;
+  min-height: 64px;
+  padding: 10px 16px;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  margin-bottom: 20px;
+}
+.app-header > strong {
+  font-size: 21px;
+  white-space: nowrap;
+}
+.account-menu {
+  position: relative;
+  flex-shrink: 0;
+}
+.account-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  min-height: 44px;
+  padding: 4px 8px;
+  background: transparent;
+  color: white;
+  border: 1px solid #ffffff66;
+}
+.app-header .account-avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--navy);
+  font-size: 15px;
+}
+.app-header .account-trigger-label {
+  color: white;
+  font-size: 14px;
+}
+.app-header .account-panel {
+  position: absolute;
+  z-index: 30;
+  right: 0;
+  top: calc(100% + 10px);
+  width: min(280px, calc(100vw - 44px));
+  padding: 16px;
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 8px 30px var(--shadow);
+}
+.account-panel .account-name {
+  display: block;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.account-panel p {
+  margin: 6px 0 14px;
+}
+.account-panel button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 8px 0 0;
+}
+.demo-notice {
+  padding: 8px 12px;
+  margin: 8px 0;
+}
+.page-heading {
+  margin: 24px 0 20px;
+}
+.page-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+.page-title-row .page-heading {
+  margin-bottom: 12px;
+}
+@media (max-width: 999px) {
+  .app-header {
+    min-height: 60px;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .app-header > strong {
+    font-size: 19px;
+  }
+  .app-header > small {
+    max-width: 120px;
+    font-size: 11px;
+  }
+  .account-trigger-label {
+    display: none;
+  }
+  .page-heading {
+    font-size: 24px;
+    margin: 20px 0 16px;
+  }
+  /* Full-width, separated fields rather than compressed multi-column controls. */
+  .format-control,
+  .study-meta,
+  .type-picker,
+  .environment-choice {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+  .study-meta,
+  .advanced-filters .grid,
+  .member-management .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .study-meta > label,
+  .advanced-filters .grid > label {
+    margin: 0;
+  }
+  select {
+    min-height: 56px;
+    font-size: 17px;
+    padding: 14px 48px 14px 16px;
+    border-color: var(--border-strong);
+    border-width: 2px;
+  }
+  label:has(> select) {
+    width: 100%;
+    min-width: 0;
+    font-size: 15px;
+  }
+  .select-value {
+    font-size: 15px;
+    padding: 8px 10px;
+    background: var(--info-surface);
+    border-radius: 6px;
+  }
+  .type-picker {
+    padding: 12px;
+    background: var(--background);
+    border-radius: 10px;
+  }
+  .type-picker + .type-picker {
+    margin-top: 18px;
+  }
+  .type-picker label {
+    margin: 12px 0;
+  }
+}

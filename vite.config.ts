@@ -4,6 +4,9 @@ import { readFile, mkdir, writeFile, rename } from "node:fs/promises";
 import { resolve } from "node:path";
 import { allowedSpriteURL, remoteSpriteURL } from "./src/infrastructure/spriteSource.ts";
 export default defineConfig({
+  envDir: process.env.POKECA_PUBLIC_BUILD === "1" ? false : undefined,
+  publicDir: false,
+  build: { sourcemap: false },
   plugins: [
     react(),
     {

@@ -1,8 +1,8 @@
 # ポケカ学習ノート
 
-日本語の座学・対面考察・動画研究を、権限を守って練習仲間と共有するWebアプリです。React / TypeScript strict / Vite / Supabase Auth・Postgres・非公開Storageを使用しています。実メンバー情報、認証情報、DBデータ、画像素材は含みません。アプリ自体の外部デプロイはしていません。
+日本語の座学・対面考察・動画研究を、権限を守って練習仲間と共有するWebアプリです。React / TypeScript strict / Vite / Supabase Auth・Postgres・非公開Storageを使用しています。実メンバー情報、認証情報、DBデータ、画像素材は含みません。Cloudflare Pagesへの公開準備を実装しています。公開状況と残る本人操作は[公開手順](docs/cloudflare-pages.md)を参照してください。
 
-**このブランチが初期実装です。** [main](https://github.com/yoshin04/pokeca-note/tree/main)は開発土台、[初期実装PR](https://github.com/yoshin04/pokeca-note/pull/1)で変更をレビューできます。
+初期実装は [PR #1](https://github.com/yoshin04/pokeca-note/pull/1) で main へ統合済みです。公開とUIの変更は別PRでレビューします。
 
 ## 機能
 
@@ -64,7 +64,7 @@ SQL/HTTP試験はローカルの架空fixtureを作って片付けます。CLI�
 - 共同編集、自動予定同期、動画保存、カード連携/コード取込/適法性判定は対象外。
 - 実Googleには利用者のclient/同意画面設定が必要。LAN HTTPはS256用WebCryptoがなく、スマホのlocalhostはPCではありません。モバイル実認証は信頼済みHTTPSのアプリ/API/callbackが必要です。
 - viewport試験は実機本体/OSキーボード/OS選択画面の試験とは異なります。実Googleアカウントと実機を確認済みとは主張しません。
-- signed URLは最大120秒残存、保存済み内容は回収不可。約707KBのJSサイズ警告は最適化課題です。
+- signed URLは最大120秒残存、保存済み内容は回収不可。約944KBのJSサイズ警告は最適化課題です。
 
 ## 公開範囲と権利
 
@@ -81,3 +81,11 @@ SQL/HTTP試験はローカルの架空fixtureを作って片付けます。CLI�
 表示とdomainの境界・旧URL互換の詳細は [ADR 0002](docs/adr/0002-domain-meaning-and-routes.md) を参照してください。座学URLは `http://127.0.0.1:5186/#/studies`、デモは `http://localhost:5173/#/studies` です。見出しを変更してもルートIDは変えません。
 
 domainの業務別配置と保存DTOの分離は [ADR 0003](docs/adr/0003-business-module-names.md) を参照してください。
+
+## Cloudflare Pages とスマホでの利用
+
+[公開・空値env・認証の設定・無料枠・rollback・制限](docs/cloudflare-pages.md)に正規ログインからHTTPS公開までの手順をまとめています。公開用は `npm run build:pages` を使い、既存SupabaseのURL/publishable keyだけを組み込み、デモfallback・画像cache・env・source mapを含めません。本人ログインで対象アカウントとPages projectを確認するまで本番URLは未確定です。
+
+[コンテンツ中心の操作配置とSP入力](docs/content-navigation.md)では、プロフィールメニュー内の更新/ログアウト、座学と練習の導線、SPの全幅native selectを説明しています。`POKECA_UI_URL=http://127.0.0.1:5190 npx playwright test tests/pages-ui.spec.ts` で、別途そのポートに起動したデモの320〜430px/PC回帰を実行できます。実Google同意・実機本体の確認は別途必要です。
+
+公開準備で実施した試験と、未実施のHTTPS/実機確認は[公開準備の検証記録](docs/deployment-verification.md)で区別しています。
