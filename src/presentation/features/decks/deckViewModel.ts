@@ -39,6 +39,7 @@ export function selectedType(
   if (found)
     return {
       ...found,
+      environment_id: legacy?.environment_id ?? null,
       name: String(legacy?.variant || legacy?.family || found.name),
     };
   const label = String(m[labelKey] ?? "");
@@ -46,6 +47,7 @@ export function selectedType(
   const [family, ...variant] = label.split(/\s*[/／]\s*/);
   return {
     id: String(m[key] ?? `legacy-${side}`),
+    environment_id: legacy?.environment_id ?? null,
     family: legacy?.family ?? family,
     variant: legacy?.variant ?? variant.join(" / "),
     name: legacy?.variant || legacy?.family || variant.join(" / ") || family,

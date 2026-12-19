@@ -28,6 +28,15 @@ it("retains the saved environment and never infers a missing historical environm
   const live = { ...typeSeeds[1], environment_id: "current" };
   const old = { id: "study", metadata: { used_type: { ...typeSeeds[1] } } };
   expect(selectedType(old, "used", [live])?.environment_id).toBeUndefined();
+  const legacy = { id: "study", metadata: { from: typeLabel(live) } };
+  expect(selectedType(legacy, "used", [live])?.environment_id).toBeNull();
+  const legacySnapshot = {
+    id: "study",
+    metadata: { deck: live.id, deckSnapshot: { environment_id: "past" } },
+  };
+  expect(selectedType(legacySnapshot, "used", [live])?.environment_id).toBe(
+    "past",
+  );
   const saved = {
     id: "study",
     metadata: { used_type: { ...typeSeeds[1], environment_id: "past" } },
