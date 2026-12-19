@@ -1,31 +1,36 @@
+import process from "node:process";
+import { chooseSelect } from "./choose-select";
 import { test, expect } from "@playwright/test";
+const demoURL = process.env.POKECA_UI_URL || "http://127.0.0.1:5173";
 for (const width of [320, 375, 390, 430, 1440])
   test(`select size and dedicated pages ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("http://127.0.0.1:5173");
+    await page.goto(`${demoURL}`);
     const check = async (name: string) => {
-      const values = await page.locator("select").evaluateAll((ns) =>
-        ns
-          .filter((n) => n.getBoundingClientRect().width)
-          .map((n) => {
-            const s = getComputedStyle(n),
-              r = n.getBoundingClientRect(),
-              p = n.parentElement!.getBoundingClientRect();
-            return {
-              h: r.height,
-              w: r.width,
-              font: parseFloat(s.fontSize),
-              right: parseFloat(s.paddingRight),
-              left: parseFloat(s.paddingLeft),
-              parent: p.width,
-            };
-          }),
-      );
+      const values = await page
+        .locator("select:not([aria-hidden=true]), .select-trigger")
+        .evaluateAll((ns) =>
+          ns
+            .filter((n) => n.getBoundingClientRect().width)
+            .map((n) => {
+              const s = getComputedStyle(n),
+                r = n.getBoundingClientRect(),
+                p = n.parentElement!.getBoundingClientRect();
+              return {
+                h: r.height,
+                w: r.width,
+                font: parseFloat(s.fontSize),
+                right: parseFloat(s.paddingRight),
+                left: parseFloat(s.paddingLeft),
+                parent: p.width,
+              };
+            }),
+        );
       for (const v of values) {
         expect(v.h).toBeGreaterThanOrEqual(48);
         expect(v.font).toBeGreaterThanOrEqual(16);
         expect(v.w).toBeGreaterThanOrEqual(width === 320 ? 220 : 250);
-        expect(v.right).toBeGreaterThanOrEqual(46);
+        expect(v.right).toBeGreaterThanOrEqual(14);
         expect(v.left).toBeGreaterThanOrEqual(14);
         expect(v.w).toBeGreaterThanOrEqual(v.parent - 2);
       }
@@ -37,7 +42,11 @@ for (const width of [320, 375, 390, 430, 1440])
       const visibleSelect =
         name === "long-value"
           ? page.getByRole("combobox", { name: "使用デッキ", exact: true })
-          : page.locator("select:visible").first();
+          : page
+              .locator(
+                "select:not([aria-hidden=true]):visible, .select-trigger:visible",
+              )
+              .first();
       if (await visibleSelect.count())
         await visibleSelect.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `docs/select-pages-${width}-${name}.png` });
@@ -100,7 +109,7 @@ for (const width of [320, 375, 390, 430, 1440])
       name: "使用デッキ",
       exact: true,
     });
-    await select.selectOption({
+    await chooseSelect(select, {
       label:
         "◈ 長い名前でも使用デッキと相手デッキを確認できる種類（長い名称の系統）",
     });
@@ -167,7 +176,7 @@ for (const width of [375, 1440])
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("http://127.0.0.1:5173");
+    await page.goto(`${demoURL}`);
     await page.evaluate(() => {
       const s = JSON.parse(localStorage.getItem("pokeca-demo-v1")!);
       s.documents = Array.from({ length: 20 }, (_, i) => ({

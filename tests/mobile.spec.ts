@@ -1,6 +1,8 @@
+import { chooseSelect } from "./choose-select";
 import process from "node:process";
 // Existing cross-screen flows explicitly discard unsaved form edits when navigating.
 import { test, expect } from "@playwright/test";
+const demoURL = process.env.POKECA_UI_URL || "http://127.0.0.1:5173";
 test.beforeEach(({ page }) => {
   page.on("dialog", (d) => d.accept());
 });
@@ -12,7 +14,7 @@ test.use({
 test("mobile demo creates, searches, reviews, snapshots, and changes environment", async ({
   page,
 }) => {
-  await page.goto("http://127.0.0.1:5173");
+  await page.goto(`${demoURL}`);
   await expect(page.getByText("デモ · この端末内のみ")).toBeVisible();
   await page.getByRole("button", { name: "＋ 座学を書く" }).click();
   await page.getByLabel("タイトル", { exact: true }).fill("序盤の検証");
@@ -70,9 +72,10 @@ test("mobile demo creates, searches, reviews, snapshots, and changes environment
     .getByRole("button", { name: "この環境を複製して編集" })
     .click();
   await page.getByLabel("呼称", { exact: true }).fill("Z環境");
-  await page
-    .getByRole("combobox", { name: "最新マーク", exact: true })
-    .selectOption("Z");
+  await chooseSelect(
+    page.getByRole("combobox", { name: "最新マーク", exact: true }),
+    "Z",
+  );
   await page.getByLabel("許可マーク（カンマ区切り）").fill("Y,Z");
   await page.getByLabel("開始", { exact: true }).fill("2027-01-01");
   await page.getByRole("button", { name: "履歴を保持して新規追加" }).click();
@@ -103,7 +106,7 @@ test("LAN HTTP demo works without secure-context randomUUID", async ({
 test("mobile constructions, scene anchor boundary, image snapshot and cancellation", async ({
   page,
 }) => {
-  await page.goto("http://127.0.0.1:5173");
+  await page.goto(`${demoURL}`);
   await page.getByRole("button", { name: "デッキ種類", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "ボムドラパ", exact: true }),
@@ -127,12 +130,14 @@ test("mobile constructions, scene anchor boundary, image snapshot and cancellati
     .click();
   await page.getByRole("button", { name: "＋ 座学を書く" }).click();
   await page.getByLabel("タイトル", { exact: true }).fill("動画と対面の検証");
-  await page
-    .getByRole("combobox", { name: "種類", exact: true })
-    .selectOption("video");
-  await page
-    .getByRole("combobox", { name: "使用デッキ", exact: true })
-    .selectOption({ label: "ド ボムドラパ（ドラパルト）" });
+  await chooseSelect(
+    page.getByRole("combobox", { name: "種類", exact: true }),
+    "video",
+  );
+  await chooseSelect(
+    page.getByRole("combobox", { name: "使用デッキ", exact: true }),
+    { label: "ド ボムドラパ（ドラパルト）" },
+  );
   await expect(page.locator("form[data-study-form] textarea")).toHaveCount(0);
   await page
     .getByRole("button", { name: "動画テンプレートを空本文へ挿入" })
@@ -206,7 +211,7 @@ test("mobile constructions, scene anchor boundary, image snapshot and cancellati
 test("legacy body merges once, preserves old reviews and supports standard/extra history", async ({
   page,
 }) => {
-  await page.goto("http://127.0.0.1:5173");
+  await page.goto(`${demoURL}`);
   await page.evaluate(() => {
     const env = "00000000-0000-0000-0000-000000000001";
     const metadata = {
@@ -344,9 +349,10 @@ test("legacy body merges once, preserves old reviews and supports standard/extra
   await expect(
     page.getByText("対象：新スタンダード", { exact: true }),
   ).toBeVisible();
-  await page
-    .getByRole("combobox", { name: "対象形式", exact: true })
-    .selectOption("エクストラ");
+  await chooseSelect(
+    page.getByRole("combobox", { name: "対象形式", exact: true }),
+    "エクストラ",
+  );
   await page.getByLabel("タイトル", { exact: true }).fill("エクストラ研究");
   await page.locator(".tiptap").fill("自由な本文");
   await page.getByRole("button", { name: "保存する", exact: true }).click();
@@ -357,9 +363,10 @@ test("legacy body merges once, preserves old reviews and supports standard/extra
   await expect(
     page.getByRole("heading", { name: "エクストラ研究" }),
   ).toHaveCount(0);
-  await page
-    .getByRole("combobox", { name: "形式で絞り込み", exact: true })
-    .selectOption("エクストラ");
+  await chooseSelect(
+    page.getByRole("combobox", { name: "形式で絞り込み", exact: true }),
+    "エクストラ",
+  );
   await expect(
     page.getByRole("heading", { name: "エクストラ研究" }),
   ).toBeVisible();
@@ -371,7 +378,7 @@ test("legacy body merges once, preserves old reviews and supports standard/extra
 test("practice theme preserves multiple lines and remains outside calendar exports", async ({
   page,
 }) => {
-  await page.goto("http://127.0.0.1:5173");
+  await page.goto(`${demoURL}`);
   await page.getByRole("button", { name: "練習", exact: true }).click();
   const theme = "調整練習\n非公開のテーマ詳細";
   await page

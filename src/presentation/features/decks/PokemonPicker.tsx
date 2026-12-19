@@ -4,6 +4,7 @@ import { searchPokemon } from "./pokemonViewModel";
 import { Button, Input } from "../../../shared/ui/Controls";
 import { useServices } from "../../ServicesContext";
 import { PokemonIcon } from "./PokemonIcon";
+import { SelectionSheet } from "../../../shared/ui/SelectionSheet";
 export function PokemonPicker({
   value,
   onChange,
@@ -15,7 +16,12 @@ export function PokemonPicker({
   const [catalog, setCatalog] = useState<PokemonChoice[]>([]),
     [query, setQuery] = useState(""),
     [error, setError] = useState(""),
-    [slot, setSlot] = useState<number>();
+    [slot, setSlot] = useState<number>(),
+    [pickerOpen, setPickerOpen] = useState(false);
+  const openSlot = (index: number) => {
+    setSlot(index);
+    setPickerOpen(true);
+  };
   useEffect(() => {
     let active = true;
     void pokemonCatalog
@@ -43,6 +49,7 @@ export function PokemonPicker({
       onChange(value.map((v, i) => (i === slot ? p : v)));
     else if (value.length < 2) onChange([...value, p]);
     setSlot(undefined);
+    setPickerOpen(false);
   };
   return (
     <fieldset className="pokemon-picker">
@@ -67,7 +74,8 @@ export function PokemonPicker({
             <Button
               type="button"
               aria-pressed={slot === i}
-              onClick={() => setSlot(i)}
+              data-selection-trigger
+              onClick={() => openSlot(i)}
             >
               {i === 0 ? "メインを変更" : "サブを変更"}
             </Button>
@@ -115,13 +123,18 @@ export function PokemonPicker({
         </Button>
       )}
       <div className="toolbar">
-        <Button type="button" onClick={() => setSlot(0)}>
+        <Button
+          type="button"
+          data-selection-trigger
+          onClick={() => openSlot(0)}
+        >
           メインポケモンを選ぶ
         </Button>
         <Button
           type="button"
           disabled={!value.length}
-          onClick={() => setSlot(1)}
+          data-selection-trigger
+          onClick={() => openSlot(1)}
         >
           サブポケモンを選ぶ（任意）
         </Button>
@@ -135,6 +148,53 @@ export function PokemonPicker({
         />
       </label>
       {error && <p role="note">{error}</p>}
+      {pickerOpen && (
+        <SelectionSheet
+          label={slot === 1 ? "サブポケモン" : "メインポケモン"}
+          value={String(value[slot ?? 0]?.id ?? "")}
+          searchable
+          options={catalog.map((pokemon) => ({
+            value: String(pokemon.id),
+            label: pokemon.name,
+            searchText: `${pokemon.name.replace(/[ァ-ヶ]/g, (character) => String.fromCharCode(character.charCodeAt(0) - 0x60))} ${pokemon.english ?? ""} ${pokemon.id}`,
+            disabled: value.some(
+              (choice, index) => choice.id === pokemon.id && index !== slot,
+            ),
+          }))}
+          emptyMessage={
+            error || "一致するポケモンがありません。検索語を変えてください。"
+          }
+          renderOption={(option) => {
+            const pokemon = catalog.find(
+              (pokemon) => String(pokemon.id) === option.value,
+            )!;
+            return (
+              <span className="pokemon-selection-choice">
+                <PokemonIcon
+                  labels={false}
+                  type={{ id: option.value, representative_pokemon: [pokemon] }}
+                />
+                <strong>{pokemon.name}</strong>
+              </span>
+            );
+          }}
+          onClose={() => {
+            setPickerOpen(false);
+            setSlot(undefined);
+          }}
+          onSelect={(id) => {
+            if (String(value[slot ?? 0]?.id) === id) {
+              setPickerOpen(false);
+              setSlot(undefined);
+              return;
+            }
+            const pokemon = catalog.find(
+              (pokemon) => String(pokemon.id) === id,
+            );
+            if (pokemon) choose(pokemon);
+          }}
+        />
+      )}
       <div className="pokemon-options">
         {results.map((p) => (
           <Button

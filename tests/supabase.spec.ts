@@ -1,3 +1,4 @@
+import { chooseSelect, choosePokemon } from "./choose-select";
 // Existing cross-screen flows explicitly discard unsaved form edits when navigating.
 import { test, expect } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
@@ -165,15 +166,18 @@ test("real Supabase adapter saves, freezes construction, uploads, reviews and sh
     .click();
   await page.getByRole("button", { name: "＋ 座学を書く" }).click();
   await page.getByLabel("タイトル", { exact: true }).fill("実接続の動画");
-  await page
-    .getByRole("combobox", { name: "種類", exact: true })
-    .selectOption("video");
-  await page
-    .getByRole("combobox", { name: "使用デッキ", exact: true })
-    .selectOption({ label: "ラ HTTP型改（HTTPライコ）" });
-  await page
-    .getByRole("combobox", { name: "相手デッキ", exact: true })
-    .selectOption({ label: "ド ボムドラパ（ドラパルト）" });
+  await chooseSelect(
+    page.getByRole("combobox", { name: "種類", exact: true }),
+    "video",
+  );
+  await chooseSelect(
+    page.getByRole("combobox", { name: "使用デッキ", exact: true }),
+    { label: "ラ HTTP型改（HTTPライコ）" },
+  );
+  await chooseSelect(
+    page.getByRole("combobox", { name: "相手デッキ", exact: true }),
+    { label: "ド ボムドラパ（ドラパルト）" },
+  );
   await expect(page.locator("form[data-study-form] textarea")).toHaveCount(0);
   await page.locator(".tiptap").fill(`ゲーム1・B視点・1ターン
 準備する
@@ -211,24 +215,31 @@ test("real Supabase adapter saves, freezes construction, uploads, reviews and sh
     .click();
   await page.getByRole("button", { name: "この座学を編集" }).click();
   await expect(
-    page.getByRole("combobox", { name: "相手デッキ", exact: true }),
+    page
+      .getByRole("combobox", { name: "相手デッキ", exact: true })
+      .locator("..")
+      .locator("select"),
   ).toHaveValue("60000000-0000-0000-0000-000000000002");
   await page
     .getByRole("button", { name: "座学ライブラリ", exact: true })
     .click();
   await page.getByText("詳細条件", { exact: true }).click();
-  await page
-    .getByRole("combobox", { name: "使用系統で絞り込み", exact: true })
-    .selectOption("HTTPライコ");
-  await page
-    .getByRole("combobox", { name: "使用型で絞り込み", exact: true })
-    .selectOption("HTTP型改");
-  await page
-    .getByRole("combobox", { name: "相手系統で絞り込み", exact: true })
-    .selectOption("ドラパルト");
-  await page
-    .getByRole("combobox", { name: "相手型で絞り込み", exact: true })
-    .selectOption("ボムドラパ");
+  await chooseSelect(
+    page.getByRole("combobox", { name: "使用系統で絞り込み", exact: true }),
+    "HTTPライコ",
+  );
+  await chooseSelect(
+    page.getByRole("combobox", { name: "使用型で絞り込み", exact: true }),
+    "HTTP型改",
+  );
+  await chooseSelect(
+    page.getByRole("combobox", { name: "相手系統で絞り込み", exact: true }),
+    "ドラパルト",
+  );
+  await chooseSelect(
+    page.getByRole("combobox", { name: "相手型で絞り込み", exact: true }),
+    "ボムドラパ",
+  );
   await expect(page.locator(".result-count")).toContainText("2件の座学");
   await page.screenshot({ path: "docs/mobile-supabase.png", fullPage: true });
 });
@@ -491,12 +502,14 @@ test("desktop real DB type edit and both-side dictionary search", async ({
     .click();
   await page.getByRole("button", { name: "＋ 座学を書く" }).click();
   await page.getByLabel("タイトル", { exact: true }).fill("PC実DB対面");
-  await page
-    .getByRole("combobox", { name: "使用デッキ", exact: true })
-    .selectOption({ label: "超 PC研究型改（PC研究系統）" });
-  await page
-    .getByRole("combobox", { name: "相手デッキ", exact: true })
-    .selectOption({ label: "ラ タケルライコ" });
+  await chooseSelect(
+    page.getByRole("combobox", { name: "使用デッキ", exact: true }),
+    { label: "超 PC研究型改（PC研究系統）" },
+  );
+  await chooseSelect(
+    page.getByRole("combobox", { name: "相手デッキ", exact: true }),
+    { label: "ラ タケルライコ" },
+  );
   await page.locator(".tiptap").fill("PCで残す本文");
   await page.getByRole("button", { name: "保存する", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
@@ -507,21 +520,27 @@ test("desktop real DB type edit and both-side dictionary search", async ({
   await page.getByRole("button", { name: "読む・レビュー" }).click();
   await page.getByRole("button", { name: "この座学を編集" }).click();
   await expect(
-    page.getByRole("combobox", { name: "相手デッキ", exact: true }),
+    page
+      .getByRole("combobox", { name: "相手デッキ", exact: true })
+      .locator("..")
+      .locator("select"),
   ).toHaveValue("60000000-0000-0000-0000-000000000005");
   await page
     .getByRole("button", { name: "座学ライブラリ", exact: true })
     .click();
   await page.getByText("詳細条件", { exact: true }).click();
-  await page
-    .getByRole("combobox", { name: "使用系統で絞り込み", exact: true })
-    .selectOption("PC研究系統");
-  await page
-    .getByRole("combobox", { name: "使用型で絞り込み", exact: true })
-    .selectOption("PC研究型改");
-  await page
-    .getByRole("combobox", { name: "相手系統で絞り込み", exact: true })
-    .selectOption("タケルライコ");
+  await chooseSelect(
+    page.getByRole("combobox", { name: "使用系統で絞り込み", exact: true }),
+    "PC研究系統",
+  );
+  await chooseSelect(
+    page.getByRole("combobox", { name: "使用型で絞り込み", exact: true }),
+    "PC研究型改",
+  );
+  await chooseSelect(
+    page.getByRole("combobox", { name: "相手系統で絞り込み", exact: true }),
+    "タケルライコ",
+  );
   await expect(page.locator(".result-count")).toContainText("1件の座学");
   await page.screenshot({
     path: "docs/desktop-supabase-types.png",
@@ -551,14 +570,8 @@ for (const width of [1440, 375])
       .click();
     await page.getByLabel("デッキ系統", { exact: true }).fill(family);
     await page.getByLabel("型の名前（任意）").fill(variant);
-    await page.getByLabel("日本語名でポケモンを検索").fill("ヨノワール");
-    await page
-      .getByRole("button", { name: "ヨノワールを代表に選ぶ", exact: true })
-      .click();
-    await page.getByLabel("日本語名でポケモンを検索").fill("ドラパルト");
-    await page
-      .getByRole("button", { name: "ドラパルトを代表に選ぶ", exact: true })
-      .click();
+    await choosePokemon(page, "ヨノワール", "ヨノワール");
+    await choosePokemon(page, "ドラパルト", "ドラパルト");
     await page.getByRole("button", { name: "デッキ種類を保存" }).click();
     await expect(page.getByRole("status")).toHaveText("保存しました");
     const getType = async () => {
@@ -586,10 +599,7 @@ for (const width of [1440, 375])
     await page
       .getByRole("button", { name: "メインを変更", exact: true })
       .click();
-    await page.getByLabel("日本語名でポケモンを検索").fill("バシャーモ");
-    await page
-      .getByRole("button", { name: "バシャーモを代表に選ぶ", exact: true })
-      .click();
+    await choosePokemon(page, "バシャーモ", "バシャーモ");
     await page.getByRole("button", { name: "デッキ種類を保存" }).click();
     await expect
       .poll(async () =>
@@ -602,10 +612,7 @@ for (const width of [1440, 375])
     await page
       .getByRole("button", { name: "メインを変更", exact: true })
       .click();
-    await page.getByLabel("日本語名でポケモンを検索").fill("ヨノワール");
-    await page
-      .getByRole("button", { name: "ヨノワールを代表に選ぶ", exact: true })
-      .click();
+    await choosePokemon(page, "ヨノワール", "ヨノワール");
     await page.getByRole("button", { name: "デッキ種類を保存" }).click();
     await expect
       .poll(async () =>
@@ -621,10 +628,7 @@ for (const width of [1440, 375])
       .poll(async () => (await getType()).representative_pokemon.length)
       .toBe(1);
     await row.getByRole("button", { name: "この種類・型を編集" }).click();
-    await page.getByLabel("日本語名でポケモンを検索").fill("ドラパルト");
-    await page
-      .getByRole("button", { name: "ドラパルトを代表に選ぶ", exact: true })
-      .click();
+    await choosePokemon(page, "ドラパルト", "ドラパルト");
     await page
       .getByRole("button", { name: "メインとサブを入れ替える" })
       .click();
@@ -642,15 +646,18 @@ for (const width of [1440, 375])
     await page.getByRole("button", { name: "＋ 座学を書く" }).click();
     const title = `実画像動画${width}`;
     await page.getByLabel("タイトル", { exact: true }).fill(title);
-    await page
-      .getByRole("combobox", { name: "種類", exact: true })
-      .selectOption("video");
-    await page
-      .getByRole("combobox", { name: "使用デッキ", exact: true })
-      .selectOption({ label: `◈ ${variant}（${family}）` });
-    await page
-      .getByRole("combobox", { name: "相手デッキ", exact: true })
-      .selectOption({ label: "ド ボムドラパ（ドラパルト）" });
+    await chooseSelect(
+      page.getByRole("combobox", { name: "種類", exact: true }),
+      "video",
+    );
+    await chooseSelect(
+      page.getByRole("combobox", { name: "使用デッキ", exact: true }),
+      { label: `◈ ${variant}（${family}）` },
+    );
+    await chooseSelect(
+      page.getByRole("combobox", { name: "相手デッキ", exact: true }),
+      { label: "ド ボムドラパ（ドラパルト）" },
+    );
     await page.locator(".tiptap").fill("2匹を使う動画研究");
     await page.getByRole("button", { name: "保存する", exact: true }).click();
     await expect(page.getByRole("status")).toHaveText("保存しました");
@@ -746,7 +753,7 @@ for (const width of [1440, 375])
         .getByRole("button", { name: "承認してメンバーへ追加" })
         .click();
       await expect(card).toContainText("利用中");
-      await card.getByRole("combobox").selectOption("core");
+      await chooseSelect(card.getByRole("combobox"), "core");
       await card.getByRole("button", { name: "役割を保存" }).click();
       await expect
         .poll(

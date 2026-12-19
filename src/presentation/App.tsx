@@ -59,6 +59,7 @@ export function App() {
         if (
           ["study-edit", "deck-new", "deck-edit"].includes(page) &&
           target.closest("form") &&
+          !target.closest("[data-selection-trigger]") &&
           target.closest('button[type="button"]')
         )
           markDirty();

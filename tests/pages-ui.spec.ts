@@ -1,3 +1,4 @@
+import { chooseSelect } from "./choose-select";
 import { test, expect } from "@playwright/test";
 import process from "node:process";
 test.skip(
@@ -48,7 +49,9 @@ for (const width of [320, 360, 375, 390, 430, 1440]) {
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
     const inspect = async (screen: string) => {
       const dimensions = await page
-        .locator("select:visible")
+        .locator(
+          "select:not([aria-hidden=true]):visible, .select-trigger:visible",
+        )
         .evaluateAll((elements) =>
           elements.map((e) => {
             const box = e.getBoundingClientRect(),
@@ -86,10 +89,13 @@ for (const width of [320, 360, 375, 390, 430, 1440]) {
     });
     {
       await from.scrollIntoViewIfNeeded();
-      const option = from.locator("option").filter({ hasText: "非常に長い" });
+      const option = from
+        .locator("..")
+        .locator("option")
+        .filter({ hasText: "非常に長い" });
       const value = await option.getAttribute("value");
-      await from.selectOption(value!);
-      await expect(from).toHaveValue(value!);
+      await chooseSelect(from, value!);
+      await expect(from.locator("..").locator("select")).toHaveValue(value!);
       await expect(
         page.locator(".select-value").filter({ hasText: "非常に長い" }),
       ).toBeVisible();

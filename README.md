@@ -64,7 +64,7 @@ SQL/HTTP試験はローカルの架空fixtureを作って片付けます。CLI�
 - 共同編集、自動予定同期、動画保存、カード連携/コード取込/適法性判定は対象外。
 - 実Googleには利用者のclient/同意画面設定が必要。LAN HTTPはS256用WebCryptoがなく、スマホのlocalhostはPCではありません。モバイル実認証は信頼済みHTTPSのアプリ/API/callbackが必要です。
 - viewport試験は実機本体/OSキーボード/OS選択画面の試験とは異なります。実Googleアカウントと実機を確認済みとは主張しません。
-- signed URLは最大120秒残存、保存済み内容は回収不可。約944KBのJSサイズ警告は最適化課題です。
+- signed URLは最大120秒残存、保存済み内容は回収不可。約952KBのJSサイズ警告は最適化課題です。
 
 ## 公開範囲と権利
 
@@ -86,6 +86,8 @@ domainの業務別配置と保存DTOの分離は [ADR 0003](docs/adr/0003-busine
 
 [公開・空値env・認証の設定・無料枠・rollback・制限](docs/cloudflare-pages.md)に正規ログインからHTTPS公開までの手順をまとめています。公開用は `npm run build:pages` を使い、既存SupabaseのURL/publishable keyだけを組み込み、デモfallback・画像cache・env・source mapを含めません。本人ログインで対象アカウントとPages projectを確認するまで本番URLは未確定です。
 
-[コンテンツ中心の操作配置とSP入力](docs/content-navigation.md)では、プロフィールメニュー内の更新/ログアウト、座学と練習の導線、SPの全幅native selectを説明しています。`POKECA_UI_URL=http://127.0.0.1:5190 npx playwright test tests/pages-ui.spec.ts` で、別途そのポートに起動したデモの320〜430px/PC回帰を実行できます。実Google同意・実機本体の確認は別途必要です。
+[コンテンツ中心の操作配置とSP入力](docs/content-navigation.md)では、プロフィールメニュー内の更新/ログアウト、座学と練習の導線、SPの全幅選択欄と展開候補dialogを説明しています。`POKECA_UI_URL=http://127.0.0.1:5190 npx playwright test tests/pages-ui.spec.ts` で、別途そのポートに起動したデモの320〜430px/PC回帰を実行できます。実Google同意・実機本体の確認は別途必要です。
 
 公開準備で実施した試験と、未実施のHTTPS/実機確認は[公開準備の検証記録](docs/deployment-verification.md)で区別しています。
+
+選択候補が小さいという実機指摘には、[SP下部シート/PC選択dialog](docs/selection-dialog.md)で対応しています。候補行自体を56px/17pxにし、検索・独立スクロール・キャンセル・キーボード操作を提供します。

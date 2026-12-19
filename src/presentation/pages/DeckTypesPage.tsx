@@ -14,6 +14,7 @@ export function DeckTypesPage({
     | "routeId"
     | "setPage"
     | "clean"
+    | "markDirty"
     | "user"
     | "deckQuery"
     | "setDeckQuery"
@@ -49,6 +50,7 @@ export function DeckTypesPage({
       types={rows("deck_types")}
       user={user}
       role={role}
+      onDirty={model.markDirty}
       run={run}
       onSave={async (payload, id) => {
         if (id) await rpc("edit_deck_type", { target: id, payload });
