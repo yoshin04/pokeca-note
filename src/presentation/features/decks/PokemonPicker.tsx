@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PokemonChoice } from "../../../domain/decks/representative-pokemon";
 import { searchPokemon } from "./pokemonViewModel";
 import { Button, Input } from "../../../shared/ui/Controls";
@@ -13,6 +13,7 @@ export function PokemonPicker({
   onChange: (value: PokemonChoice[]) => void;
 }) {
   const { pokemonCatalog } = useServices();
+  const composing = useRef(false);
   const [catalog, setCatalog] = useState<PokemonChoice[]>([]),
     [query, setQuery] = useState(""),
     [error, setError] = useState(""),
@@ -151,7 +152,25 @@ export function PokemonPicker({
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="ドラパルト、ヨノワール、たけるらいこ…"
+          placeholder="ドラパルト、メガリザードンX…"
+          enterKeyHint="done"
+          onCompositionStart={() => {
+            composing.current = true;
+          }}
+          onCompositionEnd={() => {
+            composing.current = false;
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.nativeEvent.keyCode === 229) {
+              event.stopPropagation();
+              if (
+                !composing.current &&
+                !event.nativeEvent.isComposing &&
+                event.nativeEvent.keyCode !== 229
+              )
+                event.preventDefault();
+            }
+          }}
         />
       </label>
       {error && <p role="note">{error}</p>}

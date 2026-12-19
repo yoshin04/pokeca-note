@@ -207,6 +207,20 @@ for (const width of [375, 1440])
       request.url.endsWith("pokemon_species_names.csv"),
     );
     expect(csvRequests).toHaveLength(1);
+    expect(
+      external.filter((request) => request.url.endsWith(".csv")),
+    ).toHaveLength(4);
+    expect(
+      await page.evaluate(() => {
+        const key = Object.keys(localStorage).find((key) =>
+          key.startsWith("pokeca-pokemon-names-mega-v2-"),
+        );
+        if (!key) return 0;
+        return JSON.parse(localStorage.getItem(key)!).rows.filter(
+          (row: { english?: string }) => row.english?.includes("-mega"),
+        ).length;
+      }),
+    ).toBe(97);
     expect(external.every((request) => !request.hasCredential)).toBe(true);
     expect(cspErrors).toEqual([]);
     await page.route("**/sprites/pokemon/257.png", (route) => route.abort());
@@ -224,4 +238,92 @@ for (const width of [375, 1440])
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    await row.getByRole("button", { name: "この種類・型を編集" }).click();
+    const inline = page.getByLabel("日本語名でポケモンを検索", { exact: true });
+    const savedBefore = JSON.stringify(types);
+    await inline.fill("めがりざーどん");
+    await inline.press("Enter");
+    await inline.dispatchEvent("compositionstart");
+    await inline.dispatchEvent("keydown", {
+      key: "Enter",
+      code: "Enter",
+      isComposing: true,
+      keyCode: 229,
+    });
+    await inline.dispatchEvent("compositionend");
+    expect(JSON.stringify(types)).toBe(savedBefore);
+    await expect(
+      page.getByRole("button", { name: "デッキ種類を保存", exact: true }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "メインを変更", exact: true })
+      .click();
+    const search = dialog.getByRole("searchbox");
+    await search.fill("めがりざーどんx");
+    await expect(
+      dialog.getByRole("option", { name: "メガリザードンX", exact: true }),
+    ).toBeVisible();
+    await search.press("Enter");
+    await expect(dialog).toBeVisible();
+    await expect(search).toBeFocused();
+    await search.dispatchEvent("compositionstart");
+    await search.dispatchEvent("keydown", {
+      key: "Enter",
+      code: "Enter",
+      isComposing: true,
+      keyCode: 229,
+    });
+    await search.dispatchEvent("keydown", {
+      key: "ArrowDown",
+      code: "ArrowDown",
+      isComposing: true,
+      keyCode: 229,
+    });
+    await expect(search).toBeFocused();
+    await search.dispatchEvent("compositionend");
+    await search.press("Enter");
+    await expect(dialog).toBeVisible();
+    expect(JSON.stringify(types)).toBe(savedBefore);
+    await loaded(dialog.locator('img[alt="メガリザードンX"]'));
+    await page.screenshot({ path: `docs/public-mega-${width}-search.png` });
+    await dialog
+      .getByRole("option", { name: "メガリザードンX", exact: true })
+      .click();
+    await page.getByRole("button", { name: "サブを変更", exact: true }).click();
+    await search.fill("メガリザードンY");
+    await loaded(dialog.locator('img[alt="メガリザードンY"]'));
+    await dialog
+      .getByRole("option", { name: "メガリザードンY", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "デッキ種類を保存", exact: true })
+      .click();
+    expect(
+      (types[0].representative_pokemon as { id: number }[]).map((p) => p.id),
+    ).toEqual([10034, 10035]);
+    await loaded(row.locator('img[alt="メガリザードンX"]'));
+    await loaded(row.locator('img[alt="メガリザードンY"]'));
+    await page.screenshot({ path: `docs/public-mega-${width}-pair.png` });
+    await page.reload();
+    await page.getByRole("button", { name: "デッキ種類", exact: true }).click();
+    await row.getByRole("button", { name: "この種類・型を編集" }).click();
+    await expect(
+      page.locator(
+        ".pokemon-selected-list .pokemon-unit small:not(.pokemon-slot)",
+      ),
+    ).toHaveText(["メガリザードンX", "メガリザードンY"]);
+    await page
+      .getByRole("button", { name: "メインを変更", exact: true })
+      .click();
+    await search.fill("メガゲッコウガ");
+    await loaded(dialog.locator('img[alt="メガゲッコウガ"]'));
+    await dialog
+      .getByRole("button", { name: "キャンセル", exact: true })
+      .click();
+    await expect(
+      page.locator(
+        ".pokemon-selected-list .pokemon-unit small:not(.pokemon-slot)",
+      ),
+    ).toHaveText(["メガリザードンX", "メガリザードンY"]);
+    expect(cspErrors).toEqual([]);
   });

@@ -95,3 +95,5 @@ domainの業務別配置と保存DTOの分離は [ADR 0003](docs/adr/0003-busine
 本番のスマホURL：**https://pokeca-note.pages.dev/#/studies**。[配信commit・Supabaseの限定callback・公開検証・rollback](docs/production-deployment.md)を記録しています。
 
 公開版の日本語名検索・メイン/サブ画像選択は[外部PokeAPIデータ/画像adapter](docs/public-pokemon.md)を使用します。名前はbrowser内cache、画像は配信元のHTTP cacheを使い、外部へ検索語・認証キー・資料は送りません。[出典/credit/利用条件と制限](docs/assets.md)も記載しています。
+
+メガ進化も日本語名で検索でき、X/Y等を区別して代表画像を保存できます。検索欄のEnter/IME確定では選択や保存をせず、候補の明示選択で確定します。[収録revision・新メガの確認範囲・操作仕様](docs/public-pokemon.md#メガ進化とenterの修正2026-12-20)を参照してください。

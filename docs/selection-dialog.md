@@ -6,7 +6,7 @@
 
 候補行は最低56px・文字17px、長い名前は行内で折り返し、現在値にチェックを表示します。候補が多ければ検索を出し、候補一覧だけを独立スクロールさせます。デッキは名称/画像付き、ポケモンは名前/画像付きで選びます。画像を提供できない環境では従来の文字fallbackと説明を維持し、新たな素材を配布しません。
 
-native `dialog.showModal()`のtop layerで本文/下部navより前へ出し、背景を操作不可にします。閉じる・キャンセル・背景クリック・Escapeは値を変更せず、開いたボタンへfocusを戻します。初期focusは選択済み候補へ置き、検索欄へ自動focusしてスマホkeyboardを勝手に開きません。Tab/Shift+Tabはdialog内で循環し、矢印/Home/Endで有効な候補を移動、Enter/Spaceで選択します。検索中は文字編集を保ち、Enterで先頭の有効候補を選べます。
+native `dialog.showModal()`のtop layerで本文/下部navより前へ出し、背景を操作不可にします。閉じる・キャンセル・背景クリック・Escapeは値を変更せず、開いたボタンへfocusを戻します。初期focusは選択済み候補へ置き、検索欄へ自動focusしてスマホkeyboardを勝手に開きません。Tab/Shift+Tabはdialog内で循環し、矢印/Home/Endで有効な候補を移動、Enter/Spaceで選択します。検索中は文字編集とローカル絞り込みを保ち、Enterでは候補選択/親form送信をしません。IME確定も選択と扱わず、候補をタップ/クリックするか候補へfocusしてEnter/Spaceで確定します。モバイルの完了キーはdone表示のhintだけにし、検索ボタンは追加しません。
 
 safe-areaとVisualViewportの高さ/下端に合わせてパネルを配置し、検索/閉じる/キャンセルを候補一覧と別に固定します。短いviewportも候補領域だけを縮めてスクロールさせます。実機のOS keyboard動作はviewport縮小試験と同一ではありません。
 

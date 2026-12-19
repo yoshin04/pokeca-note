@@ -34,7 +34,8 @@ export function SelectionSheet({
 }) {
   const dialog = useRef<HTMLDialogElement>(null),
     list = useRef<HTMLDivElement>(null),
-    initial = useRef(true);
+    initial = useRef(true),
+    composingInput = useRef(false);
   const [query, setQuery] = useState(""),
     [active, setActive] = useState(value);
   const id = useId();
@@ -98,6 +99,15 @@ export function SelectionSheet({
   });
   const keyboard = (event: KeyboardEvent<HTMLDialogElement>) => {
     const input = event.target instanceof HTMLInputElement;
+    const composing =
+      composingInput.current ||
+      event.nativeEvent.isComposing ||
+      event.nativeEvent.keyCode === 229;
+    // IME must own its confirmation/arrows; never activate options while composing.
+    if (composing) {
+      event.stopPropagation();
+      return;
+    }
     if (event.key === "Tab") {
       const focusable = Array.from(
         dialog.current!.querySelectorAll<HTMLElement>(
@@ -131,7 +141,7 @@ export function SelectionSheet({
     }
     if (input && event.key === "Enter") {
       event.preventDefault();
-      if (enabled[0]) onSelect(enabled[0].value);
+      event.stopPropagation();
     }
   };
   return createPortal(
@@ -168,13 +178,20 @@ export function SelectionSheet({
             type="search"
             value={query}
             autoComplete="off"
+            enterKeyHint="done"
+            onCompositionStart={() => {
+              composingInput.current = true;
+            }}
+            onCompositionEnd={() => {
+              composingInput.current = false;
+            }}
             placeholder="名前やキーワードを入力"
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
       )}
       <p className="selection-count" aria-live="polite">
-        {filtered.length}件の候補 · 選ぶと反映されます
+        {filtered.length}件の候補 · 候補を選ぶと反映されます
       </p>
       <div
         className="selection-options"

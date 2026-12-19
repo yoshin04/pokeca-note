@@ -68,7 +68,7 @@ test("Pages build excludes ambient/env-file settings, public copies and source m
     const headers = readFileSync(resolve(dir, "dist/_headers"), "utf8");
     assert(
       headers.includes(
-        "https://raw.githubusercontent.com/PokeAPI/pokeapi/8ad646541e6b13fd4a51734ea7444bfd4da224be/data/v2/csv/pokemon_species_names.csv",
+        "https://raw.githubusercontent.com/PokeAPI/pokeapi/b5b860c21d16c158c53cf5a26bc576fac17ea1e9/data/v2/csv/pokemon_species_names.csv",
       ),
     );
     assert(

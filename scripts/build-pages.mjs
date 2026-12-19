@@ -3,8 +3,17 @@ import process from "node:process";
 import console from "node:console";
 import { writeFileSync } from "node:fs";
 import { readCloudEnvironment } from "./cloud-env.mjs";
-const pokemonData =
-  "https://raw.githubusercontent.com/PokeAPI/pokeapi/8ad646541e6b13fd4a51734ea7444bfd4da224be/data/v2/csv/pokemon_species_names.csv";
+const pokemonData = [
+  "pokemon_species_names",
+  "pokemon",
+  "pokemon_forms",
+  "pokemon_form_names",
+]
+  .map(
+    (file) =>
+      `https://raw.githubusercontent.com/PokeAPI/pokeapi/b5b860c21d16c158c53cf5a26bc576fac17ea1e9/data/v2/csv/${file}.csv`,
+  )
+  .join(" ");
 const pokemonSprites =
   "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/pokemon/";
 try {
