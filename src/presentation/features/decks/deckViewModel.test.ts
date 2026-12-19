@@ -23,3 +23,14 @@ it("resolves old deck links and retains family/type without a card list", () => 
   expect(result?.id).toBe("old");
   expect(result?.icon).toBe("ド");
 });
+
+it("retains the saved environment and never infers a missing historical environment from live types", () => {
+  const live = { ...typeSeeds[1], environment_id: "current" };
+  const old = { id: "study", metadata: { used_type: { ...typeSeeds[1] } } };
+  expect(selectedType(old, "used", [live])?.environment_id).toBeUndefined();
+  const saved = {
+    id: "study",
+    metadata: { used_type: { ...typeSeeds[1], environment_id: "past" } },
+  };
+  expect(selectedType(saved, "used", [live])?.environment_id).toBe("past");
+});

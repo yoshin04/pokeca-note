@@ -12,6 +12,8 @@ export type SelectionOption = {
 
 /** Business-independent single choice dialog. Only explicit selection changes the value. */
 export function SelectionSheet({
+  initialQuery = "",
+  matchesSearch,
   dialogId,
   label,
   value,
@@ -22,6 +24,8 @@ export function SelectionSheet({
   searchable = options.length > 7,
   emptyMessage = "一致する候補がありません。検索語を変えてください。",
 }: {
+  initialQuery?: string;
+  matchesSearch?: (option: SelectionOption, query: string) => boolean;
   dialogId?: string;
   label: string;
   value: string;
@@ -36,15 +40,17 @@ export function SelectionSheet({
     list = useRef<HTMLDivElement>(null),
     initial = useRef(true),
     composingInput = useRef(false);
-  const [query, setQuery] = useState(""),
+  const [query, setQuery] = useState(initialQuery),
     [active, setActive] = useState(value);
   const id = useId();
   const normalize = (text: string) =>
     text.normalize("NFKC").toLocaleLowerCase();
   const filtered = options.filter((option) =>
-    normalize(
-      `${option.label} ${option.group ?? ""} ${option.searchText ?? ""}`,
-    ).includes(normalize(query.trim())),
+    matchesSearch
+      ? matchesSearch(option, query)
+      : normalize(
+          `${option.label} ${option.group ?? ""} ${option.searchText ?? ""}`,
+        ).includes(normalize(query.trim())),
   );
   const enabled = filtered.filter((option) => !option.disabled);
   const current = enabled.some((option) => option.value === active)

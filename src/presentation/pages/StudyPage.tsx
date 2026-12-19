@@ -153,6 +153,7 @@ export function StudyPage({
                     used_type: usedType
                       ? {
                           id: usedType.id,
+                          environment_id: usedType.environment_id ?? null,
                           family: usedType.family,
                           variant: usedType.variant,
                           name: usedType.name,
@@ -166,6 +167,7 @@ export function StudyPage({
                     opponent_type: opponentType
                       ? {
                           id: opponentType.id,
+                          environment_id: opponentType.environment_id ?? null,
                           family: opponentType.family,
                           variant: opponentType.variant,
                           name: opponentType.name,
@@ -230,12 +232,14 @@ export function StudyPage({
                 </SelectControl>
               </label>
               <DeckTypePicker
+                environments={rows("environments")}
                 label="使用デッキ"
                 types={rows("deck_types")}
                 value={usedType}
                 onChange={setUsedType}
               />
               <DeckTypePicker
+                environments={rows("environments")}
                 label="相手デッキ"
                 types={rows("deck_types")}
                 value={opponentType}
@@ -425,7 +429,11 @@ export function StudyPage({
             ].map(([label, type]) =>
               type && typeof type !== "string" ? (
                 <p key={String(label)}>
-                  <DeckDisplay type={type} label={String(label)} />
+                  <DeckDisplay
+                    type={type}
+                    label={String(label)}
+                    environments={rows("environments")}
+                  />
                 </p>
               ) : null,
             )}

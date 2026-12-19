@@ -37,3 +37,17 @@ PokeAPI公式repositoryの`pokemon_species_names.csv`、`pokemon.csv`、`pokemon
 以前のshared dialogは検索欄Enterで先頭候補を選び、フォーム内のポケモン検索欄はEnterで親formの暗黙送信を起こしていました。修正前の公開URLで後者を再現しました。現在は検索欄の入力でローカル絞り込みだけを行い、Enter/モバイルの完了キーで選択も保存もしません。IME composition中/229のキーは候補移動・選択として解釈せずIMEへ任せます。確定は候補のクリック/タップ、または候補へfocusしてEnter/Space、保存は既存の保存ボタンで行います。検索ボタンは追加していません。
 
 production buildの375px/1440pxでEnter・composition start/end・isComposing/229・メガX/Y検索/実画像/保存再編集・新しいメガ画像・取消を検証します。ローカル実DBにもX/YのIDと日本語名を保存し、新しいメガへ主だけ変更してサブを維持する2ケースが成功しました。実機IME/OS完了キーそのものの確認は本人確認と区別します。
+
+## メガ候補の発見・継続ユーザーcacheの修正
+
+再報告を受け、公開供給元の実データを再監査しました。固定revisionは通常species 1,025件とmega variety 97件、合計1,122件で、数値IDも1,122種類でした。97件は同じformの重複カウントではありません。X/Y/Z、性別、色、姿など供給元が別variety IDを割り当てたものを区別します。名前に「メガ」を含む通常speciesのメガニウム・メガヤンマ2件は97件へ含めません。
+
+確認した不足は、「メガシンカ」「メガ進化」の語が正式名の部分一致にならないことと、画面内の簡易候補が12件で途切れ、続きへの導線がないことです。かな/カナ・一般名・正式名・空白区切り・末尾exを正規化して検索し、「一致する全N件から選ぶ」で全候補dialogを開けるようにしました。通常名（例：リザードン）から通常/X/Yを見比べられます。「メガシンカ」は「メガ」を含む名前の検索として扱うため、上記通常species2件も検索結果に含みます。
+
+公開名cacheはschema 3へ更新し、revision・schema・mega件数・行の形式を検証します。古いspecies-only cacheや旧schemaを7日間の期限内でも再利用せず、公開の4CSVから自動取得します。手動のcache削除は不要で、保存済みデッキやAuthのstorageは削除しません。同時loadは同じ取得Promiseを共有し、完了後はcache期限を再確認できます。期限切れの検証済みcacheだけは通信障害時のfallbackとして使用します。
+
+開発サーバーの任意local cacheがspecies-onlyだった場合も公開データを取得し、メガの画像にはvariety IDの公開spriteを使います。これは公開bundleのcacheとは別経路です。旧公開版も古いspecies用keyとmega-v2 keyは分離されていたため、「元のspecies cacheがあるだけ」が今回の全原因と断定していません。旧mega keyに不完全な行が残った場合は受け入れてしまう弱点もschema 3で防ぎます。アプリによるService Worker登録はなく、公開HTMLはno-store、JSは内容hash付きです。
+
+自動試験では元のspecies keyと不完全な旧mega cacheを持つ継続ブラウザを用意し、供給元のCSV/PNGを実取得します。Auth/RESTだけを架空fixtureへ隔離し、本人資料を読んだり保存したりしません。表示対象は供給元の収録範囲内で、未収録の種や未提供画像を推測追加しません。
+
+修正前の公開版では、不完全な旧mega-v2 cacheを注入した継続ブラウザで、cache内容以外の通常種も候補から消えることを再現しました。修正版の公開build previewでは、同じ旧cacheを残したまま4CSVを取得し、メガを含む97 distinct variety、通常名からX/Y、かな・メガシンカ/メガ進化・exの検索、全99候補と後方のメガセグレイブへの到達、実画像、保存・再編集、Enter/IME・取消を375px/1440pxで確認しました。Auth/RESTはfixture、外部CSV/PNGは実配信です。本人端末に残っていたcache内容そのものを取得した試験ではありません。

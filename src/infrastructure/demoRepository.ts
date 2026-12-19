@@ -122,6 +122,15 @@ export function createDemoRepository(
     if (table === "deck_types" && row.representative_pokemon !== undefined)
       validatePokemonChoices(row.representative_pokemon);
     const state = local();
+    if (table === "deck_types") {
+      if (!("environment_id" in row) && !row.id)
+        row = { ...row, environment_id: state.settings[0]?.environment_id };
+      if (
+        "environment_id" in row &&
+        !state.environments.some((e) => e.id === row.environment_id)
+      )
+        throw Error("レギュレーションを選択してください");
+    }
     const rows = state[table] ?? [];
     const id = String(row.id ?? localId());
     const old = rows.find((r) => r.id === id);
@@ -271,6 +280,11 @@ export function createDemoRepository(
       if (payload.representative_pokemon !== undefined)
         validatePokemonChoices(payload.representative_pokemon);
       const state = local();
+      if (
+        "environment_id" in payload &&
+        !state.environments.some((e) => e.id === payload.environment_id)
+      )
+        throw Error("レギュレーションを選択してください");
       state.deck_types = state.deck_types.map((t) =>
         t.id === args.target ? { ...t, ...(args.payload as object) } : t,
       );

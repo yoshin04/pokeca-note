@@ -5,6 +5,7 @@ import {
   SPECIES_NAMES_URL,
   CATALOG_URLS,
   parsePublicCatalog,
+  NAMES_REVISION,
 } from "./pokemonCatalog";
 const csv =
   "pokemon_species_id,local_language_id,name,genus\n887,1,ドラパルト,ステルスポケモン\n887,9,Dragapult,Stealth Pokémon\n477,1,ヨノワール,てづかみポケモン\n477,9,Dusknoir,Gripper Pokémon\n";
@@ -106,4 +107,58 @@ it("storage denial does not disable lookup, and a failed fetch can be retried", 
   const catalog = createPokemonCatalog(false);
   await expect(catalog.load()).rejects.toThrow("offline");
   await expect(catalog.load()).resolves.toHaveLength(4);
+});
+it("automatically replaces fresh species-only legacy caches without touching saved decks", async () => {
+  const cache = new Map<string, string>([
+    [
+      "pokeca-pokemon-names-8ad646541e6b13fd4a51734ea7444bfd4da224be",
+      JSON.stringify({ at: Date.now(), rows: parseSpeciesNames(csv) }),
+    ],
+    [
+      `pokeca-pokemon-names-mega-v2-${NAMES_REVISION}`,
+      JSON.stringify({ at: Date.now(), rows: parseSpeciesNames(csv) }),
+    ],
+    [
+      `pokeca-pokemon-names-mega-v3-${NAMES_REVISION}`,
+      JSON.stringify({
+        schema: 3,
+        revision: NAMES_REVISION,
+        at: Date.now(),
+        megaCount: 0,
+        rows: parseSpeciesNames(csv),
+      }),
+    ],
+    ["pokeca-demo-v1", "private fixture sentinel"],
+  ]);
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => cache.get(key) ?? null,
+    setItem: (key: string, value: string) => cache.set(key, value),
+  });
+  const fetcher = vi.fn(remote);
+  vi.stubGlobal("fetch", fetcher);
+  const [first, second] = await Promise.all([
+    createPokemonCatalog().load(),
+    createPokemonCatalog().load(),
+  ]);
+  expect(first.some((row) => row.id === 10034)).toBe(true);
+  expect(second).toEqual(first);
+  expect(cache.get("pokeca-demo-v1")).toBe("private fixture sentinel");
+  expect([...cache.keys()].some((key) => key.includes("mega-v3"))).toBe(true);
+  const calls = fetcher.mock.calls.length;
+  await createPokemonCatalog().load();
+  expect(fetcher).toHaveBeenCalledTimes(calls);
+});
+it("upgrades the development species cache and uses variety sprites for megas", async () => {
+  vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url: string) =>
+      url === "/__pokemon/catalog"
+        ? Promise.resolve(Response.json(parseSpeciesNames(csv)))
+        : remote(url),
+    ),
+  );
+  const catalog = createPokemonCatalog(true);
+  expect((await catalog.load()).some((row) => row.id === 10034)).toBe(true);
+  expect(catalog.spritePath(10034)).toContain("/10034.png");
 });

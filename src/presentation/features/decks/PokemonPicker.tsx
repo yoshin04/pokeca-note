@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { PokemonChoice } from "../../../domain/decks/representative-pokemon";
-import { searchPokemon } from "./pokemonViewModel";
+import {
+  normalizePokemonSearch,
+  pokemonSearchText,
+  searchPokemon,
+} from "./pokemonViewModel";
 import { Button, Input } from "../../../shared/ui/Controls";
 import { useServices } from "../../ServicesContext";
 import { PokemonIcon } from "./PokemonIcon";
@@ -189,10 +193,17 @@ export function PokemonPicker({
           label={slot === 1 ? "サブポケモン" : "メインポケモン"}
           value={String(value[slot ?? 0]?.id ?? "")}
           searchable
+          initialQuery={query}
+          matchesSearch={(option, text) =>
+            normalizePokemonSearch(text)
+              .split(/\s+/)
+              .filter(Boolean)
+              .every((term) => option.searchText?.includes(term))
+          }
           options={catalog.map((pokemon) => ({
             value: String(pokemon.id),
             label: pokemon.name,
-            searchText: `${pokemon.name.replace(/[ァ-ヶ]/g, (character) => String.fromCharCode(character.charCodeAt(0) - 0x60))} ${pokemon.english ?? ""} ${pokemon.id}`,
+            searchText: pokemonSearchText(pokemon),
             disabled: value.some(
               (choice, index) => choice.id === pokemon.id && index !== slot,
             ),
@@ -233,7 +244,7 @@ export function PokemonPicker({
         />
       )}
       <div className="pokemon-options">
-        {results.map((p) => (
+        {results.slice(0, 12).map((p) => (
           <Button
             type="button"
             key={p.id}
@@ -256,6 +267,20 @@ export function PokemonPicker({
           </Button>
         ))}
       </div>
+      {results.length > 12 && (
+        <Button
+          type="button"
+          onClick={() => {
+            setSlot(value.length < 2 ? value.length : 0);
+            setPickerOpen(true);
+          }}
+        >
+          一致する全{results.length}件から選ぶ
+        </Button>
+      )}
+      <p>
+        「メガ」「メガシンカ」「メガ進化」や、通常の名前からメガも検索できます。
+      </p>
       {query && !results.length && !error && (
         <p>一致する日本語名がありません。</p>
       )}

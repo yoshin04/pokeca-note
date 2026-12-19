@@ -53,3 +53,32 @@ it("preserves a single legacy icon and validates ordered pairs", () => {
     "pokemon.duplicate",
   );
 });
+it("finds mega aliases and all matches beyond the inline twelve, retaining distinct IDs", () => {
+  const list = Array.from({ length: 20 }, (_, index) => ({
+    id: 10001 + index,
+    name: `メガ検証${index}`,
+    english: `fixture-${index}-mega`,
+  }));
+  list.push({
+    id: 10034,
+    name: "メガリザードンX",
+    english: "charizard-mega-x",
+  });
+  list.push({
+    id: 10035,
+    name: "メガリザードンY",
+    english: "charizard-mega-y",
+  });
+  for (const query of ["メガ", "メガシンカ", "メガ進化", "めがしんかぽけもん"])
+    expect(searchPokemon(list, query)).toHaveLength(22);
+  for (const query of [
+    "リザードン",
+    "りざーどん",
+    "メガリザードン",
+    "メガリザードンex",
+    "メガシンカ リザードン",
+  ])
+    expect(searchPokemon(list, query).map((row) => row.id)).toEqual([
+      10034, 10035,
+    ]);
+});
