@@ -1,6 +1,7 @@
 import { pageLabel } from "./routing/routes";
 import { Button } from "../shared/ui/Controls";
 import { SelectControl } from "../shared/ui/Select";
+import { AccountMenu } from "./features/membership/AccountMenu";
 import { AuthEntry } from "./features/membership/AuthEntry";
 
 import type { StoredRecord } from "../application/records/stored-record";
@@ -58,6 +59,7 @@ export function App() {
         if (
           ["study-edit", "deck-new", "deck-edit"].includes(page) &&
           target.closest("form") &&
+          !target.closest("[data-selection-trigger]") &&
           target.closest('button[type="button"]')
         )
           markDirty();
@@ -78,27 +80,42 @@ export function App() {
       data-page={page}
       data-navigation={Boolean(user) && membershipStatus === "active"}
     >
-      <header>
+      <header className="app-header">
         <strong>
           ◈ ポケカ<span>ノート</span>
         </strong>
-        <small>
-          {demo
-            ? "デモ · この端末内のみ"
-            : !user
-              ? "Supabase · 未ログイン"
-              : membershipStatus === "pending"
-                ? "Supabase · 承認待ち"
-                : membershipStatus === "suspended"
-                  ? "Supabase · 利用停止"
-                  : `Supabase · ${roleLabel[role] || "確認中"}`}
-        </small>
+        {user ? (
+          <AccountMenu
+            name={String(
+              ownProfile?.display_name ?? (demo ? "デモ" : "アカウント"),
+            )}
+            status={
+              demo
+                ? "デモ · この端末内のみ"
+                : membershipStatus === "pending"
+                  ? "承認待ち"
+                  : membershipStatus === "suspended"
+                    ? "利用停止"
+                    : roleLabel[role] || "確認中"
+            }
+            onRefresh={() =>
+              void run(async () => {
+                await refresh();
+                setError("最新の閲覧権限と資料を取得しました");
+              })
+            }
+            onSignOut={demo ? undefined : () => void run(signOut)}
+          />
+        ) : (
+          <small>チームの座学と練習を、ひとつに</small>
+        )}
       </header>
-      <aside>
-        {demo
-          ? "デモ体験中（Google未ログイン）。架空データはこの端末だけに保存されます。実認証はPCで npm run dev:auth を起動してください。"
-          : "実データ接続モード。共有先を確認して保存してください。"}
-      </aside>
+      {demo && (
+        <aside className="demo-notice">
+          デモ ·
+          この端末内のみ。架空データで操作を試せます。実データは入力しないでください。
+        </aside>
+      )}
       {error && (
         <p
           role="status"
@@ -140,20 +157,12 @@ export function App() {
               </Button>
             </aside>
           )}
-          {!demo && (
-            <Button onClick={() => void run(signOut)}>ログアウト</Button>
-          )}
-          <h1>{pageLabel(page)}</h1>
-          <Button
-            onClick={() =>
-              void run(async () => {
-                await refresh();
-                setError("最新の閲覧権限と資料を取得しました");
-              })
-            }
-          >
-            最新情報を取得
-          </Button>
+          <div className="page-title-row">
+            <h1 className="page-heading">{pageLabel(page)}</h1>
+            {["studies", "my-studies"].includes(page) && (
+              <Button onClick={() => model.open()}>＋ 座学を書く</Button>
+            )}
+          </div>
           {["studies", "my-studies", "practices"].includes(page) && (
             <>
               <label className="format-control">
@@ -199,12 +208,12 @@ export function App() {
             <MemberManager user={user} run={run} refresh={refresh} />
           )}
           {page === "environments" && <EnvironmentPage model={model} />}
-          <nav>
+          <nav aria-label="メインナビゲーション">
             {[
               "studies",
               "my-studies",
-              "deck-types",
               "practices",
+              "deck-types",
               "environments",
               ...(role === "admin" ? ["members"] : []),
             ].map((p) => (

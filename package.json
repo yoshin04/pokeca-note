@@ -19,7 +19,10 @@
     "dev:cloud": "node scripts/auth-cloud.mjs",
     "cloud:doctor": "node scripts/cloud-doctor.mjs",
     "test:cloud-config": "node --test scripts/cloud-env.test.mjs",
-    "test:architecture": "node --test scripts/architecture-rules.test.mjs && node scripts/check-module-graph.mjs"
+    "test:architecture": "node --test scripts/architecture-rules.test.mjs && node scripts/check-module-graph.mjs",
+    "build:pages": "node scripts/build-pages.mjs",
+    "audit:pages": "node scripts/check-pages-dist.mjs",
+    "test:pages-build": "node --test scripts/pages-build.test.mjs"
   },
   "keywords": [],
   "author": "",

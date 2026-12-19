@@ -96,13 +96,13 @@ export function createAuth(
         },
       );
       if (!response.ok)
-        return "認証APIに接続できません。PCのローカルSupabaseと公開キーの設定を確認してください。";
+        return "ログインに接続できません。時間をおいて再試行してください。";
       const settings = await response.json();
       return settings.external?.google === true
         ? ""
-        : "Googleログインはサーバーで未設定です。本人のClient設定後にローカルSupabaseを再起動してください。";
+        : "Googleログインを準備中です。管理者に確認してください。";
     } catch {
-      return "認証APIへ到達できません。Supabaseの起動・接続URL・通信を確認してください。";
+      return "ログインに接続できません。通信状態を確認して再試行してください。";
     }
   }
   async function signInGoogle() {

@@ -7,7 +7,7 @@ export function AuthEntry({
 }: {
   run: (fn: () => Promise<void>) => Promise<void>;
 }) {
-  const { configurationError, loginProblem, signInGoogle } = useServices();
+  const { loginProblem, signInGoogle } = useServices();
 
   const [problem, setProblem] = useState("認証設定を確認中です"),
     [checking, setChecking] = useState(true),
@@ -24,7 +24,7 @@ export function AuthEntry({
     <section>
       <h1>Googleでチームにログイン</h1>
       <p>
-        実Supabase認証です。ログイン後も管理者の承認または有効な招待が必要です。
+        座学や練習の記録をチームで共有できます。利用には管理者の承認または招待が必要です。
       </p>
       {problem && (
         <p className="notice" role="note">
@@ -49,12 +49,6 @@ export function AuthEntry({
       <Button disabled={checking} onClick={() => void check()}>
         認証設定を再確認
       </Button>
-      {configurationError && (
-        <p>
-          設定値や秘密はこの画面に表示しません。端末で npm run auth:doctor
-          を実行できます。
-        </p>
-      )}
     </section>
   );
 }

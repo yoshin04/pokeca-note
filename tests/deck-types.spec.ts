@@ -1,6 +1,9 @@
+import process from "node:process";
+import { chooseSelect } from "./choose-select";
 // Existing cross-screen flows explicitly discard unsaved form edits when navigating.
 // Deck builder was withdrawn by the user; these cover the intended deck-type flow.
 import { test, expect } from "@playwright/test";
+const demoURL = process.env.POKECA_UI_URL || "http://127.0.0.1:5173";
 test.beforeEach(({ page }) => {
   page.on("dialog", (d) => d.accept());
 });
@@ -12,7 +15,7 @@ for (const size of [
     page,
   }) => {
     await page.setViewportSize(size);
-    await page.goto("http://127.0.0.1:5173");
+    await page.goto(`${demoURL}`);
     await page.getByRole("button", { name: "デッキ種類", exact: true }).click();
     await expect(
       page.getByText("カードでデッキを作る", { exact: true }),
@@ -47,12 +50,14 @@ for (const size of [
       .click();
     await page.getByRole("button", { name: "＋ 座学を書く" }).click();
     await page.getByLabel("タイトル", { exact: true }).fill(`${size.name}対面`);
-    await page
-      .getByRole("combobox", { name: "使用デッキ", exact: true })
-      .selectOption({ label: "ド 研究ドラパ改（ドラパルト）" });
-    await page
-      .getByRole("combobox", { name: "相手デッキ", exact: true })
-      .selectOption({ label: "ラ タケルライコ" });
+    await chooseSelect(
+      page.getByRole("combobox", { name: "使用デッキ", exact: true }),
+      { label: "ド 研究ドラパ改（ドラパルト）" },
+    );
+    await chooseSelect(
+      page.getByRole("combobox", { name: "相手デッキ", exact: true }),
+      { label: "ラ タケルライコ" },
+    );
     await page.locator(".tiptap").fill("対面の方針を本文ひとつで残す");
     await page.getByRole("button", { name: "保存する", exact: true }).click();
     await expect(page.getByRole("status")).toHaveText("保存しました");
@@ -62,10 +67,16 @@ for (const size of [
     await page.getByRole("button", { name: "読む・レビュー" }).click();
     await page.getByRole("button", { name: "この座学を編集" }).click();
     await expect(
-      page.getByRole("combobox", { name: "使用デッキ", exact: true }),
+      page
+        .getByRole("combobox", { name: "使用デッキ", exact: true })
+        .locator("..")
+        .locator("select"),
     ).toHaveValue(/.+/);
     await expect(
-      page.getByRole("combobox", { name: "相手デッキ", exact: true }),
+      page
+        .getByRole("combobox", { name: "相手デッキ", exact: true })
+        .locator("..")
+        .locator("select"),
     ).toHaveValue("60000000-0000-0000-0000-000000000005");
     if (size.name === "desktop") {
       const meta = await page.locator(".study-meta").boundingBox(),
@@ -92,15 +103,18 @@ for (const size of [
     await expect(
       page.getByRole("combobox", { name: "使用型で絞り込み", exact: true }),
     ).toBeDisabled();
-    await page
-      .getByRole("combobox", { name: "使用系統で絞り込み", exact: true })
-      .selectOption("ドラパルト");
-    await page
-      .getByRole("combobox", { name: "使用型で絞り込み", exact: true })
-      .selectOption("研究ドラパ改");
-    await page
-      .getByRole("combobox", { name: "相手系統で絞り込み", exact: true })
-      .selectOption("タケルライコ");
+    await chooseSelect(
+      page.getByRole("combobox", { name: "使用系統で絞り込み", exact: true }),
+      "ドラパルト",
+    );
+    await chooseSelect(
+      page.getByRole("combobox", { name: "使用型で絞り込み", exact: true }),
+      "研究ドラパ改",
+    );
+    await chooseSelect(
+      page.getByRole("combobox", { name: "相手系統で絞り込み", exact: true }),
+      "タケルライコ",
+    );
     await expect(page.locator(".result-count")).toContainText("1件の座学");
     await page
       .getByRole("button", { name: "使用：ドラパルトを解除", exact: true })
@@ -115,7 +129,7 @@ for (const size of [
     });
     expect(
       parseInt(await select.evaluate((e) => getComputedStyle(e).paddingRight)),
-    ).toBeGreaterThanOrEqual(40);
+    ).toBeGreaterThanOrEqual(16);
     await select.focus();
     await expect(select).toBeFocused();
     await select.press("Tab");

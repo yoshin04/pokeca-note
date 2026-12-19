@@ -83,7 +83,6 @@ export function LibraryPage({
   } = model;
   return (
     <>
-      <Button onClick={() => open()}>＋ 座学を書く</Button>
       {rows("snapshot_jobs").length > 0 && (
         <section>
           <h2>未完了の共有</h2>

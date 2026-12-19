@@ -41,6 +41,11 @@ export function DeckTypePicker({
       <label>
         {label}
         <SelectControl
+          searchable
+          renderOption={(id) => {
+            const type = shown.find((type) => type.id === id);
+            return type ? <DeckDisplay type={type} /> : "未指定";
+          }}
           value={value?.id ?? ""}
           onChange={(e) => onChange(shown.find((t) => t.id === e.target.value))}
         >
@@ -90,6 +95,7 @@ export function DeckTypeMaster({
   user,
   role,
   onSave,
+  onDirty,
   run,
 }: {
   query: string;
@@ -102,6 +108,7 @@ export function DeckTypeMaster({
   user: string;
   role: string;
   onSave: (payload: Record<string, unknown>, id?: string) => Promise<void>;
+  onDirty: () => void;
   run: (fn: () => Promise<void>) => Promise<void>;
 }) {
   const editing = types.find((t) => t.id === editingId);
@@ -208,7 +215,10 @@ export function DeckTypeMaster({
           <PokemonPicker
             key={editing?.id ?? "new"}
             value={pokemon}
-            onChange={setPokemon}
+            onChange={(next) => {
+              setPokemon(next);
+              onDirty();
+            }}
           />
           <Button>デッキ種類を保存</Button>
           {editing && (

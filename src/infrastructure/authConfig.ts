@@ -3,7 +3,7 @@ export function authConfiguration(
   key: string | undefined,
 ): string {
   if (!url || !key)
-    return "実認証の接続設定がありません。PCでは npm run dev:auth で起動してください。";
+    return "接続設定を確認できません。管理者に確認してください。";
   try {
     const u = new URL(url);
     if (
