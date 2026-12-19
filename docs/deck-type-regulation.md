@@ -44,3 +44,5 @@ DBを戻す必要がある場合は私的な移行記録を再監査し、今回
 `POKECA_UI_URL=<DEMO_ORIGIN> npx playwright test tests/deck-types.spec.ts` と `POKECA_TEST_REMOTE_SPRITES=1 npx playwright test tests/supabase.spec.ts --grep 'deck regulation|real DB mega' --workers=1` でPC/SPの保存再編集とDB往復を確認します。実機のOS選択画面・本人Googleアカウントの操作とは区別します。
 
 今回の実行結果：デモPC/SPの登録・編集・座学選択と選択dialog回帰10件、ローカル実DBのレギュレーション/メガ保存再編集4件が成功しました。公開buildのpreviewではAuth/callback/権限表示と実外部CSV/PNGを使うPC/SP試験9件が成功しました。unit32件、型・lint・依存境界・標準/公開buildの設定隔離・source/dist監査も確認しています。クラウドの匿名読取りはデッキ種類/座学/プロフィール/練習で拒否または空配列、匿名編集RPCは拒否でした。
+
+本番PagesにはCI成功の `8dbef4c` を配信し、公開URLでも上記9件とレギュレーション初期値の保存・有効HIJ表示を確認しました。配信ID、正確なcommit、公開監査とrollbackは[公開記録](production-deployment.md)を参照してください。

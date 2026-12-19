@@ -190,6 +190,8 @@ for (const width of [375, 1440])
         exact: true,
       }),
     });
+    expect(types[0].environment_id).toBe(envId);
+    await expect(row.locator(".environment-summary")).toContainText("H・I・J");
     await loaded(row.locator('img[alt="ドラパルト"]'));
     await loaded(row.locator('img[alt="ヨノワール"]'));
     await page.screenshot({ path: `docs/public-pokemon-${width}-list.png` });

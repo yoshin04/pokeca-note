@@ -51,3 +51,5 @@ production buildの375px/1440pxでEnter・composition start/end・isComposing/22
 自動試験では元のspecies keyと不完全な旧mega cacheを持つ継続ブラウザを用意し、供給元のCSV/PNGを実取得します。Auth/RESTだけを架空fixtureへ隔離し、本人資料を読んだり保存したりしません。表示対象は供給元の収録範囲内で、未収録の種や未提供画像を推測追加しません。
 
 修正前の公開版では、不完全な旧mega-v2 cacheを注入した継続ブラウザで、cache内容以外の通常種も候補から消えることを再現しました。修正版の公開build previewでは、同じ旧cacheを残したまま4CSVを取得し、メガを含む97 distinct variety、通常名からX/Y、かな・メガシンカ/メガ進化・exの検索、全99候補と後方のメガセグレイブへの到達、実画像、保存・再編集、Enter/IME・取消を375px/1440pxで確認しました。Auth/RESTはfixture、外部CSV/PNGは実配信です。本人端末に残っていたcache内容そのものを取得した試験ではありません。
+
+上記と同じ条件を本番 `https://pokeca-note.pages.dev/` へ配信した `8dbef4c` でも再実行し、Auth/callbackを含む9件が成功しました。公開HTML/JS/CSSは監査済みdistとbyte単位で一致しています。[配信commitとrollback](production-deployment.md)を参照してください。
