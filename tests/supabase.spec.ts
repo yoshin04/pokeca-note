@@ -3,6 +3,30 @@ import { chooseSelect, choosePokemon } from "./choose-select";
 import { test, expect } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => d.accept());
+  // Test-only public fixture source; never writes binary assets or touches cloud DB.
+  if (process.env.POKECA_TEST_REMOTE_SPRITES) {
+    await page.route("**/__pokemon/catalog", (route) =>
+      route.fulfill({
+        json: [
+          { id: 257, name: "バシャーモ" },
+          { id: 477, name: "ヨノワール" },
+          { id: 887, name: "ドラパルト" },
+          { id: 1021, name: "タケルライコ" },
+          { id: 10034, name: "メガリザードンX" },
+          { id: 10035, name: "メガリザードンY" },
+          { id: 10294, name: "メガゲッコウガ" },
+        ],
+      }),
+    );
+    await page.route("**/__pokemon/sprites/*.png", async (route) => {
+      const id = new URL(route.request().url()).pathname.split("/").at(-1);
+      if (!/^[1-9][0-9]{0,4}\.png$/.test(id ?? "")) return route.abort();
+      const response = await route.fetch({
+        url: `https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/pokemon/${id}`,
+      });
+      await route.fulfill({ response });
+    });
+  }
   await page.route("**/auth/v1/settings", (r) =>
     r.fulfill({ json: { external: { google: false } } }),
   );
@@ -718,6 +742,70 @@ for (const width of [1440, 375])
       path: `docs/real-pokemon-pair-${width}.png`,
       fullPage: true,
     });
+  });
+for (const width of [375, 1440])
+  test(`real DB mega variety IDs survive editing ${width}`, async ({
+    page,
+  }) => {
+    test.skip(
+      !process.env.POKECA_TEST_REMOTE_SPRITES,
+      "Explicit public test sprites required",
+    );
+    await page.setViewportSize({ width, height: 900 });
+    await page.addInitScript(
+      ({ session }) =>
+        localStorage.setItem("sb-127-auth-token", JSON.stringify(session)),
+      { session },
+    );
+    await page.goto("http://127.0.0.1:5184");
+    await page.getByRole("button", { name: "デッキ種類", exact: true }).click();
+    await page
+      .getByRole("button", { name: "＋ デッキ種類を登録", exact: true })
+      .click();
+    const family = `メガ実DB${width}`;
+    await page.getByLabel("デッキ系統", { exact: true }).fill(family);
+    await choosePokemon(page, "メガリザードンX", "メガリザードンX");
+    await choosePokemon(page, "メガリザードンY", "メガリザードンY");
+    await page
+      .getByRole("button", { name: "デッキ種類を保存", exact: true })
+      .click();
+    await expect(page.getByRole("status")).toHaveText("保存しました");
+    const read = async () => {
+      const result = await admin
+        .from("deck_types")
+        .select("representative_pokemon")
+        .eq("owner", userId)
+        .eq("family", family)
+        .single();
+      if (result.error) throw result.error;
+      return result.data.representative_pokemon;
+    };
+    expect(await read()).toEqual([
+      { id: 10034, name: "メガリザードンX" },
+      { id: 10035, name: "メガリザードンY" },
+    ]);
+    const row = page
+      .locator(".type-grid article")
+      .filter({
+        has: page.getByRole("heading", { name: family, exact: true }),
+      });
+    await row.getByRole("button", { name: "この種類・型を編集" }).click();
+    await expect(
+      page.locator(
+        ".pokemon-selected-list .pokemon-unit small:not(.pokemon-slot)",
+      ),
+    ).toHaveText(["メガリザードンX", "メガリザードンY"]);
+    await page
+      .getByRole("button", { name: "メインを変更", exact: true })
+      .click();
+    await choosePokemon(page, "メガゲッコウガ", "メガゲッコウガ");
+    await page
+      .getByRole("button", { name: "デッキ種類を保存", exact: true })
+      .click();
+    await expect.poll(read).toEqual([
+      { id: 10294, name: "メガゲッコウガ" },
+      { id: 10035, name: "メガリザードンY" },
+    ]);
   });
 for (const width of [1440, 375])
   test(`real member approval and session gates ${width}`, async ({ page }) => {

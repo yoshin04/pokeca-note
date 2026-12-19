@@ -89,6 +89,12 @@ test("production login, callback, invite retention and S256 use the app origin",
   expect(destination!.searchParams.get("code_challenge")).toMatch(
     /^[A-Za-z0-9_-]{43}$/,
   );
+  const callback = await page.request.get(
+    `${base}/auth/callback?error=access_denied`,
+    { maxRedirects: 0 },
+  );
+  expect(callback.status()).toBe(200);
+  expect(callback.headers()["location"]).toBeUndefined();
   await page.goto(`${base}/auth/callback?error=access_denied`);
   await expect(page.getByRole("status")).toContainText("キャンセル");
   expect(new URL(page.url()).pathname).toBe("/");

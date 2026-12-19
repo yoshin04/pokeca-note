@@ -65,6 +65,17 @@ test("Pages build excludes ambient/env-file settings, public copies and source m
       .map((file) => readFileSync(resolve(dir, "dist/assets", file), "utf8"))
       .join("");
     assert(js.includes("sb_publishable_fixture"));
+    const headers = readFileSync(resolve(dir, "dist/_headers"), "utf8");
+    assert(
+      headers.includes(
+        "https://raw.githubusercontent.com/PokeAPI/pokeapi/b5b860c21d16c158c53cf5a26bc576fac17ea1e9/data/v2/csv/pokemon_species_names.csv",
+      ),
+    );
+    assert(
+      headers.includes(
+        "https://raw.githubusercontent.com/PokeAPI/sprites/d7b009d97244ac1454f6ef44ed808ad5b9f8edab/sprites/pokemon/",
+      ),
+    );
     for (const value of [
       "env-file-sentinel",
       "ambient-key-sentinel",
@@ -75,7 +86,7 @@ test("Pages build excludes ambient/env-file settings, public copies and source m
       assert(!js.includes(value), "excluded configuration or source map found");
     assert(
       readFileSync(resolve(dir, "dist/_redirects"), "utf8").includes(
-        "/auth/callback /index.html 200",
+        "# Use the built-in SPA fallback; preserve /auth/callback and query.",
       ),
     );
   } finally {

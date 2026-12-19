@@ -27,6 +27,7 @@ function Single({
           height="64"
           loading="lazy"
           referrerPolicy="no-referrer"
+          crossOrigin="anonymous"
           onError={() => setFailed(path)}
         />
       ) : (

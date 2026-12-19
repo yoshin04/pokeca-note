@@ -12,7 +12,7 @@
 
 再実行は `npm run test:pages-build`、`POKECA_UI_URL=http://127.0.0.1:5190 npx playwright test tests/pages-ui.spec.ts`、`POKECA_PAGES_URL=http://127.0.0.1:5191 npx playwright test tests/pages-auth.spec.ts`。UI用デモと公開ビルドpreviewは各ポートへ別途起動します。変更前証拠を再取得するときだけ `POKECA_BEFORE_URL` にmain相当のデモoriginを指定します。追加2試験ファイルは明示URLがない通常実行ではskipし、実クラウドAuthや会員を作成することはありません。
 
-## 残る確認
+## 公開前時点の残る確認（現在は下記の公開記録を参照）
 
 Cloudflareの本人ログインが未完了のため、アカウント/既存project確認、新規専用Pages project作成、HTTPS deployと本番URL確定は未実施です。公開URLがないためSupabase Site URL/allowlistはまだ変更していません。公開環境のCSP/HTTP headers/asset配信とcallback、スマホ本体・OS選択画面・実Google同意は未検証です。JSは約952KBでサイズ警告が残ります。
 
@@ -23,3 +23,7 @@ Cloudflareの本人ログインが未完了のため、アカウント/既存pro
 通常の単一選択はスマホ下部シート/PC中央dialogへ統一しました。展開候補8ケース（320/375/393/430pxとPC、短viewport、検索/scroll、取消/背景/Escape、矢印/Enter、focus trap/復帰、必須2項目、disabled/エラー、制御値とdefault/reset、保存再編集、未保存guard）が成功しました。各幅の形式・長名デッキ検索・環境・役割・ポケモン候補の展開スクリーンショットと、PCの形式/ポケモンを目視確認しています。
 
 既存の種類2・専用画面/履歴7・本文/共有/予定4・全幅UI6・ローカル実DB12・本番preview認証7も成功、素材/LAN条件4ケースはskipです。新しいbrowser操作はデモとローカルfixtureであり、実Google同意と実機OS keyboardを確認済みとはしません。公開用ビルドは引き続き5テキスト成果物のみで画像・env・source mapなし、型/lint/unit24・依存境界・env隔離build試験も成功しています。
+
+## HTTPS公開後の確認
+
+https://pokeca-note.pages.dev/ へ公開し、callback配信設定の修正後に本番browser7件、HTML/assets/headers一致、匿名13テーブル/Storage空応答、実Google開始302を確認しました。配信commit、Supabaseの変更2項目と保持したPC callback、rollback対象、実同意/実機の未検証範囲は[公開記録](production-deployment.md)へ記載しています。

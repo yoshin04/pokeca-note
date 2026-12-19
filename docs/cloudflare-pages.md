@@ -2,7 +2,7 @@
 
 ## 対象と現在地
 
-既存 main の初期実装を基に、静的 React/Vite を無料 Pages に Direct Upload します。既存の専用 Supabase を使い、DB・Google provider・メンバー・RLS・private Storage は維持します。新しいバックエンドや課金機能は作りません。公開 URL は Cloudflare の本人ログインとアカウント確認後に確定します。未認証のため現時点ではアカウント・既存 Pages project・HTTPS 配信は未確認です。
+既存 main の初期実装を基に、静的 React/Vite を無料 Pages に Direct Upload します。既存の専用 Supabase を使い、DB・Google provider・メンバー・RLS・private Storage は維持します。新しいバックエンドや課金機能は作りません。本番URLは https://pokeca-note.pages.dev/ です。本人ログインと単一account/既存project確認後に専用projectを作成し、HTTPS配信と限定callback設定を確認しました。[公開記録](production-deployment.md)を参照してください。
 
 ## 端末上の認証と作成
 
@@ -17,7 +17,8 @@ npx wrangler@4.176.0 pages project list
 アカウントと既存 project を確認後、衝突しない専用名を選びます。既存の別 project へは deploy しません。以下の `<NEW_PROJECT>` は確認後の名前へ置換します。
 
 ```sh
-npx wrangler@4.176.0 pages project create <NEW_PROJECT> --production-branch main
+# この固定CLI版で新規作成がWorkersへ委譲される場合のみ、初回作成に --force を付ける
+npx wrangler@4.176.0 pages project create <NEW_PROJECT> --production-branch main --force
 ```
 
 Direct Upload project は後から Git integration に切替できないため、当面は監査済みのローカル成果物を明示 deploy します。GitHub PR の merge は別途本人判断です。
@@ -52,7 +53,7 @@ npm run build:pages
 npx wrangler@4.176.0 pages deploy dist --project-name <NEW_PROJECT> --branch main --commit-hash <DEPLOY_COMMIT>
 ```
 
-`--branch main` は Pages の production 配信先の指定です。feature branch の commit を配信する場合も Git main を merge する操作ではありません。ビルドはローカルで行い、Pages へソースや env ファイルを渡しません。`_headers` で CSP・nosniff・frame 拒否・Referrer-Policy と callback の no-store、`_redirects` で `/auth/callback` を SPA へルーティングします。
+`--branch main` は Pages の production 配信先の指定です。feature branch の commit を配信する場合も Git main を merge する操作ではありません。ビルドはローカルで行い、Pages へソースや env ファイルを渡しません。`_headers` で CSP・nosniff・frame 拒否・Referrer-Policy と callback の no-store、標準SPA fallbackで `/auth/callback` のパスとクエリを保ちます。`/index.html` へのrewriteはcanonical 308を起こすため設定しません。
 
 ## 公開 URL 確定後の Supabase / Google
 
@@ -73,7 +74,7 @@ Auth の現在値を読み、Site URL と追加 allowlist だけを対象に変�
 
 HTTPS の `/`、`/auth/callback`、hash route、招待 URL、静的 assets を確認します。未認証 REST の資料・メンバー・練習・コメント・Storage 一覧が公開されないこと、375px と PC の表示、PKCE の S256・正確な redirect、予定 URL/ICS の情報範囲を確認します。Google の実同意とスマホ本体は本人の操作が必要で、自動 viewport 試験とは分けて報告します。
 
-ポケモン画像とカタログの LAN キャッシュは公開しません。権利者の再配布許諾を確認できないため、公開版は登録済み代表名と文字アイコンを表示し、画像/名前検索を提供しない旨を選択画面へ表示します。画像がなくてもデッキ名・系統・型・文字アイコンの登録、座学と練習会は使えます。[素材の扱い](assets.md)を参照してください。private Storage に本人が登録した本文画像は従来どおり短命 signed URL で取得します。
+ポケモン画像とカタログのLANキャッシュは同梱しません。公開版はPokeAPI公式repositoryの名前CSVとsprite URLをブラウザから取得し、日本語検索とメイン/サブ選択・画像表示を提供します。障害時は名前/文字表示を残します。[取得元・cache・権利表記と検証](public-pokemon.md)を参照してください。private Storageの本文画像は従来どおり短命signed URLで取得します。
 
 ## 無料枠と rollback
 
