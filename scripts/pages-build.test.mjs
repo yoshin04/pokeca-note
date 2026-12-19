@@ -75,7 +75,7 @@ test("Pages build excludes ambient/env-file settings, public copies and source m
       assert(!js.includes(value), "excluded configuration or source map found");
     assert(
       readFileSync(resolve(dir, "dist/_redirects"), "utf8").includes(
-        "/auth/callback /index.html 200",
+        "# Use the built-in SPA fallback; preserve /auth/callback and query.",
       ),
     );
   } finally {

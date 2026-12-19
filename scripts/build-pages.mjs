@@ -20,7 +20,12 @@ try {
     const result = spawnSync(process.execPath, args, { env, stdio: "inherit" });
     if (result.status !== 0) process.exit(result.status ?? 1);
   }
-  writeFileSync("dist/_redirects", "/auth/callback /index.html 200\n");
+  // Pages' built-in SPA fallback retains the callback path and query. Rewriting
+  // to index.html instead triggers its canonical 308 redirect to the root.
+  writeFileSync(
+    "dist/_redirects",
+    "# Use the built-in SPA fallback; preserve /auth/callback and query.\n",
+  );
   writeFileSync(
     "dist/_headers",
     `/*
