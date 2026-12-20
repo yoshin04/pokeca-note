@@ -12,5 +12,7 @@ export function userMessage(error: unknown) {
     ? messages[error.code]
     : error instanceof Error
       ? error.message
-      : String(error);
+      : error && typeof error === "object" && "message" in error
+        ? String(error.message)
+        : String(error);
 }

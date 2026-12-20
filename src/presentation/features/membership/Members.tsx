@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Input } from "../../../shared/ui/Controls";
+import { Form, Button, Input } from "../../../shared/ui/Controls";
 import { SelectControl } from "../../../shared/ui/Select";
 import { useServices } from "../../ServicesContext";
 
@@ -74,7 +74,7 @@ export function PendingMembership({
       </p>
       {problem && <p role="alert">{problem}</p>}
       {token && profile?.status !== "suspended" && (
-        <form
+        <Form
           onSubmit={(e) => {
             e.preventDefault();
             void run(async () => {
@@ -100,10 +100,10 @@ export function PendingMembership({
             <Input type="checkbox" required />
             表示された本人のアカウントで参加することを確認しました
           </label>
-          <Button disabled={!verified || !info}>
+          <Button type="submit" disabled={!verified || !info}>
             このアカウントで招待を受諾
           </Button>
-        </form>
+        </Form>
       )}
       <div className="toolbar">
         <Button onClick={() => void run(onAccepted)}>承認状態を更新</Button>
@@ -193,7 +193,7 @@ export function MemberManager({
                 {m.id === user ? (
                   <p>自分自身の役割・利用状態は変更できません。</p>
                 ) : (
-                  <form
+                  <Form
                     onSubmit={(e) => {
                       e.preventDefault();
                       const form = e.currentTarget;
@@ -229,19 +229,20 @@ export function MemberManager({
                     </label>
                     <div className="toolbar">
                       {m.status === "pending" ? (
-                        <Button name="action" value="approve">
+                        <Button type="submit" name="action" value="approve">
                           承認してメンバーへ追加
                         </Button>
                       ) : m.status === "suspended" ? (
-                        <Button name="action" value="reactivate">
+                        <Button type="submit" name="action" value="reactivate">
                           利用を再開
                         </Button>
                       ) : (
                         <>
-                          <Button name="action" value="role">
+                          <Button type="submit" name="action" value="role">
                             役割を保存
                           </Button>
                           <Button
+                            type="submit"
                             name="action"
                             value="suspend"
                             className="danger"
@@ -251,7 +252,7 @@ export function MemberManager({
                         </>
                       )}
                     </div>
-                  </form>
+                  </Form>
                 )}
               </article>
             ))}
@@ -259,7 +260,7 @@ export function MemberManager({
       </section>
       <section>
         <h2>招待リンク</h2>
-        <form
+        <Form
           onSubmit={(e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
@@ -308,8 +309,8 @@ export function MemberManager({
                 ))}
             </SelectControl>
           </label>
-          <Button>失効可能な招待リンクを作成</Button>
-        </form>
+          <Button type="submit">失効可能な招待リンクを作成</Button>
+        </Form>
         {link && (
           <div className="invite-output">
             <label>

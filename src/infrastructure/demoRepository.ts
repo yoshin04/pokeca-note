@@ -134,6 +134,22 @@ export function createDemoRepository(
     const rows = state[table] ?? [];
     const id = String(row.id ?? localId());
     const old = rows.find((r) => r.id === id);
+    if (table === "documents" && old && row.id && row.revision === undefined)
+      return old;
+    if (
+      table === "documents" &&
+      old &&
+      [
+        "title",
+        "kind",
+        "scope",
+        "environment_id",
+        "body",
+        "plain",
+        "metadata",
+      ].every((key) => JSON.stringify(old[key]) === JSON.stringify(row[key]))
+    )
+      return old;
     if (
       table === "documents" &&
       old &&

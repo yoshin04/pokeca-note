@@ -1,12 +1,15 @@
 import type {
   ButtonHTMLAttributes,
+  FormHTMLAttributes,
   DialogHTMLAttributes,
   HTMLAttributes,
+  KeyboardEvent,
   InputHTMLAttributes,
   ReactNode,
   TextareaHTMLAttributes,
 } from "react";
-import { forwardRef, useId } from "react";
+import { createContext, useContext, forwardRef, useId, useRef } from "react";
+export const ActionPending = createContext(false);
 type Size = "default" | "compact";
 export const Button = forwardRef<
   HTMLButtonElement,
@@ -14,9 +17,21 @@ export const Button = forwardRef<
     variant?: "primary" | "secondary" | "danger";
     size?: Size;
   }
->(function Button({ variant = "secondary", size = "default", ...props }, ref) {
+>(function Button(
+  { variant = "secondary", size = "default", type = "button", ...props },
+  ref,
+) {
+  const pending = useContext(ActionPending);
   return (
-    <button {...props} ref={ref} data-variant={variant} data-size={size} />
+    <button
+      {...props}
+      type={type}
+      disabled={props.disabled || pending}
+      aria-busy={pending || undefined}
+      ref={ref}
+      data-variant={variant}
+      data-size={size}
+    />
   );
 });
 export const Input = forwardRef<
@@ -88,4 +103,104 @@ export const Dialog = forwardRef<
   DialogHTMLAttributes<HTMLDialogElement>
 >(function Dialog(props, ref) {
   return <dialog {...props} ref={ref} />;
+});
+
+/** Only explicit submit controls may submit; Enter in editable text never saves. */
+export const Form = forwardRef<
+  HTMLFormElement,
+  FormHTMLAttributes<HTMLFormElement>
+>(function Form(
+  {
+    onSubmit,
+    onKeyDown,
+    onClickCapture,
+    onCompositionStart,
+    onCompositionEnd,
+    ...props
+  },
+  ref,
+) {
+  const activated = useRef(false);
+  const composing = useRef(false);
+  const implicitKey = useRef(false);
+  const suppressEnter = (event: KeyboardEvent<HTMLFormElement>) => {
+    const target = event.target as HTMLElement;
+    if (
+      event.key === "Enter" &&
+      target.closest('button[type="submit"]') &&
+      (composing.current ||
+        event.nativeEvent.isComposing ||
+        event.nativeEvent.keyCode === 229)
+    )
+      event.preventDefault();
+  };
+  return (
+    <form
+      {...props}
+      ref={ref}
+      onCompositionStart={(event) => {
+        composing.current = true;
+        onCompositionStart?.(event);
+      }}
+      onCompositionEnd={(event) => {
+        composing.current = false;
+        onCompositionEnd?.(event);
+      }}
+      onClickCapture={(event) => {
+        const button = (event.target as HTMLElement).closest(
+          'button[type="submit"]',
+        );
+        activated.current = Boolean(
+          button &&
+          !composing.current &&
+          (!implicitKey.current ||
+            event.detail > 0 ||
+            document.activeElement === button ||
+            !event.isTrusted),
+        );
+        setTimeout(() => {
+          activated.current = false;
+        }, 0);
+        onClickCapture?.(event);
+      }}
+      onKeyDown={(event) => {
+        suppressEnter(event);
+        const target = event.target as HTMLElement;
+        if (
+          (event.key === "Enter" || event.nativeEvent.keyCode === 229) &&
+          target.matches(
+            "input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio])",
+          )
+        ) {
+          implicitKey.current = true;
+          setTimeout(() => {
+            implicitKey.current = false;
+          }, 0);
+          // Prevent implicit submit, including browsers reporting IME confirmation as 229.
+          // Composition text remains managed by the IME; no save is dispatched.
+          if (
+            !event.nativeEvent.isComposing &&
+            event.nativeEvent.keyCode !== 229
+          )
+            event.preventDefault();
+        }
+        onKeyDown?.(event);
+      }}
+      onSubmit={(event) => {
+        const submitter = (event.nativeEvent as SubmitEvent).submitter;
+        const explicit = activated.current;
+        activated.current = false;
+        if (
+          !explicit ||
+          !(submitter instanceof HTMLButtonElement) ||
+          submitter.type !== "submit" ||
+          submitter.form !== event.currentTarget
+        ) {
+          event.preventDefault();
+          return;
+        }
+        onSubmit?.(event);
+      }}
+    />
+  );
 });

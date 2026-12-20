@@ -10,7 +10,14 @@ export interface Repository {
   rpc(name: string, args?: Record<string, unknown>): Promise<unknown>;
   localId(): string;
 }
+export interface DraftStore {
+  read(key: string): Promise<Record<string, unknown> | undefined>;
+  write(key: string, value: Record<string, unknown>): Promise<void>;
+  clear(key: string): Promise<void>;
+}
 export interface ImageStore {
+  prepareBody?(documentId: string, body: unknown): Promise<unknown>;
+  cleanupPending?(documentId: string): Promise<void>;
   signedURL(path: string): Promise<string>;
   copy(
     bucket: string,
@@ -46,6 +53,7 @@ export type CalendarInput =
     title: string;
   };
 export interface AppServices extends Repository, Authentication {
+  drafts: DraftStore;
   calendar(input: CalendarInput): { ics: string; google: string };
   pokemonCatalog: PokemonCatalog;
   demo: boolean;

@@ -12,6 +12,14 @@ export function createSupabaseRepository(db: SupabaseClient): Repository {
   async function save(table: string, row: Record<string, unknown>) {
     if (table === "deck_types" && row.representative_pokemon !== undefined)
       validatePokemonChoices(row.representative_pokemon);
+    if (table === "documents" && row.id && row.revision === undefined) {
+      const { data, error } = await db.rpc("create_document_once", {
+        target: row.id,
+        payload: row,
+      });
+      if (error) throw error;
+      return data as StoredRecord;
+    }
     if (table === "documents" && row.id && row.revision !== undefined) {
       const { data, error } = await db.rpc("edit_document", {
         target: row.id,

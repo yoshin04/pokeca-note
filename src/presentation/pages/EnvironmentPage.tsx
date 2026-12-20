@@ -1,5 +1,5 @@
 import { formatOf } from "../../domain/regulations/regulation";
-import { Button, Input } from "../../shared/ui/Controls";
+import { Form, Button, Input } from "../../shared/ui/Controls";
 import { SelectControl } from "../../shared/ui/Select";
 
 import type { StoredRecord } from "../../application/records/stored-record";
@@ -88,7 +88,7 @@ export function EnvironmentPage({
         </article>
       ))}
       {role === "admin" && (
-        <form
+        <Form
           key={environmentDraft?.id ?? "new-environment"}
           onSubmit={(e) => {
             e.preventDefault();
@@ -155,8 +155,8 @@ export function EnvironmentPage({
             終了（任意）
             <Input name="ends" type="date" />
           </label>
-          <Button>履歴を保持して新規追加</Button>
-        </form>
+          <Button type="submit">履歴を保持して新規追加</Button>
+        </Form>
       )}
       <section>
         <h2>自分のアカウント</h2>

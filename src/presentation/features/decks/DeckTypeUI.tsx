@@ -6,7 +6,7 @@ import {
   pokemonChoices,
   pokemonFields,
 } from "../../../application/pokemonRecords";
-import { Button, Input } from "../../../shared/ui/Controls";
+import { Form, Button, Input } from "../../../shared/ui/Controls";
 import { SelectControl } from "../../../shared/ui/Select";
 import { DeckDisplay } from "./PokemonIcon";
 import { DeckEnvironmentChoice } from "./DeckEnvironmentChoice";
@@ -141,7 +141,7 @@ export function DeckTypeMaster({
         <Button onClick={onList}>デッキ種類一覧へ戻る</Button>
       )}
       {mode === "form" && (
-        <form
+        <Form
           key={editing?.id ?? "new"}
           onSubmit={(e) => {
             e.preventDefault();
@@ -239,13 +239,13 @@ export function DeckTypeMaster({
               onDirty();
             }}
           />
-          <Button>デッキ種類を保存</Button>
+          <Button type="submit">デッキ種類を保存</Button>
           {editing && (
             <Button type="button" onClick={() => onEdit()}>
               新しく登録する
             </Button>
           )}
-        </form>
+        </Form>
       )}
       {mode === "list" && (
         <div>

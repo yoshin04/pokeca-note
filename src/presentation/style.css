@@ -1506,3 +1506,9 @@ select[aria-invalid="true"] {
 .deck-description .environment-summary {
   margin: 0;
 }
+
+/* Shared action feedback remains inline and preserves the editing viewport. */
+button[aria-busy="true"] { cursor: progress; }
+button:active { transform: translateY(1px); }
+button[aria-pressed="true"] { outline: 2px solid var(--accent, #245b47); outline-offset: 1px; }
+.notice[data-tone="pending"] { border-color: #6b7280; color: inherit; }

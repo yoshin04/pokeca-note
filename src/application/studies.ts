@@ -87,7 +87,13 @@ export function createStudyUseCases(
     const before = (previous?.metadata ?? {}) as Record<string, unknown>;
     let base = previous;
     if (!base?.id)
-      base = await save("documents", { ...input, scope: "private" });
+      base = await save("documents", {
+        ...input,
+        scope: "private",
+        body: { type: "doc", content: [{ type: "paragraph" }] },
+        plain: "",
+        metadata: {},
+      });
     const copied: string[] = [];
     try {
       for (const key of metadata.deckTypeVersion === 1
@@ -117,12 +123,22 @@ export function createStudyUseCases(
         }
         metadata[key + "Snapshot"] = frozen;
       }
-      return await save("documents", {
+      const body = images.prepareBody
+        ? await images.prepareBody(base.id, input.body)
+        : input.body;
+      const result = await save("documents", {
         ...input,
+        body,
         id: base.id,
         revision: base.revision,
         metadata,
       });
+      try {
+        await images.cleanupPending?.(base.id);
+      } catch {
+        return { ...result, attachmentCleanupPending: true };
+      }
+      return result;
     } catch (error) {
       if (!demo && copied.length) await images.remove("study-images", copied);
       throw error;
