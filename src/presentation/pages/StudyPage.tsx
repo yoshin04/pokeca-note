@@ -592,7 +592,7 @@ function StudyContent({
                       readers.current.delete(reader);
                       editor
                         ?.chain()
-                        .focus()
+                        .focus("end")
                         .setImage({
                           src: String(reader.result),
                           title: localId(),
@@ -683,7 +683,12 @@ function StudyContent({
                 </Button>
               </div>
               <EditorContent editor={editor} aria-label="座学本文" />
-              <p id="study-save-result" aria-live="polite" className="notice">
+              <p
+                id="study-save-result"
+                hidden={!pending && !model.error}
+                aria-live="polite"
+                className="notice"
+              >
                 {pending
                   ? "保存中です。画面を開いたままお待ちください。"
                   : model.error}

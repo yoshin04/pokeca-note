@@ -38,8 +38,8 @@ for (const width of [320, 375, 1440]) {
     await editor.fill("最初の行");
     await editor.press("End");
     await editor.press("Enter");
-    await page.keyboard.insertText("次の行");
-    await expect(editor).toContainText("次の行");
+    await page.keyboard.insertText("次のターンの判断を比較する");
+    await expect(editor).toContainText("次のターンの判断を比較する");
     const heading = page.getByRole("button", { name: "見出し", exact: true });
     await heading.click();
     await expect(heading).toHaveAttribute("aria-pressed", "true");
@@ -66,7 +66,7 @@ for (const width of [320, 375, 1440]) {
     ).toBe(true);
     await page.reload();
     await expect(title).toHaveValue("入力操作の検証");
-    await expect(editor).toContainText("次の行");
+    await expect(editor).toContainText("次のターンの判断を比較する");
     await expect(editor.locator("img")).toBeVisible();
     // Two native activations in one event-loop turn exercise the synchronous lock.
     await page
@@ -80,7 +80,7 @@ for (const width of [320, 375, 1440]) {
       () => JSON.parse(localStorage.getItem("pokeca-demo-v1")!).documents,
     );
     expect(saved).toHaveLength(1);
-    expect(saved[0].plain).toContain("最初の行\n次の行");
+    expect(saved[0].plain).toContain("最初の行\n次のターンの判断を比較する");
     await page.getByRole("button", { name: "この座学を編集" }).click();
     await expect(editor.locator("img")).toBeVisible();
     await title.fill("既存IDの更新");
