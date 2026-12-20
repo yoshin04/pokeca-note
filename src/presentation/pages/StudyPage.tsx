@@ -172,13 +172,16 @@ function StudyContent({
   const ready = useRef(false);
   const saving = useRef(false);
   const readers = useRef(new Set<FileReader>());
-  useEffect(
-    () => () => {
-      for (const reader of readers.current) reader.abort();
-      readers.current.clear();
-    },
-    [],
-  );
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    const pendingReaders = readers.current;
+    return () => {
+      active.current = false;
+      for (const reader of pendingReaders) reader.abort();
+      pendingReaders.clear();
+    };
+  }, []);
   const clearDraft = async () => {
     await drafts.clear(draftKey);
     const newDraft = await drafts.read(`${user}/new`);
@@ -369,6 +372,7 @@ function StudyContent({
                   selected,
                   Boolean(f.refresh_decks),
                 );
+                if (!active.current) return;
                 // Commit succeeded. Refresh errors must not cause a new create or erase the draft.
                 try {
                   await message();
@@ -377,12 +381,14 @@ function StudyContent({
                     "保存は完了しました。一覧の更新に失敗しました。再読込してください。",
                   );
                 }
+                if (!active.current) return;
                 ready.current = false;
                 try {
                   await clearDraft();
                 } catch {
                   /* Saved content remains on the server. */
                 }
+                if (!active.current) return;
                 editor?.commands.setContent(
                   row.body as Parameters<typeof editor.commands.setContent>[0],
                 );

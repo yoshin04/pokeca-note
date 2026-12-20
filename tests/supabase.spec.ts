@@ -1425,4 +1425,30 @@ test("first-save image failure, slow retry, duplicate activation and lost respon
     (await admin.from("documents").select("id").eq("id", initial.data![0].id))
       .data,
   ).toHaveLength(1);
+  // Browser navigation during a delayed response must not be undone by stale completion.
+  await page.getByRole("button", { name: "この座学を編集" }).click();
+  await page
+    .getByLabel("タイトル", { exact: true })
+    .fill(title + "-left-editor");
+  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await expect(page.locator(".tiptap")).toHaveAttribute(
+    "contenteditable",
+    "false",
+  );
+  await page.evaluate(() => history.go(-3));
+  await expect(page).toHaveURL(/#\/studies$/);
+  await expect
+    .poll(
+      async () =>
+        (
+          await admin
+            .from("documents")
+            .select("title")
+            .eq("id", initial.data![0].id)
+            .single()
+        ).data?.title,
+    )
+    .toBe(title + "-left-editor");
+  await setTimeout(1000);
+  await expect(page).toHaveURL(/#\/studies$/);
 });
