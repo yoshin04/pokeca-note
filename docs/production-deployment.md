@@ -4,8 +4,8 @@
 
 - スマホ/PC共通URL：**https://pokeca-note.pages.dev/#/studies**
 - Cloudflare Pages project：`pokeca-note`。静的 Direct Upload、production branch 表示は`main`。
-- 配信commit：`8dbef4caf56a49678c579eb2f1ab1d0152e09f20`（CI SUCCESS/CLEAN確認後配信）。PR #3 merge済みのmain `109ca93`から作成した[PR #4](https://github.com/yoshin04/pokeca-note/pull/4)の実装commitです。PR #4は未mergeで、Pages production指定とmain mergeは別です。
-- 確認済みdeployment：`77580aad-f28a-4271-ba47-a0d1e87f9138`、[固定deployment URL](https://77580aad.pokeca-note.pages.dev)。通常利用は上の安定した本番URLを使います。
+- 配信commit：`2405dcf0b57ad25ce9e0c0e4cf35f395224345fa`（[CI成功](https://github.com/yoshin04/pokeca-note/actions/runs/50633403475)、CLEAN確認後配信）。[PR #5](https://github.com/yoshin04/pokeca-note/pull/5)は未mergeのPR #4に積んでいます。両PRとmainはmergeしていません。後続の文書だけのcommitと配信ソースは区別します。
+- 確認済みdeployment：`c680856a-f2f2-4565-82ca-f559512b9e8e`、[固定deployment URL](https://c680856a.pokeca-note.pages.dev)。通常利用は上の安定した本番URLを使います。
 
 
 ## 設定と公開範囲
@@ -82,3 +82,17 @@ CI SUCCESS/CLEANの`7579ef4`を同じPagesへ配信しました。供給元のsp
 Cloudflare Dashboard → Workers & Pages → `pokeca-note` → Deploymentsで、直前のproduction `ef4e3f6a-c9c8-455c-a6e5-83a44cd9138e`（source `7579ef4922589065c07763d7ecf81df74f202f1b`）へRollbackできます。その版はメガ97件とEnter修正を含みますが、今回の一般語検索・全候補導線・cache schema 3・レギュレーション入力は含みません。初回の`9f090626`はcallback rewriteに問題があったため戻し先に選びません。
 
 DBの追加列と設定は残せます。旧クライアントの環境省略INSERTは現行初期値、環境を省略した編集RPCは保存済み値を維持します。登録済みメガのID契約も共通です。Pages rollbackでDB/会員/RLS/Authを巻き戻しません。DB変更自体を戻す場合は、[私的移行記録を用いた限定rollback](deck-type-regulation.md#rollback)を再監査し、新規登録や本人の後続編集を巻き戻さないでください。保持期間が過ぎたdeploymentは記録したsourceを再ビルド/監査して再配信します。
+
+## 明示保存・保存前画像の修正配信（2026-12-20）
+
+配信ソースは `2405dcf0b57ad25ce9e0c0e4cf35f395224345fa`、静的Pages projectと本番URLは既存のものです。PR #4のレギュレーション・メガ検索を維持し、[PR #5](https://github.com/yoshin04/pokeca-note/pull/5)でEnter/IMEの誤保存、連打・応答喪失後の重複、保存前画像、端末内下書き、処理状態を修正しました。新規のWorkers/Functions/R2や課金変更はありません。Git mainは `109ca938ce96e7f616c209a146bf3b5ff9b59aa6` のままです。
+
+型・lint・unit34件・依存境界・公開監査・build・追加5件のブラウザ試験を含むGitHub CI成功と、作業ツリーがcleanであることを確認してDirect Uploadしました。配信されたHTML/JS/CSSは監査済みdistとbyte単位で一致しました。CSP、nosniff、frame拒否、callbackの200応答とno-storeも確認しています。
+
+本番 `https://pokeca-note.pages.dev/` では12件のブラウザ試験が成功しました。実公開の静的assetを使用し、320/375/1440pxで入力Enter、本文改行、保存前画像プレビュー、同tick連打、明示保存、同じ資料の再編集を確認しています。認証・DB・Storageはブラウザ内fixtureであり、本人の資料を試験用に作成・変更していません。375/1440pxの外部CSV/PNGを使うメガ検索、Auth/callback、会員状態の回帰も含みます。
+
+実クラウドは匿名の14テーブル、作成/編集RPC、2つのStorage一覧、Google provider状態の19条件を確認し、業務データの漏出を認めませんでした。編集RPCの匿名呼出しは既存互換の`forbidden`として拒否されます。ローカル実DBでは153 assertionsと17件のブラウザ回帰に加え、作成応答喪失・画像失敗・700ms遅延・連打・保存応答喪失・再試行・応答待ちの離脱を検証しています。IMEはブラウザcomposition/229とIME APIによる確認であり、実機OSキーボードと本人Google操作は未実施です。
+
+追加migration `202612200002` は既存の明示対象へrollbackリハーサル後に適用しました。既存の座学（固定版含む）・構築・デッキ種類・プロフィールの内容はtransaction内で比較し不変でした。重複資料の削除・統合、会員承認、Auth設定変更は行っていません。初期保存の本人専用空行、未完了画像の非公開記録、要求ID、回収と端末下書きの制限は[入力と明示保存](explicit-save.md)を参照してください。
+
+直前の正常deploymentは `77580aad-f28a-4271-ba47-a0d1e87f9138`（[固定URL](https://77580aad.pokeca-note.pages.dev)、ソース `8dbef4caf56a49678c579eb2f1ab1d0152e09f20`）です。緊急時はその静的配信へ戻せます。追加DB列・準備記録は残せ、旧INSERTと3引数編集RPCは互換です。Pages rollbackで既存本文・RLS・会員・Storageを一括巻戻ししません。
