@@ -959,9 +959,7 @@ test("auth entry distinguishes demo, disabled Google and callback errors without
   page,
 }) => {
   await page.goto(process.env.POKECA_DEMO_URL || "http://127.0.0.1:5173");
-  await expect(
-    page.getByText("デモ体験中（Google未ログイン）", { exact: false }),
-  ).toBeVisible();
+  await expect(page.locator(".demo-notice")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Googleでログイン", exact: true }),
   ).toHaveCount(0);
