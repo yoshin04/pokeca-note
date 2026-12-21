@@ -23,7 +23,7 @@ const png = Buffer.from(
   "base64",
 );
 for (const width of [320, 375, 1440])
-  test(`public build explicit first image save and edit ${width} (fixture Auth/REST/Storage)`, async ({
+  test(`public build explicit image save, reference share, edit and revoke ${width} (fixture Auth/REST/Storage)`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -51,7 +51,9 @@ for (const width of [320, 375, 1440])
       { key: `sb-${api.hostname.split(".")[0]}-auth-token`, session },
     );
     let docs: Record<string, unknown>[] = [],
-      pending: Record<string, unknown>[] = [];
+      pending: Record<string, unknown>[] = [],
+      references: Record<string, unknown>[] = [];
+    const practiceId = "30000000-0000-4000-8000-000000000001";
     let creates = 0,
       edits = 0,
       uploads = 0;
@@ -61,6 +63,22 @@ for (const width of [320, 375, 1440])
       if (path.endsWith("/settings"))
         return route.fulfill({ json: { external: { google: true } } });
       if (path.endsWith("/user")) return route.fulfill({ json: session.user });
+      if (path.endsWith("/rpc/share_study_reference")) {
+        const input = route.request().postDataJSON();
+        if (!references.length)
+          references = [
+            {
+              id: "fixture-reference",
+              practice_id: input.target,
+              document_id: input.source,
+            },
+          ];
+        return route.fulfill({ json: input.source });
+      }
+      if (path.endsWith("/rpc/unshare_study_reference")) {
+        references = [];
+        return route.fulfill({ json: null });
+      }
       if (path.endsWith("/rpc/create_document_once")) {
         creates++;
         const input = route.request().postDataJSON();
@@ -133,7 +151,22 @@ for (const width of [320, 375, 1440])
                 ? docs
                 : table === "study_pending_uploads"
                   ? pending
-                  : [];
+                  : table === "practice_studies"
+                    ? references
+                    : table === "practices"
+                      ? [
+                          {
+                            id: practiceId,
+                            owner: userId,
+                            title: "共有先の練習",
+                            starts: "2020-01-01T10:00:00Z",
+                            ends: "2020-01-01T11:00:00Z",
+                            environment_id: environmentId,
+                          },
+                        ]
+                      : table === "participants"
+                        ? [{ practice_id: practiceId, user_id: userId }]
+                        : [];
       return route.fulfill({ json: rows });
     });
     await page.goto(base);
@@ -144,13 +177,11 @@ for (const width of [320, 375, 1440])
     await page.locator(".tiptap").press("End");
     await page.locator(".tiptap").press("Enter");
     await page.keyboard.insertText("本文の次の行");
-    await page
-      .getByLabel("本文画像（保存前に選択できます）")
-      .setInputFiles({
-        name: "fixture.png",
-        mimeType: "image/png",
-        buffer: png,
-      });
+    await page.getByLabel("本文画像（保存前に選択できます）").setInputFiles({
+      name: "fixture.png",
+      mimeType: "image/png",
+      buffer: png,
+    });
     await expect(page.locator(".tiptap img")).toBeVisible();
     expect(creates).toBe(0);
     expect(uploads).toBe(0);
@@ -165,12 +196,48 @@ for (const width of [320, 375, 1440])
     expect(edits).toBe(1);
     expect(uploads).toBe(1);
     const id = docs[0].id;
+    const originalBody = JSON.stringify(docs[0].body);
+    await page
+      .getByRole("button", { name: "元資料を参加者に共有" })
+      .evaluate((button: HTMLButtonElement) => {
+        button.click();
+        button.click();
+      });
+    await expect(
+      page.getByRole("button", {
+        name: "この回の共有から外す（元資料は残す）",
+      }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "元資料を参加者に共有" }).click();
+    await expect(page.getByRole("status")).toHaveText("保存しました");
+    expect(references).toHaveLength(1);
+    expect(docs).toHaveLength(1);
+    expect(JSON.stringify(docs[0].body)).toBe(originalBody);
+    expect(uploads).toBe(1);
     await page.getByRole("button", { name: "この座学を編集" }).click();
     await page.getByLabel("タイトル", { exact: true }).fill("同じ資料を更新");
     await page.getByRole("button", { name: "保存する", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: "同じ資料を更新", exact: true }),
     ).toBeVisible();
+    await page.getByRole("button", { name: "練習", exact: true }).click();
+    await page.getByRole("button", { name: "詳細・参加者・資料" }).click();
+    await page
+      .getByRole("button", { name: "同じ資料を更新（原本・最新）" })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "同じ資料を更新", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator(".tiptap img")).toBeVisible();
+    await page
+      .getByRole("button", { name: "この回の共有から外す（元資料は残す）" })
+      .click();
+    await expect(
+      page.getByRole("button", {
+        name: "この回の共有から外す（元資料は残す）",
+      }),
+    ).toHaveCount(0);
+    expect(references).toHaveLength(0);
     expect(docs).toHaveLength(1);
     expect(docs[0].id).toBe(id);
     expect(creates).toBe(1);
