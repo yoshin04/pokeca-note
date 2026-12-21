@@ -47,5 +47,10 @@ jobs:
       - run: node scripts/reference-sharing-integration.mjs
       - run: node scripts/local-integration.mjs
       - run: node scripts/membership-integration.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/supabase.spec.ts --workers=1
+        timeout-minutes: 10
+        env:
+          POKECA_TEST_REMOTE_SPRITES: "1"
       - if: always()
         run: npx supabase stop --no-backup
