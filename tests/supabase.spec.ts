@@ -489,12 +489,15 @@ test("real legacy conversion keeps images, old snapshot and review identity", as
   expect(unchanged.data).toEqual(frozen.data);
   await page.getByRole("button", { name: "元資料を参加者に共有" }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
+  const references = await admin
+    .from("practice_studies")
+    .select("*")
+    .eq("document_id", original.id);
+  expect(references.data).toHaveLength(1);
   const shared = await admin
     .from("documents")
     .select("*")
-    .eq("owner", userId)
-    .eq("title", "旧実資料")
-    .eq("snapshot", true)
+    .eq("id", original.id)
     .single();
   expect(shared.data.metadata.scenes).toBeUndefined();
   expect(shared.data.metadata.summary).toBeUndefined();
@@ -506,7 +509,13 @@ test("real legacy conversion keeps images, old snapshot and review identity", as
   expect(
     shared.data.body.content.find((n: { type: string }) => n.type === "image")
       .attrs.src,
-  ).not.toBe(path);
+  ).toBe(path);
+  const preserved = await admin
+    .from("documents")
+    .select("*")
+    .eq("id", frozen.data.id)
+    .single();
+  expect(preserved.data).toEqual(frozen.data);
 });
 test("desktop real DB type edit and both-side dictionary search", async ({
   page,

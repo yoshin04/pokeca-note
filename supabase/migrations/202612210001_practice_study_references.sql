@@ -28,6 +28,9 @@ $$;
 create or replace function public.can_read(d uuid) returns boolean language sql stable security definer set search_path=public as $$
  select can_read_study_base(d) or has_study_grant(d)
 $$;
+-- Preserve the existing inline policy needed for INSERT ... RETURNING visibility.
+create policy granted_study_read on public.documents for select to authenticated
+ using(published and not snapshot and public.has_study_grant(id));
 create function public.share_study_reference(source uuid,target uuid,expected_revision integer) returns uuid language plpgsql security definer set search_path=public as $$
 declare d documents;
 begin

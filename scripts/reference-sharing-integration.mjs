@@ -201,7 +201,7 @@ try {
     }),
   );
   await ok(owner.storage.from("study-images").createSignedUrl(path, 30));
-  await ok(owner.storage.from("study-images").remove([path]));
+  await denied(owner.storage.from("study-images").remove([path]));
   await ok(owner.storage.from("study-images").createSignedUrl(path, 30)); // protected against old image-first client
   await ok(
     owner.rpc("delete_study", {
