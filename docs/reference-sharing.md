@@ -23,7 +23,7 @@ PR #5（明示保存・保存前画像）の上に積む変更。PR #4のレギ�
 ## 適用とrollback
 
 1. ローカル専用Supabaseで全migration、pgTAP、Auth/REST/Storage統合を確認する。クラウドを検証用に使わない。
-2. cloud変更時は既存pokecaの明示refとcloud env/linked ref/プロジェクト名を非公開で照合し、schema履歴が `202612200002` まで適用済みか確認する。値を公開ログへ出さない。
+2. cloud変更時は既存pokecaの明示refと作業先とworkspaceのcloud env内ref・プロジェクト名（linked refが存在すればそれも）を非公開で照合し、schema履歴が `202612200002` まで適用済みか確認する。値を公開ログへ出さない。
 3. transaction内に既存documents/decks/deck_types/profiles/threads/comments/Storage metadataの前後fingerprintを比較する。threadsの追加practice_idはnullとして正規化して比較する。既存データに差があればrollbackして停止する。
 4. 同じmigrationを最初はrollbackリハーサルし、成功後だけcommitしschema履歴へ記録する。Auth/課金/会員や実Storageオブジェクトを変更しない。
 5. 型・lint・unit・公開source/dist監査・build・SP/PC導線・CIを確認して既存無料Pagesに静的ファイルだけ配信し、source commitとasset一致を記録する。
@@ -34,16 +34,21 @@ DBで新規共有を停止する必要がある場合は[限定停止SQL](../sup
 
 ## 検証状態
 
-[PR #6](https://github.com/yoshin04/pokeca-note/pull/6)をPR #5上のdraftで作成した。型/lint/unit37件/依存境界/通常build/公開source監査/cloud設定隔離/Pages build隔離は成功。375px/1440pxの新規2件で同tick共有連打、再送後の関連1件・資料1件、原本保存再編集、練習から最新原本を開く、回を選ぶレビュー、共有解除と元保持、削除確認・元削除を確認した。画像を含む従来の明示保存5件も成功。SP/PC撮影画面を実見し横overflowなしを確認した。DB/RLS/Storageはローカル環境の復旧待ちで、隔離GitHub CIへ全pgTAPとAuth/REST/Storage統合を追加した。クラウドDBと既存Pages（`https://pokeca-note.pages.dev/`）はまだ変更していない。
+[PR #6](https://github.com/yoshin04/pokeca-note/pull/6)はPR #5上のstackで、mergeしない。
 
-追加pgTAPとHTTP/Storage scriptは検証待ちであり、記載したシナリオを成功済みとは扱わない。実スマホ/OS IME/本人Google操作も未検証。
+- 型/lint/unit37件/依存境界/通常build/公開source監査/cloud設定隔離/Pages build隔離が成功。
+- 隔離GitHub Supabaseで11ファイル213 assertionsが成功し、新規参照共有のAuth/REST/Storage、12並列共有の関連一件・資料一件・画像不変、原本編集反映、参照画像のみのsigned取得、非参加/未承認拒否、レビュー、共有解除、参加取消、DB先行削除と回収記録の再試行を確認した。旧非公開コピー/独立した旧固定版/会員・session回帰も成功した。
+- コア会員による他回レビュー拒否とprivate再変更後のgrant維持、旧null-target非公開コピーRPCの互換を追加し、最新headで再検証中。
+- 375px/1440pxの新規2件で同tick共有連打、関連一件・資料一件、原本保存再編集、練習から最新原本を開く、回別レビュー、共有解除と元保持、削除確認・元削除を確認。既存モバイル4件と明示保存5件も成功。LAN origin未指定の任意1件はskip。
+- 監査済み公開buildで320/375/1440pxの画像初回保存→共有連打→同じ原本の再編集→練習から最新を開く→共有解除の3件が成功。375/1440pxで実配信CSV/PNGを使う既存メガ候補/保存再編集2件も成功。Auth/REST/Storageはブラウザ内の架空fixtureへ隔離し、本人データへ書き込まない。
+- SP/PC撮影画面を実見し、横overflowなしを確認した。実スマホ/OS IME/本人Google操作は未検証。
 
-ローカルDocker APIと既存localhost PostgreSQLは期限付き確認で応答しなかった。本人がDocker Desktopの通常再起動とpokeca専用ローカル検証データの整理を許可した。復旧時は対象project/container/volumeを照合し、他projectやcloudデータは対象外とする。ローカルDB resetを行う場合、試験Auth ID/sessionも失効し、ローカルブラウザの再ログインが必要になる。source/env/OAuth設定・本番鍵は保持する。実施結果と復帰状態は追記する。
+隔離CI初回で原本行のSELECT拒否を検出し、既存INSERT RETURNING用のinline policyを保持したままgrant用policyを追加して解消した。HTTP fixtureの必須location漏れも修正済み。実DBブラウザ回帰の追加初回では15件が成功し、旧コピー件数の期待と外部デモサーバ前提の2件が失敗したため、新仕様の件数とCI内デモ起動・現行表示へ合わせて再実行中。任意のローカル画像資材2件と実LAN1件は環境条件によりskipする。
 
-Docker Desktop通常再起動は45秒の期限で停止が完了せず失敗した。backend/virtualization/UIプロセスが残り、Docker API/既存DBの復帰は未確認。強制kill・全体prune・factory reset・volume/container削除・DB resetは実施していない。したがって今回の作業によるlocal Auth/sessionの初期化は行われていない。既存LAN/PCサービスは未操作で、実DBを使う操作はDocker復旧後の再確認が必要。
+クラウドは既存pokeca名、二つのcloud envのref一致、前migration、旧snapshotの元ID列なし、非公開バケットをread-only監査した。まだschema適用と既存Pages（`https://pokeca-note.pages.dev/`）の配信はしていない。
 
-追加のデモ回帰では既存モバイル導線4件と参照共有2件が成功し、LAN origin未指定の1件はskipした。通常終了要求とパスを照合したDockerプロセスへのSIGTERMを一度実施して再起動を要求したが、main backendが残存しsocketは接続拒否となったため強制停止は行わず復旧を停止した。対象container/volumeの列挙も不能なためlocal検証データの整理は未実施。
+## ローカル環境の復旧状況
 
-隔離CI初回では213 assertions中4条件が失敗し、旧migrationがdocumentsのSELECT policyをinline化していたためcan_read helperの更新だけでは原本行を読めないことを確認した。INSERT RETURNINGの互換policyを保持したままgrant用SELECT policyを追加して修正し、再検証する。
+Docker APIとlocalhost PostgreSQLが期限付き確認で応答しなかった。本人はDocker Desktop通常再起動とpokeca専用ローカル検証データ整理を承認した。45秒の通常再起動が停止待ちで失敗し、その後アプリ終了要求、パスを再照合したDockerプロセスへのSIGTERM一回、再起動要求を実施した。main backendが残りsocketは接続拒否となったため、自動復旧をそこで停止した。
 
-修正後の隔離DB試験は11ファイル213 assertionsすべて成功した。続くHTTP試験は練習fixtureの必須location漏れで停止したためfixtureを修正し、Storageを含む実HTTP検証は引き続き再実行する。
+SIGKILL/全体prune/factory reset/volume・container削除/DB resetは行っていない。source/env/OAuth設定/本番鍵/他projectの保存データは保持した。container/volumeの所有照合ができないためローカルデータ整理も未実施で、Auth ID/sessionを今回初期化していない。他containerの復帰は確認不能。既存PC/LANのフロントエンドは未操作で、実DB利用にはDocker復旧後の再確認が必要。後日pokeca専用DBをresetするとローカルAuth/sessionも失効するため、ローカルブラウザで再ログインする。クラウドを代替の試験用DBとして使わない。

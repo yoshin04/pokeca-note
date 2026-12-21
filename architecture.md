@@ -20,7 +20,7 @@ flowchart TD
 | 配置 | 責務 | 依存できないもの |
 |---|---|---|
 | `src/domain` | アンカーの一致・破損判定、過去本文互換、環境/デッキ種類/ポケモンの不変条件、予定公開情報の制限 | React、Tiptap、Supabase、ブラウザ保存、外側の層 |
-| `src/application` | Repository/ImageStore/Authentication portsとDTO、座学保存・固定版共有・コピー失敗時回収の手順 | SDK、React、環境変数、外側の層 |
+| `src/application` | Repository/ImageStore/Authentication portsとDTO、座学保存・原本参照共有・非公開複製・DB先行削除と画像回収の手順 | SDK、React、環境変数、外側の層 |
 | `src/infrastructure` | demoRepository（既存localStorageキー互換）、supabaseRepository（REST/RPC）、Google PKCE/session/invite状態、非公開画像 | presentation、app |
 | `src/presentation/pages` | 一覧・詳細・編集・練習会・環境の画面と入力処理 | Supabase SDK、infrastructure、直接localStorage/sessionStorage |
 | `src/presentation/features` | DeckDisplay/DeckTypePicker、ReviewPanel、メンバー、環境、エディタ画像等の業務UI | SDK・接続先設定 |
@@ -34,7 +34,7 @@ flowchart TD
 ## 保存と共有の例
 
 `StudyPage → saveStudy → Repository + ImageStore → Supabase RPC/Storage`。
-座学はまず本人だけの保存先を確定し、旧構築画像を資料固有の場所へコピーしてから保存します。既存の構築snapshotは再取得しないので、元の変更で過去記録を上書きしません。共有はbegin/copy/finish、失敗時remove/cancel。回収にも失敗した場合は未公開であることと回収導線を明示します。単なるCRUDのために同名のpass-through use caseは増やしません。
+座学はまず本人だけの保存先を確定し、旧構築画像を資料固有の場所へコピーしてから保存します。既存の構築snapshotは再取得しないので、元の変更で過去記録を上書きしません。新規練習共有はpractice_studies関連の作成のみで原本・画像を複製しません。非公開複製はbegin/copy/finish、失敗時remove/cancelを維持します。原本削除はDB削除と回収記録を先に確定し、画像回収失敗を再試行可能にします。[ADR 0004](docs/adr/0004-reference-practice-sharing.md)を参照してください。単なるCRUDのために同名のpass-through use caseは増やしません。
 
 汎用の保存行はapplication/records/stored-record.tsのStoredRecordとして外側へ置き、domainは参照しません。本文JSONのRichTextNode構造・見出し・テンプレートはpresentation/features/studies/editorDocumentで扱い、domainは本文文字列に対するアンカー一致を判定します。独自の型名へ変えただけでeditor構造をdomainへ残すことはしません。schemaとRLS、Auth UUID、Storage path、アンカーのrevision/quote/context、既存localStorageキーは変更しません。カードビルダーは通常UIへ復活させません。
 
