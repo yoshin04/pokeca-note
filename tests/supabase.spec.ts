@@ -1062,15 +1062,23 @@ test("expired session with revoked refresh token returns to login without cached
     stale,
   );
   await page.goto("http://127.0.0.1:5184");
+  // Login is also the initial render while asynchronous SDK recovery is pending.
+  // Require completed removal, then verify the final unauthenticated screen.
+  await expect
+    .poll(
+      () => page.evaluate(() => localStorage.getItem("sb-127-auth-token")),
+      {
+        timeout: 10000,
+        message: "revoked session must be removed after asynchronous recovery",
+      },
+    )
+    .toBeNull();
   await expect(
     page.getByRole("button", { name: "Googleでログイン", exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "＋ 座学を書く" })).toHaveCount(
     0,
   );
-  expect(
-    await page.evaluate(() => localStorage.getItem("sb-127-auth-token")),
-  ).toBeNull();
 });
 test("malformed invitation removes old pending token and sanitizes address", async ({
   page,
