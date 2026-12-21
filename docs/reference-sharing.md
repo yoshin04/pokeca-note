@@ -34,6 +34,10 @@ DBで新規共有を停止する必要がある場合は[限定停止SQL](../sup
 
 ## 検証状態
 
-実装中。unit37件、型検査、依存境界、通常buildは成功。DB/RLS/Storage・SP/PC・CI・クラウド適用・配信は結果が揃い次第追記する。未検証の状態で本番へ適用・配信しない。
+[PR #6](https://github.com/yoshin04/pokeca-note/pull/6)をPR #5上のdraftで作成した。型/lint/unit37件/依存境界/通常build/公開source監査/cloud設定隔離/Pages build隔離は成功。375px/1440pxの新規2件で同tick共有連打、再送後の関連1件・資料1件、原本保存再編集、練習から最新原本を開く、回を選ぶレビュー、共有解除と元保持、削除確認・元削除を確認した。画像を含む従来の明示保存5件も成功。SP/PC撮影画面を実見し横overflowなしを確認した。DB/RLS/Storageはローカル環境の復旧待ちで、隔離GitHub CIへ全pgTAPとAuth/REST/Storage統合を追加した。クラウドDBと既存Pages（`https://pokeca-note.pages.dev/`）はまだ変更していない。
+
+追加pgTAPとHTTP/Storage scriptは検証待ちであり、記載したシナリオを成功済みとは扱わない。実スマホ/OS IME/本人Google操作も未検証。
 
 ローカルDocker APIと既存localhost PostgreSQLは期限付き確認で応答しなかった。本人がDocker Desktopの通常再起動とpokeca専用ローカル検証データの整理を許可した。復旧時は対象project/container/volumeを照合し、他projectやcloudデータは対象外とする。ローカルDB resetを行う場合、試験Auth ID/sessionも失効し、ローカルブラウザの再ログインが必要になる。source/env/OAuth設定・本番鍵は保持する。実施結果と復帰状態は追記する。
+
+Docker Desktop通常再起動は45秒の期限で停止が完了せず失敗した。backend/virtualization/UIプロセスが残り、Docker API/既存DBの復帰は未確認。強制kill・全体prune・factory reset・volume/container削除・DB resetは実施していない。したがって今回の作業によるlocal Auth/sessionの初期化は行われていない。既存LAN/PCサービスは未操作で、実DBを使う操作はDocker復旧後の再確認が必要。

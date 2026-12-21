@@ -262,7 +262,9 @@ function StudyContent({
   const value = (name: string, fallback: string) => fields[name] ?? fallback;
   return (
     <>
-      <p className="muted">下書きは本人のみ。練習共有版は編集できません。</p>
+      <p className="muted">
+        原本の編集は所有者のみ。明示共有した練習の参加者は最新の保存内容を閲覧できます。旧共有資料は固定版です。
+      </p>
       <Button onClick={() => setPage("studies")}>座学ライブラリへ戻る</Button>
       {page === "study-detail" && selected && (
         <article>
@@ -271,6 +273,9 @@ function StudyContent({
           <p>
             {kindLabel[str(selected, "kind")]} ·{" "}
             {scopeLabel[str(selected, "scope")]}
+            {rows("practice_studies").some((r) => r.document_id === selected.id)
+              ? " · 練習へ明示共有あり"
+              : ""}
           </p>
           <p>
             {String((selected.metadata as Record<string, unknown>)?.tags ?? "")}
