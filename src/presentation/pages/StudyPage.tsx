@@ -32,8 +32,9 @@ type StudyModel = Pick<
   AppController,
   | "list"
   | "shareSnapshot"
+  | "deleteStudy"
   | "saveStudy"
-  | "remove"
+  | "rpc"
   | "images"
   | "page"
   | "setPage"
@@ -118,8 +119,9 @@ function StudyContent({
   const {
     list,
     shareSnapshot,
+    deleteStudy,
     saveStudy,
-    remove,
+    rpc,
     images,
     page,
     setPage,
@@ -715,31 +717,62 @@ function StudyContent({
       )}
       {selected && page === "study-detail" && (
         <>
-          <section>
-            <h2>練習回へスナップショット共有</h2>
-            <Form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const f = form(e);
-                void run(async () => {
-                  await shareSnapshot(selected, String(f.practice));
-                  await message();
-                });
-              }}
-            >
-              <SelectControl name="practice" required>
-                {rows("practices").map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {str(p, "title")}
-                  </option>
+          {selected.owner === user && !selected.snapshot && (
+            <section>
+              <h2>練習回へ元資料を共有</h2>
+              <Form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const f = form(e);
+                  void run(async () => {
+                    await shareSnapshot(selected, String(f.practice));
+                    await message();
+                  });
+                }}
+              >
+                <SelectControl name="practice" required>
+                  {rows("practices")
+                    .filter((p) =>
+                      rows("participants").some(
+                        (r) => r.practice_id === p.id && r.user_id === user,
+                      ),
+                    )
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {str(p, "title")}
+                      </option>
+                    ))}
+                </SelectControl>
+                <p>
+                  元資料の本文・添付画像と、この回のレビューを参加者が閲覧できます。今後保存する編集も反映されます。
+                </p>
+                <Button type="submit">元資料を参加者に共有</Button>
+              </Form>
+              {rows("practice_studies")
+                .filter((r) => r.document_id === selected.id)
+                .map((r) => (
+                  <p key={r.id}>
+                    {str(
+                      rows("practices").find((p) => p.id === r.practice_id),
+                      "title",
+                    )}
+                    <Button
+                      onClick={() =>
+                        void run(async () => {
+                          await rpc("unshare_study_reference", {
+                            source: selected.id,
+                            target: r.practice_id,
+                          });
+                          await message();
+                        })
+                      }
+                    >
+                      この回の共有から外す（元資料は残す）
+                    </Button>
+                  </p>
                 ))}
-              </SelectControl>
-              <p>
-                現在保存済みの本文を固定して共有します。個人追記は共有されません。
-              </p>
-              <Button type="submit">この内容を参加者に共有</Button>
-            </Form>
-          </section>
+            </section>
+          )}
           <section>
             <h2>対面のデッキ種類</h2>
             {[
@@ -813,6 +846,16 @@ function StudyContent({
           <ReviewPanel
             document={selected}
             threads={rows("threads")}
+            sharedPractices={rows("practices").filter(
+              (p) =>
+                rows("practice_studies").some(
+                  (r) =>
+                    r.document_id === selected.id && r.practice_id === p.id,
+                ) &&
+                rows("participants").some(
+                  (r) => r.practice_id === p.id && r.user_id === user,
+                ),
+            )}
             comments={rows("comments")}
             user={user}
             refresh={message}
@@ -844,7 +887,15 @@ function StudyContent({
               >
                 新環境用の下書きに複製
               </Button>
-              <p>削除しても共有済みの固定版は残ります。</p>
+              <p>
+                元資料を削除すると、参照共有している
+                {
+                  rows("practice_studies").filter(
+                    (r) => r.document_id === selected.id,
+                  ).length
+                }
+                回からも閲覧できなくなり、原本のレビューも削除されます。旧共有資料は残ります。
+              </p>
               <label>
                 <Input type="checkbox" id="delete-document-confirm" />
                 この元資料を削除する
@@ -860,11 +911,19 @@ function StudyContent({
                       ).checked
                     )
                       throw Error("削除確認にチェックしてください");
-                    await images.removeStudyImages(selected.id);
-                    await remove("documents", selected.id);
+                    const result = await deleteStudy({
+                      ...selected,
+                      sharedPracticeIds: rows("practice_studies")
+                        .filter((r) => r.document_id === selected.id)
+                        .map((r) => r.practice_id),
+                    });
                     setSelected(undefined);
                     setPage("studies");
                     await message();
+                    if (result.cleanupPending)
+                      model.setError(
+                        "元資料は削除しました。画像回収は未完了です。座学一覧から再試行できます",
+                      );
                   })
                 }
               >

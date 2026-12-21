@@ -240,14 +240,12 @@ test("real Supabase adapter saves, freezes construction, uploads, reviews and sh
   await page.getByLabel("コメント", { exact: true }).fill("実DBのレビュー");
   await page.getByRole("button", { name: "全体 / 選択文章へ投稿" }).click();
   await expect(page.getByText("実DBのレビュー", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "この内容を参加者に共有" }).click();
+  await page.getByRole("button", { name: "元資料を参加者に共有" }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await page
     .getByRole("button", { name: "座学ライブラリ", exact: true })
     .click();
-  await expect(
-    page.getByText("参加者限定 · 動画研究 · 固定共有版"),
-  ).toBeVisible();
+  await expect(page.locator(".document-grid article")).toHaveCount(1);
   await page
     .locator(".document-grid article")
     .filter({ hasText: "自分のみ" })
@@ -489,7 +487,7 @@ test("real legacy conversion keeps images, old snapshot and review identity", as
     .eq("id", frozen.data.id)
     .single();
   expect(unchanged.data).toEqual(frozen.data);
-  await page.getByRole("button", { name: "この内容を参加者に共有" }).click();
+  await page.getByRole("button", { name: "元資料を参加者に共有" }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   const shared = await admin
     .from("documents")

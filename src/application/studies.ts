@@ -20,6 +20,15 @@ export function createStudyUseCases(
     source: StoredRecord,
     target: string | null,
   ): Promise<string> {
+    if (target) {
+      return String(
+        await rpc("share_study_reference", {
+          source: source.id,
+          target,
+          expected_revision: source.revision,
+        }),
+      );
+    }
     if (demo) {
       const decks = await list("decks");
       const metadata = structuredClone(source.metadata) as Record<
@@ -145,5 +154,20 @@ export function createStudyUseCases(
     }
   }
 
-  return { abortSnapshot, shareSnapshot, saveStudy };
+  async function deleteStudy(source: StoredRecord) {
+    // Commit the DB deletion and durable cleanup receipt before touching Storage.
+    await rpc("delete_study", {
+      target: source.id,
+      expected_revision: source.revision,
+      expected_practices: source.sharedPracticeIds ?? [],
+    });
+    try {
+      await images.removeStudyImages(source.id);
+      await rpc("finish_study_deletion", { target: source.id });
+    } catch {
+      return { cleanupPending: true };
+    }
+    return { cleanupPending: false };
+  }
+  return { abortSnapshot, shareSnapshot, saveStudy, deleteStudy };
 }

@@ -1,3 +1,5 @@
+> 新規練習共有については[ADR 0004](adr/0004-reference-practice-sharing.md)で原本参照へ変更します。以下のsnapshot説明は旧共有資料と非公開下書きコピーの履歴・互換手順です。
+
 # Architecture
 静的SPA（React/Vite + strict TypeScript）がSupabaseへ匿名公開キーとユーザーJWTで接続します。AuthはGoogle provider。Postgres RLSが資料・座学ライブラリ検索・レビューの境界で、Storageは非公開bucket二種です。service_roleはブラウザに渡しません。デモはlocalStorage専用で常時表示し、実接続失敗時にデモへ自動退避しません。
 

@@ -26,6 +26,7 @@ export function useAppController() {
     save,
     rpc,
     shareSnapshot,
+    deleteStudy,
     saveStudy,
     remove,
     abortSnapshot,
@@ -114,6 +115,8 @@ export function useAppController() {
       "threads",
       "comments",
       "snapshot_jobs",
+      "practice_studies",
+      "study_deletions",
       "legacy_archives",
     ];
     const rows = await Promise.all(names.map(list));
@@ -184,6 +187,14 @@ export function useAppController() {
       setError("資料が削除されたか、閲覧権限が変更されました");
     }
   }, [tables]);
+  useEffect(() => {
+    if (page !== "study-detail" || !selected?.id) return;
+    const latest = tables.documents?.find((d) => d.id === selected.id);
+    if (latest && latest !== selected) {
+      setSelected(latest);
+      editor?.commands.setContent(unifiedBody(latest));
+    }
+  }, [tables.documents, page, selected, editor]);
   const rows = (name: string) => tables[name] ?? [];
   const current = str(rows("settings")[0], "environment_id");
 
@@ -359,6 +370,7 @@ export function useAppController() {
     matchesFormat,
     list,
     shareSnapshot,
+    deleteStudy,
     saveStudy,
     remove,
     images,

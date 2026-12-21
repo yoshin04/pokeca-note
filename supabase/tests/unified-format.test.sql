@@ -14,13 +14,16 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','10101010-1010-1010-1010-101010101010',true);
 select set_config('request.jwt.claims','{"sub":"10101010-1010-1010-1010-101010101010","session_id":"10101010-1010-1010-1010-101010101010","role":"authenticated"}',true);
 insert into threads(document_id,scene_id,scene_context,anchor) values('30303030-3030-3030-3030-303030303030','old-scene','{"game":"1","player":"A","turn":"2"}','{"documentId":"30303030-3030-3030-3030-303030303030","revision":1,"from":0,"to":3,"quote":"旧行動","text":"旧行動\n\n\n"}');
-select share_snapshot('30303030-3030-3030-3030-303030303030','20202020-2020-2020-2020-202020202020');
+reset role;
+insert into documents(owner,title,kind,scope,practice_id,environment_id,body,plain,metadata,snapshot)
+select owner,title,kind,'practice','20202020-2020-2020-2020-202020202020',environment_id,body,plain,metadata,true from documents where id='30303030-3030-3030-3030-303030303030';
+set local role authenticated;
 select lives_ok($$select edit_document('30303030-3030-3030-3030-303030303030',1,'{"title":"統合","kind":"video","scope":"private","environment_id":"00000000-0000-0000-0000-000000000001","body":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"元本文と旧行動"}]}]},"plain":"元本文と旧行動","metadata":{"unifiedBodyVersion":1,"unpleasant":"旧嫌なこと","scenes":[{"id":"old-scene","game":"1","player":"A","turn":"2","action":"旧行動"}]}}')$$,'explicit owner save converts unified body');
 select is((select anchor->>'revision' from threads where scene_id='old-scene'),'1','old anchor remains on its original revision');
 select is((select metadata#>>'{scenes,0,id}' from legacy_archives where document_id='30303030-3030-3030-3030-303030303030'),'old-scene','legacy scene identity preserved');
 select throws_ok($$insert into threads(document_id,scene_id,scene_context) values('30303030-3030-3030-3030-303030303030','old-scene','{"game":"1","player":"A","turn":"2"}')$$,'P0001','旧ターンは本文へ統合されています','new reviews cannot attach to archived editable fields');
 select lives_ok($$insert into threads(document_id,anchor) values('30303030-3030-3030-3030-303030303030','{"documentId":"30303030-3030-3030-3030-303030303030","revision":2,"from":4,"to":7,"quote":"旧行動","text":"元本文と旧行動"}')$$,'new body quote validates against unified stored text');
-select share_snapshot('30303030-3030-3030-3030-303030303030','20202020-2020-2020-2020-202020202020');
+select share_study_reference('30303030-3030-3030-3030-303030303030','20202020-2020-2020-2020-202020202020',2);
 select is((select count(*)::int from documents where snapshot and metadata->>'unifiedBodyVersion'='1' and (metadata ? 'scenes' or metadata ? 'unpleasant')),0,'private legacy archive excluded from new shared copies');
 select is((select plain from documents where snapshot and metadata->>'unifiedBodyVersion' is null),'元本文','old immutable snapshot unchanged');
 select throws_ok($$select choose_environment('00000000-0000-0000-0000-000000000002')$$,'P0001','現行にはスタンダード環境を選択してください','extra cannot become the current standard');

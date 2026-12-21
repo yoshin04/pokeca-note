@@ -235,6 +235,69 @@ export function createDemoRepository(
     name: string,
     args: Record<string, unknown>,
   ): Promise<unknown> {
+    if (name === "share_study_reference") {
+      const state = local();
+      const d = (state.documents ?? []).find(
+        (d) => d.id === args.source && d.owner === "demo" && !d.snapshot,
+      );
+      if (
+        !d ||
+        !(state.participants ?? []).some(
+          (p) => p.practice_id === args.target && p.user_id === "demo",
+        )
+      )
+        throw Error("forbidden");
+      state.practice_studies ??= [];
+      if (
+        !state.practice_studies.some(
+          (r) => r.practice_id === args.target && r.document_id === d.id,
+        )
+      )
+        state.practice_studies.push({
+          id: localId(),
+          practice_id: args.target,
+          document_id: d.id,
+        });
+      persist(state);
+      return d.id;
+    }
+    if (name === "unshare_study_reference") {
+      const state = local();
+      state.practice_studies = (state.practice_studies ?? []).filter(
+        (r) =>
+          !(r.document_id === args.source && r.practice_id === args.target),
+      );
+      persist(state);
+      return;
+    }
+    if (name === "delete_study") {
+      const state = local();
+      const d = (state.documents ?? []).find(
+        (d) => d.id === args.target && d.owner === "demo",
+      );
+      if (!d || d.revision !== args.expected_revision)
+        throw Error("資料が更新されています");
+      state.documents = state.documents.filter((r) => r.id !== d.id);
+      state.practice_studies = (state.practice_studies ?? []).filter(
+        (r) => r.document_id !== d.id,
+      );
+      state.study_deletions = [...(state.study_deletions ?? []), { id: d.id }];
+      const removed = new Set(
+        (state.threads ?? [])
+          .filter((r) => r.document_id === d.id)
+          .map((r) => r.id),
+      );
+      state.threads = (state.threads ?? []).filter((r) => !removed.has(r.id));
+      state.comments = (state.comments ?? []).filter(
+        (r) => !removed.has(String(r.thread_id)),
+      );
+      persist(state);
+      return;
+    }
+    if (name === "finish_study_deletion") {
+      await remove("study_deletions", String(args.target));
+      return;
+    }
     if (name === "admin_members")
       return (await list("profiles")).map((p) => ({
         ...p,

@@ -47,13 +47,11 @@ test("mobile demo creates, searches, reviews, snapshots, and changes environment
     .getByRole("button", { name: "座学ライブラリ", exact: true })
     .click();
   await page.getByRole("button", { name: "読む・レビュー" }).click();
-  await page.getByRole("button", { name: "この内容を参加者に共有" }).click();
+  await page.getByRole("button", { name: "元資料を参加者に共有" }).click();
   await page
     .getByRole("button", { name: "座学ライブラリ", exact: true })
     .click();
-  await expect(
-    page.getByText("参加者限定 · 対面考察 · 固定共有版"),
-  ).toBeVisible();
+  await expect(page.locator(".document-grid article")).toHaveCount(1);
   await page.getByRole("button", { name: "環境", exact: true }).click();
   await expect(page.getByText("H・I・J")).toBeVisible();
   expect(
@@ -176,7 +174,7 @@ test("mobile constructions, scene anchor boundary, image snapshot and cancellati
   await expect(
     page.getByText("対象変更・要確認：準備", { exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "この内容を参加者に共有" }).click();
+  await page.getByRole("button", { name: "元資料を参加者に共有" }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await page.getByLabel("この元資料を削除する").check();
   await page.getByRole("button", { name: "元資料を削除", exact: true }).click();

@@ -13,6 +13,7 @@ import {
 type Props = {
   document: StoredRecord;
   threads: StoredRecord[];
+  sharedPractices?: StoredRecord[];
   comments: StoredRecord[];
   user: string;
   refresh: () => Promise<void>;
@@ -23,6 +24,7 @@ type Props = {
 export function ReviewPanel({
   document: d,
   threads,
+  sharedPractices = [],
   comments,
   user,
   refresh,
@@ -70,6 +72,7 @@ export function ReviewPanel({
               );
             const t = await save("threads", {
               document_id: d.id,
+              practice_id: f.get("practice_id") || null,
               scene_id: null,
               scene_context: null,
               anchor,
@@ -80,6 +83,28 @@ export function ReviewPanel({
           });
         }}
       >
+        {sharedPractices.length > 0 && (
+          <label>
+            レビューの共有先
+            <SelectControl
+              name="practice_id"
+              defaultValue={
+                d.owner === user || d.scope === "core"
+                  ? ""
+                  : sharedPractices[0]?.id
+              }
+            >
+              {(d.owner === user || d.scope === "core") && (
+                <option value="">元資料の閲覧者のみ</option>
+              )}
+              {sharedPractices.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {String(p.title)}の参加者
+                </option>
+              ))}
+            </SelectControl>
+          </label>
+        )}
         <label>
           引用（任意・空欄なら対象全体）
           <Textarea value={quote} onChange={(e) => setQuote(e.target.value)} />
@@ -115,6 +140,11 @@ export function ReviewPanel({
           const source = t.scene_id ? (s ? sceneText(s) : "") : bodyText;
           return (
             <article key={t.id}>
+              <p>
+                {t.practice_id
+                  ? `${String(sharedPractices.find((p) => p.id === t.practice_id)?.title ?? "練習回")}のレビュー`
+                  : "元資料のレビュー"}
+              </p>
               <small>
                 {t.resolved ? "解決済み" : "未解決"} ·{" "}
                 {t.scene_id
