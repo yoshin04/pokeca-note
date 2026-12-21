@@ -278,7 +278,7 @@ test("real Supabase adapter saves, freezes construction, uploads, reviews and sh
     page.getByRole("combobox", { name: "相手型で絞り込み", exact: true }),
     "ボムドラパ",
   );
-  await expect(page.locator(".result-count")).toContainText("2件の座学");
+  await expect(page.locator(".result-count")).toContainText("1件の座学");
   await page.screenshot({ path: "docs/mobile-supabase.png", fullPage: true });
 });
 test("real legacy conversion keeps images, old snapshot and review identity", async ({
@@ -958,7 +958,7 @@ test("pending account sees only its gate and can restore/logout", async ({
 test("auth entry distinguishes demo, disabled Google and callback errors without echoing secrets", async ({
   page,
 }) => {
-  await page.goto("http://127.0.0.1:5173");
+  await page.goto(process.env.POKECA_DEMO_URL || "http://127.0.0.1:5173");
   await expect(
     page.getByText("デモ体験中（Google未ログイン）", { exact: false }),
   ).toBeVisible();

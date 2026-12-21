@@ -52,5 +52,7 @@ jobs:
         timeout-minutes: 10
         env:
           POKECA_TEST_REMOTE_SPRITES: "1"
+          POKECA_TEST_SERVER: "1"
+          POKECA_DEMO_URL: "http://127.0.0.1:5187"
       - if: always()
         run: npx supabase stop --no-backup
