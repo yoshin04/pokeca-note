@@ -1,3 +1,4 @@
+import { PracticeMembers } from "../features/practices/PracticeMembers";
 import { Form, Button, Textarea } from "../../shared/ui/Controls";
 
 import type { StoredRecord } from "../../application/records/stored-record";
@@ -214,50 +215,16 @@ export function PracticesPage({
                       Google予定へ追加
                     </a>
                   </div>
-                  {p.owner === user && (
-                    <Form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const f = form(e);
-                        void run(async () => {
-                          await save("participants", {
-                            practice_id: p.id,
-                            user_id: f.user_id,
-                          });
-                          await message();
-                        });
-                      }}
-                    >
-                      {field("user_id", "参加者のユーザーUUID")}
-                      <Button type="submit">参加者追加</Button>
-                    </Form>
-                  )}
-                  <h3>参加者</h3>
-                  {rows("participants")
-                    .filter((m) => m.practice_id === p.id)
-                    .map((m) => (
-                      <p key={String(m.user_id)}>
-                        {String(m.user_id)}
-                        {p.owner === user && m.user_id !== user && (
-                          <Button
-                            onClick={() =>
-                              void run(async () => {
-                                await rpc("remove_participant", {
-                                  target: p.id,
-                                  member: m.user_id,
-                                });
-                                await message();
-                              })
-                            }
-                          >
-                            参加を取り消す
-                          </Button>
-                        )}
-                      </p>
-                    ))}
-                  <p className="muted">
-                    取消時は過去の回資料も閲覧できなくなります。開催終了だけでは権限は変わりません。管理者も非参加回を閲覧できません。
-                  </p>
+                  <PracticeMembers
+                    key={p.id}
+                    practice={p}
+                    user={user}
+                    profiles={rows("profiles")}
+                    participants={rows("participants")}
+                    save={save}
+                    rpc={rpc}
+                    refresh={message}
+                  />
                   <Button
                     onClick={() =>
                       open({
