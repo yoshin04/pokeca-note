@@ -1,5 +1,5 @@
 import { pageLabel } from "./routing/routes";
-import { Button } from "../shared/ui/Controls";
+import { ActionPending, Button } from "../shared/ui/Controls";
 import { SelectControl } from "../shared/ui/Select";
 import { AccountMenu } from "./features/membership/AccountMenu";
 import { AuthEntry } from "./features/membership/AuthEntry";
@@ -53,205 +53,213 @@ export function App() {
     role,
   } = model;
   return (
-    <main
-      onClickCapture={(e) => {
-        const target = e.target as HTMLElement;
-        if (
-          ["study-edit", "deck-new", "deck-edit"].includes(page) &&
-          target.closest("form") &&
-          !target.closest("[data-selection-trigger]") &&
-          target.closest('button[type="button"]')
-        )
-          markDirty();
-      }}
-      onChangeCapture={(e) => {
-        if (
-          [
-            "study-edit",
-            "deck-new",
-            "deck-edit",
-            "practice-new",
-            "practice-edit",
-          ].includes(page) &&
-          (e.target as HTMLElement).closest("form")
-        )
-          markDirty();
-      }}
-      data-page={page}
-      data-navigation={Boolean(user) && membershipStatus === "active"}
-    >
-      <header className="app-header">
-        <strong>
-          ◈ ポケカ<span>ノート</span>
-        </strong>
-        {user ? (
-          <AccountMenu
-            name={String(
-              ownProfile?.display_name ?? (demo ? "デモ" : "アカウント"),
-            )}
-            status={
-              demo
-                ? "デモ · この端末内のみ"
-                : membershipStatus === "pending"
-                  ? "承認待ち"
-                  : membershipStatus === "suspended"
-                    ? "利用停止"
-                    : roleLabel[role] || "確認中"
+    <ActionPending.Provider value={model.pending}>
+      <main
+        onClickCapture={(e) => {
+          const target = e.target as HTMLElement;
+          if (
+            ["study-edit", "deck-new", "deck-edit"].includes(page) &&
+            target.closest("form") &&
+            !target.closest("[data-selection-trigger]") &&
+            target.closest('button[type="button"]')
+          )
+            markDirty();
+        }}
+        onChangeCapture={(e) => {
+          if (
+            [
+              "study-edit",
+              "deck-new",
+              "deck-edit",
+              "practice-new",
+              "practice-edit",
+            ].includes(page) &&
+            (e.target as HTMLElement).closest("form")
+          )
+            markDirty();
+        }}
+        data-page={page}
+        data-navigation={Boolean(user) && membershipStatus === "active"}
+      >
+        <header className="app-header">
+          <strong>
+            ◈ ポケカ<span>ノート</span>
+          </strong>
+          {user ? (
+            <AccountMenu
+              name={String(
+                ownProfile?.display_name ?? (demo ? "デモ" : "アカウント"),
+              )}
+              status={
+                demo
+                  ? "デモ · この端末内のみ"
+                  : membershipStatus === "pending"
+                    ? "承認待ち"
+                    : membershipStatus === "suspended"
+                      ? "利用停止"
+                      : roleLabel[role] || "確認中"
+              }
+              onRefresh={() =>
+                void run(async () => {
+                  await refresh();
+                  setError("最新の閲覧権限と資料を取得しました");
+                })
+              }
+              onSignOut={demo ? undefined : () => void run(signOut)}
+            />
+          ) : (
+            <small>チームの座学と練習を、ひとつに</small>
+          )}
+        </header>
+        {demo && (
+          <aside className="demo-notice">
+            デモ ·
+            この端末内のみ。架空データで操作を試せます。実データは入力しないでください。
+          </aside>
+        )}
+        {error && (
+          <p
+            role="status"
+            className="notice"
+            data-tone={
+              model.pending
+                ? "pending"
+                : error === "完了しました" ||
+                    error === "保存しました" ||
+                    error === "最新の閲覧権限と資料を取得しました"
+                  ? "success"
+                  : "error"
             }
-            onRefresh={() =>
-              void run(async () => {
-                await refresh();
-                setError("最新の閲覧権限と資料を取得しました");
-              })
-            }
-            onSignOut={demo ? undefined : () => void run(signOut)}
+          >
+            {error}
+          </p>
+        )}
+        {!user ? (
+          <AuthEntry run={run} />
+        ) : membershipStatus !== "active" ? (
+          <PendingMembership
+            profile={ownProfile}
+            token={inviteToken}
+            onAccepted={async () => {
+              await refresh();
+              setInviteToken(pendingInvite());
+            }}
+            run={run}
           />
         ) : (
-          <small>チームの座学と練習を、ひとつに</small>
-        )}
-      </header>
-      {demo && (
-        <aside className="demo-notice">
-          デモ ·
-          この端末内のみ。架空データで操作を試せます。実データは入力しないでください。
-        </aside>
-      )}
-      {error && (
-        <p
-          role="status"
-          className="notice"
-          data-tone={
-            error === "保存しました" ||
-            error === "最新の閲覧権限と資料を取得しました"
-              ? "success"
-              : "error"
-          }
-        >
-          {error}
-        </p>
-      )}
-      {!user ? (
-        <AuthEntry run={run} />
-      ) : membershipStatus !== "active" ? (
-        <PendingMembership
-          profile={ownProfile}
-          token={inviteToken}
-          onAccepted={async () => {
-            await refresh();
-            setInviteToken(pendingInvite());
-          }}
-          run={run}
-        />
-      ) : (
-        <>
-          {inviteToken && (
-            <aside>
-              このアカウントは承認済みです。招待の再受諾は不要です。
-              <Button
-                onClick={() => {
-                  clearInvite();
-                  setInviteToken("");
-                }}
-              >
-                招待情報を閉じる
-              </Button>
-            </aside>
-          )}
-          <div className="page-title-row">
-            <h1 className="page-heading">{pageLabel(page)}</h1>
-            {["studies", "my-studies"].includes(page) && (
-              <Button onClick={() => model.open()}>＋ 座学を書く</Button>
-            )}
-          </div>
-          {["studies", "my-studies", "practices"].includes(page) && (
-            <>
-              <label className="format-control">
-                形式で絞り込み
-                <SelectControl
-                  value={formatFilter}
-                  onChange={(e) => {
-                    setFormatFilter(e.target.value);
-                    setEnvFilter("");
+          <>
+            {inviteToken && (
+              <aside>
+                このアカウントは承認済みです。招待の再受諾は不要です。
+                <Button
+                  onClick={() => {
+                    clearInvite();
+                    setInviteToken("");
                   }}
                 >
-                  <option>スタンダード</option>
-                  <option>エクストラ</option>
-                  <option value="">すべて</option>
-                </SelectControl>
-              </label>
-              <p className="muted">
-                現行スタンダード：
-                {str(
-                  rows("environments").find((e) => e.id === current),
-                  "name",
-                )}
-                。過去環境の資料も表示します。
-              </p>
-            </>
-          )}
-          {["studies", "my-studies"].includes(page) && (
-            <LibraryPage model={model} />
-          )}
-          {["study-edit", "study-detail"].includes(page) && (
-            <StudyPage model={model} />
-          )}
-          {["deck-types", "deck-new", "deck-edit"].includes(page) && (
-            <DeckTypesPage model={model} />
-          )}
-          {[
-            "practices",
-            "practice-new",
-            "practice-edit",
-            "practice-detail",
-          ].includes(page) && <PracticesPage model={model} />}
-          {page === "members" && role === "admin" && (
-            <MemberManager user={user} run={run} refresh={refresh} />
-          )}
-          {page === "environments" && <EnvironmentPage model={model} />}
-          <p className="muted">
-            代表ポケモン画像：
-            <a
-              href="https://pokeapi.co/sprites"
-              target="_blank"
-              rel="noreferrer"
-            >
-              PokéAPI/sprites
-            </a>{" "}
-            · © The Pokémon Company
-          </p>
-          <nav aria-label="メインナビゲーション">
+                  招待情報を閉じる
+                </Button>
+              </aside>
+            )}
+            <div className="page-title-row">
+              <h1 className="page-heading">{pageLabel(page)}</h1>
+              {["studies", "my-studies"].includes(page) && (
+                <Button onClick={() => model.open()}>＋ 座学を書く</Button>
+              )}
+            </div>
+            {["studies", "my-studies", "practices"].includes(page) && (
+              <>
+                <label className="format-control">
+                  形式で絞り込み
+                  <SelectControl
+                    value={formatFilter}
+                    onChange={(e) => {
+                      setFormatFilter(e.target.value);
+                      setEnvFilter("");
+                    }}
+                  >
+                    <option>スタンダード</option>
+                    <option>エクストラ</option>
+                    <option value="">すべて</option>
+                  </SelectControl>
+                </label>
+                <p className="muted">
+                  現行スタンダード：
+                  {str(
+                    rows("environments").find((e) => e.id === current),
+                    "name",
+                  )}
+                  。過去環境の資料も表示します。
+                </p>
+              </>
+            )}
+            {["studies", "my-studies"].includes(page) && (
+              <LibraryPage model={model} />
+            )}
+            {["study-edit", "study-detail"].includes(page) && (
+              <StudyPage
+                key={`${page}/${model.selected?.id ?? "new"}`}
+                model={model}
+              />
+            )}
+            {["deck-types", "deck-new", "deck-edit"].includes(page) && (
+              <DeckTypesPage model={model} />
+            )}
             {[
-              "studies",
-              "my-studies",
               "practices",
-              "deck-types",
-              "environments",
-              ...(role === "admin" ? ["members"] : []),
-            ].map((p) => (
-              <Button
-                key={p}
-                aria-label={pageLabel(p)}
-                aria-current={
-                  page === p ||
-                  (["study-edit", "study-detail"].includes(page) &&
-                    p === "studies") ||
-                  (page.startsWith("deck-") && p === "deck-types") ||
-                  (page.startsWith("practice") && p === "practices")
-                    ? "page"
-                    : undefined
-                }
-                onClick={() => setPage(p)}
+              "practice-new",
+              "practice-edit",
+              "practice-detail",
+            ].includes(page) && <PracticesPage model={model} />}
+            {page === "members" && role === "admin" && (
+              <MemberManager user={user} run={run} refresh={refresh} />
+            )}
+            {page === "environments" && <EnvironmentPage model={model} />}
+            <p className="muted">
+              代表ポケモン画像：
+              <a
+                href="https://pokeapi.co/sprites"
+                target="_blank"
+                rel="noreferrer"
               >
-                {p === "studies"
-                  ? "座学"
-                  : p === "deck-types"
-                    ? "デッキ種類"
-                    : pageLabel(p)}
-              </Button>
-            ))}
-          </nav>
-        </>
-      )}
-    </main>
+                PokéAPI/sprites
+              </a>{" "}
+              · © The Pokémon Company
+            </p>
+            <nav aria-label="メインナビゲーション">
+              {[
+                "studies",
+                "my-studies",
+                "practices",
+                "deck-types",
+                "environments",
+                ...(role === "admin" ? ["members"] : []),
+              ].map((p) => (
+                <Button
+                  key={p}
+                  aria-label={pageLabel(p)}
+                  aria-current={
+                    page === p ||
+                    (["study-edit", "study-detail"].includes(page) &&
+                      p === "studies") ||
+                    (page.startsWith("deck-") && p === "deck-types") ||
+                    (page.startsWith("practice") && p === "practices")
+                      ? "page"
+                      : undefined
+                  }
+                  onClick={() => setPage(p)}
+                >
+                  {p === "studies"
+                    ? "座学"
+                    : p === "deck-types"
+                      ? "デッキ種類"
+                      : pageLabel(p)}
+                </Button>
+              ))}
+            </nav>
+          </>
+        )}
+      </main>
+    </ActionPending.Provider>
   );
 }

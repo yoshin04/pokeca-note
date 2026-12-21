@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Input, Textarea } from "../../../shared/ui/Controls";
+import { Form, Button, Input, Textarea } from "../../../shared/ui/Controls";
 import { SelectControl } from "../../../shared/ui/Select";
 import { useServices } from "../../ServicesContext";
 
@@ -52,7 +52,7 @@ export function ReviewPanel({
       >
         選択を引用
       </Button>
-      <form
+      <Form
         onSubmit={(e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
@@ -88,8 +88,8 @@ export function ReviewPanel({
           コメント
           <Textarea name="body" required />
         </label>
-        <Button>全体 / 選択文章へ投稿</Button>
-      </form>
+        <Button type="submit">全体 / 選択文章へ投稿</Button>
+      </Form>
       <label>
         スレッド状態
         <SelectControl
@@ -145,7 +145,7 @@ export function ReviewPanel({
                 .map((c) => (
                   <p key={c.id}>{String(c.body)}</p>
                 ))}
-              <form
+              <Form
                 onSubmit={(e) => {
                   e.preventDefault();
                   const f = new FormData(e.currentTarget);
@@ -159,8 +159,8 @@ export function ReviewPanel({
                 }}
               >
                 <Input aria-label="返信" name="body" required />
-                <Button>返信</Button>
-              </form>
+                <Button type="submit">返信</Button>
+              </Form>
               {t.author === user && (
                 <Button
                   onClick={() =>

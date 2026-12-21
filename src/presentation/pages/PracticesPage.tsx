@@ -1,4 +1,4 @@
-import { Button, Textarea } from "../../shared/ui/Controls";
+import { Form, Button, Textarea } from "../../shared/ui/Controls";
 
 import type { StoredRecord } from "../../application/records/stored-record";
 import { useServices } from "../ServicesContext";
@@ -70,7 +70,7 @@ export function PracticesPage({
         <Button onClick={() => setPage("practices")}>練習会一覧へ戻る</Button>
       )}
       {["practice-new", "practice-edit"].includes(page) && (
-        <form
+        <Form
           key={routeId}
           onSubmit={(e) => {
             e.preventDefault();
@@ -137,10 +137,10 @@ export function PracticesPage({
               ? str(practiceEditing, "environment_id")
               : creationEnvironment,
           )}
-          <Button>
+          <Button type="submit">
             {practiceEditing ? "練習回の変更を保存" : "練習回を作成"}
           </Button>
-        </form>
+        </Form>
       )}
       {["practices", "practice-detail"].includes(page) &&
         rows("practices")
@@ -215,7 +215,7 @@ export function PracticesPage({
                     </a>
                   </div>
                   {p.owner === user && (
-                    <form
+                    <Form
                       onSubmit={(e) => {
                         e.preventDefault();
                         const f = form(e);
@@ -229,8 +229,8 @@ export function PracticesPage({
                       }}
                     >
                       {field("user_id", "参加者のユーザーUUID")}
-                      <Button>参加者追加</Button>
-                    </form>
+                      <Button type="submit">参加者追加</Button>
+                    </Form>
                   )}
                   <h3>参加者</h3>
                   {rows("participants")

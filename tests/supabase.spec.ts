@@ -34,6 +34,7 @@ test.beforeEach(async ({ page }) => {
     r.fulfill({ json: { external: { google: false } } }),
   );
 });
+import { readFileSync } from "node:fs";
 import { execFileSync, spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
@@ -43,10 +44,12 @@ import { Buffer } from "node:buffer";
 import process from "node:process";
 import { setTimeout } from "node:timers/promises";
 const status = JSON.parse(
-  execFileSync("npx", ["supabase", "status", "-o", "json"], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  }),
+  process.env.POKECA_LOCAL_STATUS_FILE
+    ? readFileSync(process.env.POKECA_LOCAL_STATUS_FILE, "utf8")
+    : execFileSync("npx", ["supabase", "status", "-o", "json"], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      }),
 );
 if (new URL(status.API_URL).hostname !== "127.0.0.1") throw Error("local only");
 const options = { auth: { persistSession: false, autoRefreshToken: false } };
@@ -101,6 +104,16 @@ test.beforeAll(async () => {
     await setTimeout(100);
   }
   throw Error("local Vite startup failed");
+});
+// Every test gets a live session, including tests after explicit revocation scenarios.
+test.beforeEach(async () => {
+  const login = await createClient(
+    status.API_URL,
+    status.ANON_KEY,
+    options,
+  ).auth.signInWithPassword({ email: testEmail, password: testPassword });
+  if (login.error) throw login.error;
+  session = login.data.session!;
 });
 test.afterAll(async () => {
   server?.kill();
@@ -212,7 +225,7 @@ test("real Supabase adapter saves, freezes construction, uploads, reviews and sh
   await page.getByRole("button", { name: "保存する", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await page.getByRole("button", { name: "この座学を編集" }).click();
-  await page.getByLabel("本文画像（先に下書きを保存）").setInputFiles({
+  await page.getByLabel("本文画像（保存前に選択できます）").setInputFiles({
     name: "pixel.png",
     mimeType: "image/png",
     buffer: Buffer.from(
@@ -428,11 +441,13 @@ test("real legacy conversion keeps images, old snapshot and review identity", as
   await page.getByRole("button", { name: "読む・レビュー" }).click();
   await expect(page.locator(".tiptap")).toContainText("旧独立サマリー");
   await expect(page.locator(".tiptap img")).toBeVisible();
+  await expect(page.getByText("旧実レビュー", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "この座学を編集" }).click();
   await expect(page.locator("form[data-study-form] textarea")).toHaveCount(0);
-  await expect(page.getByText("旧実レビュー", { exact: true })).toBeVisible();
+  await expect(page.getByText("旧実レビュー", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "保存する", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
+  await expect(page.getByText("旧実レビュー", { exact: true })).toBeVisible();
   const saved = await admin
     .from("documents")
     .select("*")
@@ -1282,3 +1297,158 @@ for (const width of [375, 1440])
       ),
     ).toBe(true);
   });
+
+test("first-save image failure, slow retry, duplicate activation and lost responses stay one operation", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.addInitScript(
+    ({ session }) =>
+      localStorage.setItem("sb-127-auth-token", JSON.stringify(session)),
+    { session },
+  );
+  await page.goto("http://127.0.0.1:5184");
+  await page.getByRole("button", { name: "＋ 座学を書く" }).click();
+  const title = `retry-fixture-${randomUUID()}`;
+  await page.getByLabel("タイトル", { exact: true }).fill(title);
+  await page.locator(".tiptap").fill("通信エラーでも入力を保持");
+  await page.getByLabel("本文画像（保存前に選択できます）").setInputFiles({
+    name: "fixture.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aKh8AAAAASUVORK5CYII=",
+      "base64",
+    ),
+  });
+  await expect(page.locator(".tiptap img")).toBeVisible();
+  let createRequests = 0,
+    failCreate = true;
+  await page.route("**/rest/v1/rpc/create_document_once", async (route) => {
+    createRequests++;
+    const response = await route.fetch();
+    if (failCreate) {
+      failCreate = false;
+      return route.abort("failed");
+    }
+    await route.fulfill({ response });
+  });
+  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await expect(page.getByRole("status")).not.toHaveText("処理中です…");
+  await expect(page.locator("[data-study-form]")).toBeVisible();
+  const initial = await admin
+    .from("documents")
+    .select("id,revision,scope")
+    .eq("owner", userId)
+    .eq("title", title);
+  expect(initial.data).toHaveLength(1);
+  expect(initial.data![0].scope).toBe("private");
+  let failUpload = true;
+  await page.route("**/storage/v1/object/study-images/**", async (route) => {
+    if (route.request().method() === "POST" && failUpload) {
+      failUpload = false;
+      return route.abort("failed");
+    }
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await expect(page.getByRole("status")).not.toHaveText("処理中です…");
+  await expect(page.locator(".tiptap img")).toBeVisible();
+  expect(
+    (
+      await admin
+        .from("study_pending_uploads")
+        .select("path")
+        .eq("document_id", initial.data![0].id)
+    ).data,
+  ).toHaveLength(1);
+  let editRequests = 0,
+    loseEditResponse = true;
+  await page.route("**/rest/v1/rpc/edit_document", async (route) => {
+    editRequests++;
+    await setTimeout(700);
+    const response = await route.fetch();
+    if (loseEditResponse) {
+      loseEditResponse = false;
+      return route.abort("failed");
+    }
+    await route.fulfill({ response });
+  });
+  await page
+    .getByRole("button", { name: "保存する", exact: true })
+    .evaluate((button: HTMLButtonElement) => {
+      button.click();
+      button.click();
+    });
+  await expect(
+    page.getByRole("button", {
+      name: "保存中…（画像もアップロードしています）",
+    }),
+  ).toBeDisabled();
+  await expect(page.locator(".tiptap")).toHaveAttribute(
+    "contenteditable",
+    "false",
+  );
+  await expect(page.getByRole("status")).not.toHaveText("処理中です…");
+  await expect(page.locator("[data-study-form]")).toBeVisible();
+  const committed = await admin
+    .from("documents")
+    .select("id,revision")
+    .eq("owner", userId)
+    .eq("title", title);
+  expect(committed.data).toHaveLength(1);
+  expect(editRequests).toBe(1);
+  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("保存しました");
+  await expect(page.locator(".tiptap img")).toBeVisible();
+  const retried = await admin
+    .from("documents")
+    .select("id,revision")
+    .eq("owner", userId)
+    .eq("title", title);
+  expect(retried.data).toEqual(committed.data);
+  expect(createRequests).toBe(4);
+  expect(
+    (
+      await admin
+        .from("study_pending_uploads")
+        .select("path")
+        .eq("document_id", initial.data![0].id)
+    ).data,
+  ).toHaveLength(0);
+  await page.getByRole("button", { name: "この座学を編集" }).click();
+  await page.getByLabel("タイトル", { exact: true }).fill(title + "-edited");
+  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: title + "-edited", exact: true }),
+  ).toBeVisible();
+  expect(
+    (await admin.from("documents").select("id").eq("id", initial.data![0].id))
+      .data,
+  ).toHaveLength(1);
+  // Browser navigation during a delayed response must not be undone by stale completion.
+  await page.getByRole("button", { name: "この座学を編集" }).click();
+  await page
+    .getByLabel("タイトル", { exact: true })
+    .fill(title + "-left-editor");
+  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await expect(page.locator(".tiptap")).toHaveAttribute(
+    "contenteditable",
+    "false",
+  );
+  await page.evaluate(() => history.go(-3));
+  await expect(page).toHaveURL(/#\/studies$/);
+  await expect
+    .poll(
+      async () =>
+        (
+          await admin
+            .from("documents")
+            .select("title")
+            .eq("id", initial.data![0].id)
+            .single()
+        ).data?.title,
+    )
+    .toBe(title + "-left-editor");
+  await setTimeout(1000);
+  await expect(page).toHaveURL(/#\/studies$/);
+});

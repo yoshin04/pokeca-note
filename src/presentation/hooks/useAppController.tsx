@@ -68,12 +68,35 @@ export function useAppController() {
     },
     content: { type: "doc", content: [{ type: "paragraph" }] },
   });
+  const actionLock = useRef(false);
+  const [pending, setPending] = useState(false);
+  useEffect(() => {
+    if (
+      [
+        "study-edit",
+        "deck-new",
+        "deck-edit",
+        "practice-new",
+        "practice-edit",
+      ].includes(page)
+    )
+      setError("");
+  }, [page, routeId]);
   const run = async (fn: () => Promise<void>) => {
-    setError("");
+    if (actionLock.current) return;
+    actionLock.current = true;
+    setPending(true);
+    setError("処理中です…");
     try {
       await fn();
+      setError((current) =>
+        current === "処理中です…" ? "完了しました" : current,
+      );
     } catch (e) {
       setError(userMessage(e));
+    } finally {
+      actionLock.current = false;
+      setPending(false);
     }
   };
   const refresh = async () => {
@@ -301,6 +324,7 @@ export function useAppController() {
     deckQuery,
     setDeckQuery,
     message,
+    pending,
     environmentDraft,
     setEnvironmentDraft,
     adminFormat,

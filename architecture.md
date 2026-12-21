@@ -69,3 +69,7 @@ application/records/stored-record.ts  # repository互換DTO、domainの外側
 ```
 
 移動表・テスト配置・他レイヤ点検は [ADR 0003](docs/adr/0003-business-module-names.md) を参照してください。`npm run test:architecture`は境界ルール試験とproduction moduleの循環/曖昧な集約名を検査します。
+
+## 明示保存と端末下書き
+
+入力の暗黙submitはshared/uiのFormで防ぎ、Buttonの既定はtype=buttonです。操作の同期ロックと状態はcontroller、座学固有の保存要求・画像のローカル選択はpresentationで管理します。DraftStore portをruntimeから注入し、IndexedDBの実装はinfrastructureへ置きます。保存は安定作成IDとDB/RPCの行ロック・要求IDで再送を処理し、非公開の画像準備記録を本文確定時に同じtransactionで確定します。[入力・画像・失敗回復の設計と検証](docs/explicit-save.md)を参照してください。

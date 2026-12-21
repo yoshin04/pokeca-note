@@ -1,6 +1,9 @@
-import { EditorContent } from "@tiptap/react";
+import { useEffect, useRef, useState } from "react";
+import { useServices } from "../ServicesContext";
+import { userMessage } from "../violationMessages";
+import { EditorContent, useEditorState } from "@tiptap/react";
 import { hasLegacy, studyTemplate } from "../features/studies/editorDocument";
-import { Button, Input } from "../../shared/ui/Controls";
+import { Form, Button, Input } from "../../shared/ui/Controls";
 import { SelectControl } from "../../shared/ui/Select";
 
 import type { StoredRecord } from "../../application/records/stored-record";
@@ -25,40 +28,92 @@ const kindLabel: Record<string, string> = {
 const str = (r: StoredRecord | undefined, k: string) => String(r?.[k] ?? "");
 
 import type { AppController } from "../hooks/useAppController";
-export function StudyPage({
+type StudyModel = Pick<
+  AppController,
+  | "list"
+  | "shareSnapshot"
+  | "saveStudy"
+  | "remove"
+  | "images"
+  | "page"
+  | "setPage"
+  | "clean"
+  | "user"
+  | "selected"
+  | "setSelected"
+  | "usedType"
+  | "setUsedType"
+  | "opponentType"
+  | "setOpponentType"
+  | "editorText"
+  | "editor"
+  | "run"
+  | "refresh"
+  | "rows"
+  | "role"
+  | "open"
+  | "form"
+  | "creationEnvironment"
+  | "envSelect"
+  | "environmentBadge"
+  | "field"
+  | "message"
+  | "pending"
+  | "setError"
+  | "markDirty"
+  | "error"
+>;
+export function StudyPage({ model }: { model: StudyModel }) {
+  const { drafts } = useServices();
+  const [loaded, setLoaded] = useState(model.page !== "study-edit");
+  const [recovered, setRecovered] = useState<Record<string, unknown>>();
+  const [warning, setWarning] = useState("");
+  useEffect(() => {
+    if (model.page !== "study-edit") return;
+    let active = true;
+    const recover = async () => {
+      let draft = await drafts.read(
+        `${model.user}/${model.selected?.id ?? "new"}`,
+      );
+      if (!draft && model.selected?.id) {
+        const pending = await drafts.read(`${model.user}/new`);
+        if (pending?.id === model.selected.id) draft = pending;
+      } else if (!model.selected?.id && draft?.id) {
+        draft = (await drafts.read(`${model.user}/${draft.id}`)) ?? draft;
+      }
+      return draft;
+    };
+    void recover()
+      .then((draft) => {
+        if (active) setRecovered(draft);
+      })
+      .catch(() => {
+        if (active)
+          setWarning(
+            "端末の下書きを取得できません。保存済みの内容を表示します。",
+          );
+      })
+      .finally(() => {
+        if (active) setLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  if (!loaded) return <p aria-live="polite">端末の下書きを確認しています…</p>;
+  return (
+    <>
+      {warning && <p role="alert">{warning}</p>}
+      <StudyContent model={model} recovered={recovered} />
+    </>
+  );
+}
+function StudyContent({
   model,
+  recovered,
 }: {
-  model: Pick<
-    AppController,
-    | "list"
-    | "shareSnapshot"
-    | "saveStudy"
-    | "remove"
-    | "images"
-    | "page"
-    | "setPage"
-    | "clean"
-    | "user"
-    | "selected"
-    | "setSelected"
-    | "usedType"
-    | "setUsedType"
-    | "opponentType"
-    | "setOpponentType"
-    | "editorText"
-    | "editor"
-    | "run"
-    | "refresh"
-    | "rows"
-    | "role"
-    | "open"
-    | "form"
-    | "creationEnvironment"
-    | "envSelect"
-    | "environmentBadge"
-    | "field"
-    | "message"
-  >;
+  model: StudyModel;
+  recovered?: Record<string, unknown>;
 }) {
   const {
     list,
@@ -89,7 +144,120 @@ export function StudyPage({
     environmentBadge,
     field,
     message,
+    pending,
+    setError,
+    markDirty,
   } = model;
+  const toolbar = useEditorState({
+    editor,
+    selector: ({ editor }) => ({
+      heading: editor?.isActive("heading", { level: 2 }) ?? false,
+      bulletList: editor?.isActive("bulletList") ?? false,
+    }),
+  });
+  const { drafts, localId } = useServices();
+  const draftKey = `${user}/${selected?.id ?? "new"}`;
+  const fields = (recovered?.fields ?? {}) as Record<string, string>;
+  const [draftWarning, setDraftWarning] = useState("");
+  const [attachmentStatus, setAttachmentStatus] = useState("");
+  const [reading, setReading] = useState(false);
+  const [draftId] = useState(() =>
+    String(recovered?.id ?? selected?.id ?? localId()),
+  );
+  const request = useRef(
+    recovered?.request as { fingerprint: string; id: string } | undefined,
+  );
+  const lastFields = useRef(fields);
+  const formRef = useRef<HTMLFormElement>(null);
+  const ready = useRef(false);
+  const saving = useRef(false);
+  const readers = useRef(new Set<FileReader>());
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    const pendingReaders = readers.current;
+    return () => {
+      active.current = false;
+      for (const reader of pendingReaders) reader.abort();
+      pendingReaders.clear();
+    };
+  }, []);
+  const clearDraft = async () => {
+    await drafts.clear(draftKey);
+    const newDraft = await drafts.read(`${user}/new`);
+    if (newDraft?.id === draftId) await drafts.clear(`${user}/new`);
+    if (draftKey !== `${user}/${draftId}`)
+      await drafts.clear(`${user}/${draftId}`);
+  };
+  const persist = async () => {
+    if (!ready.current || !formRef.current || !editor || page !== "study-edit")
+      return;
+    try {
+      lastFields.current = {
+        ...lastFields.current,
+        ...Object.fromEntries(
+          [...new FormData(formRef.current)].filter(
+            ([, value]) => typeof value === "string",
+          ),
+        ),
+      } as Record<string, string>;
+      await drafts.write(draftKey, {
+        id: draftId,
+        request: request.current,
+        fields: lastFields.current,
+        body: editor.getJSON(),
+        usedType,
+        opponentType,
+      });
+      setDraftWarning("");
+    } catch {
+      setDraftWarning(
+        "端末内の下書きを保存できません。入力は画面に残っています。この画面を閉じずに保存してください。",
+      );
+    }
+  };
+  useEffect(() => {
+    if (page === "study-edit")
+      editor?.setEditable(
+        !pending &&
+          !reading &&
+          !selected?.snapshot &&
+          (!selected || selected.owner === user),
+      );
+  }, [editor, page, pending, reading, selected, user]);
+  useEffect(() => {
+    if (page !== "study-edit" || !editor) return;
+    // The controller loads the server version first; restore the device draft afterward.
+    const frame = requestAnimationFrame(() => {
+      if (recovered?.body) {
+        editor.commands.setContent(
+          recovered.body as Parameters<typeof editor.commands.setContent>[0],
+        );
+        setUsedType(recovered.usedType as StoredRecord | undefined);
+        setOpponentType(recovered.opponentType as StoredRecord | undefined);
+        markDirty();
+        setDraftWarning(
+          "この端末の未保存の入力を復元しました。保存内容を確認してください。",
+        );
+      }
+      ready.current = true;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [editor]);
+  useEffect(() => {
+    if (!editor || page !== "study-edit") return;
+    const update = () => {
+      persist();
+    };
+    editor.on("update", update);
+    return () => {
+      editor.off("update", update);
+    };
+  });
+  useEffect(() => {
+    persist();
+  }, [usedType, opponentType]);
+  const value = (name: string, fallback: string) => fields[name] ?? fallback;
   return (
     <>
       <p className="muted">下書きは本人のみ。練習共有版は編集できません。</p>
@@ -120,96 +288,152 @@ export function StudyPage({
         </article>
       )}
       {page === "study-edit" && (
-        <form
+        <Form
+          ref={formRef}
+          onChange={() => persist()}
           data-study-form
           key={selected?.id ?? "new"}
           onSubmit={(e) => {
             e.preventDefault();
+            if (saving.current || pending || reading) return;
             const f = form(e);
+            persist();
             void run(async () => {
-              const body = editor!.getJSON();
-              const row = await saveStudy(
-                {
-                  ...(selected?.id
-                    ? { id: selected.id, revision: selected.revision }
-                    : {}),
-                  title: f.title,
-                  kind: f.kind,
-                  scope: f.scope,
-                  environment_id: f.environment_id,
+              saving.current = true;
+              try {
+                const body = editor!.getJSON();
+                const fingerprint = JSON.stringify({
+                  f,
                   body,
-                  plain: editor!.state.doc.textBetween(
-                    0,
-                    editor!.state.doc.content.size,
-                    "\n",
-                  ),
-                  metadata: {
-                    ...((selected?.metadata as Record<string, unknown>) ?? {}),
-                    unifiedBodyVersion: 1,
-                    tags: f.tags,
-                    from: typeLabel(usedType),
-                    to: typeLabel(opponentType),
-                    deckTypeVersion: 1,
-                    used_type: usedType
-                      ? {
-                          id: usedType.id,
-                          environment_id: usedType.environment_id ?? null,
-                          family: usedType.family,
-                          variant: usedType.variant,
-                          name: usedType.name,
-                          icon: usedType.icon,
-                          representative_pokemon: pokemonChoices(usedType),
-                          pokemon_id: usedType.pokemon_id ?? null,
-                          pokemon_name: usedType.pokemon_name ?? null,
-                          pokemon_source: usedType.pokemon_source ?? null,
-                        }
-                      : null,
-                    opponent_type: opponentType
-                      ? {
-                          id: opponentType.id,
-                          environment_id: opponentType.environment_id ?? null,
-                          family: opponentType.family,
-                          variant: opponentType.variant,
-                          name: opponentType.name,
-                          icon: opponentType.icon,
-                          representative_pokemon: pokemonChoices(opponentType),
-                          pokemon_id: opponentType.pokemon_id ?? null,
-                          pokemon_name: opponentType.pokemon_name ?? null,
-                          pokemon_source: opponentType.pokemon_source ?? null,
-                        }
-                      : null,
-                    status: f.status,
-                    video: f.video,
-                    matchup: f.matchup,
+                  usedType,
+                  opponentType,
+                });
+                if (request.current?.fingerprint !== fingerprint)
+                  request.current = { fingerprint, id: localId() };
+                persist();
+                const row = await saveStudy(
+                  {
+                    ...(selected?.id
+                      ? { id: selected.id, revision: selected.revision }
+                      : { id: draftId }),
+                    request_id: request.current.id,
+                    title: f.title,
+                    kind: f.kind,
+                    scope: f.scope,
+                    environment_id: f.environment_id,
+                    body,
+                    plain: editor!.state.doc.textBetween(
+                      0,
+                      editor!.state.doc.content.size,
+                      "\n",
+                    ),
+                    metadata: {
+                      ...((selected?.metadata as Record<string, unknown>) ??
+                        {}),
+                      unifiedBodyVersion: 1,
+                      tags: f.tags,
+                      from: typeLabel(usedType),
+                      to: typeLabel(opponentType),
+                      deckTypeVersion: 1,
+                      used_type: usedType
+                        ? {
+                            id: usedType.id,
+                            environment_id: usedType.environment_id ?? null,
+                            family: usedType.family,
+                            variant: usedType.variant,
+                            name: usedType.name,
+                            icon: usedType.icon,
+                            representative_pokemon: pokemonChoices(usedType),
+                            pokemon_id: usedType.pokemon_id ?? null,
+                            pokemon_name: usedType.pokemon_name ?? null,
+                            pokemon_source: usedType.pokemon_source ?? null,
+                          }
+                        : null,
+                      opponent_type: opponentType
+                        ? {
+                            id: opponentType.id,
+                            environment_id: opponentType.environment_id ?? null,
+                            family: opponentType.family,
+                            variant: opponentType.variant,
+                            name: opponentType.name,
+                            icon: opponentType.icon,
+                            representative_pokemon:
+                              pokemonChoices(opponentType),
+                            pokemon_id: opponentType.pokemon_id ?? null,
+                            pokemon_name: opponentType.pokemon_name ?? null,
+                            pokemon_source: opponentType.pokemon_source ?? null,
+                          }
+                        : null,
+                      status: f.status,
+                      video: f.video,
+                      matchup: f.matchup,
+                    },
                   },
-                },
-                selected,
-                Boolean(f.refresh_decks),
-              );
-              setSelected(row);
-              await message();
-              clean();
-              setPage("study-detail", row.id, true);
+                  selected,
+                  Boolean(f.refresh_decks),
+                );
+                if (!active.current) return;
+                // Commit succeeded. Refresh errors must not cause a new create or erase the draft.
+                try {
+                  await message();
+                } catch {
+                  setError(
+                    "保存は完了しました。一覧の更新に失敗しました。再読込してください。",
+                  );
+                }
+                if (!active.current) return;
+                ready.current = false;
+                try {
+                  await clearDraft();
+                } catch {
+                  /* Saved content remains on the server. */
+                }
+                if (!active.current) return;
+                editor?.commands.setContent(
+                  row.body as Parameters<typeof editor.commands.setContent>[0],
+                );
+                clean();
+                setSelected(row);
+                setPage("study-detail", row.id, true);
+                if (row.attachmentCleanupPending)
+                  setError(
+                    "保存しました。未使用画像の回収に失敗しました。再編集の「未完了画像を回収」から再試行できます。",
+                  );
+              } finally {
+                saving.current = false;
+              }
             });
           }}
         >
           <fieldset
             disabled={
+              pending ||
+              reading ||
               Boolean(selected?.snapshot) ||
               Boolean(selected && selected.owner !== user)
             }
           >
             <div className="study-meta">
-              {field("title", "タイトル", str(selected, "title"))}
+              {field(
+                "title",
+                "タイトル",
+                value("title", str(selected, "title")),
+              )}
               {envSelect(
                 "environment_id",
-                str(selected, "environment_id") || creationEnvironment,
+                value(
+                  "environment_id",
+                  str(selected, "environment_id") || creationEnvironment,
+                ),
               )}
               <label>
                 種類
                 <SelectControl
                   name="kind"
-                  defaultValue={str(selected, "kind") || "matchup"}
+                  defaultValue={value(
+                    "kind",
+                    str(selected, "kind") || "matchup",
+                  )}
                 >
                   <option value="matchup">対面考察</option>
                   <option value="video">動画研究</option>
@@ -220,7 +444,10 @@ export function StudyPage({
                 共有先
                 <SelectControl
                   name="scope"
-                  defaultValue={str(selected, "scope") || "private"}
+                  defaultValue={value(
+                    "scope",
+                    str(selected, "scope") || "private",
+                  )}
                 >
                   <option value="private">自分の下書き</option>
                   {["admin", "core"].includes(role) && (
@@ -249,8 +476,12 @@ export function StudyPage({
                 タグ（カンマ区切り）
                 <Input
                   name="tags"
-                  defaultValue={String(
-                    (selected?.metadata as Record<string, unknown>)?.tags ?? "",
+                  defaultValue={value(
+                    "tags",
+                    String(
+                      (selected?.metadata as Record<string, unknown>)?.tags ??
+                        "",
+                    ),
                   )}
                 />
               </label>
@@ -258,9 +489,12 @@ export function StudyPage({
                 検証状態
                 <SelectControl
                   name="status"
-                  defaultValue={String(
-                    (selected?.metadata as Record<string, unknown>)?.status ??
-                      "未検証",
+                  defaultValue={value(
+                    "status",
+                    String(
+                      (selected?.metadata as Record<string, unknown>)?.status ??
+                        "未検証",
+                    ),
                   )}
                 >
                   <option>未検証</option>
@@ -273,9 +507,12 @@ export function StudyPage({
                 <Input
                   name="video"
                   type="url"
-                  defaultValue={String(
-                    (selected?.metadata as Record<string, unknown>)?.video ??
-                      "",
+                  defaultValue={value(
+                    "video",
+                    String(
+                      (selected?.metadata as Record<string, unknown>)?.video ??
+                        "",
+                    ),
                   )}
                 />
               </label>
@@ -283,9 +520,12 @@ export function StudyPage({
                 関連対面考察
                 <SelectControl
                   name="matchup"
-                  defaultValue={String(
-                    (selected?.metadata as Record<string, unknown>)?.matchup ??
-                      "",
+                  defaultValue={value(
+                    "matchup",
+                    String(
+                      (selected?.metadata as Record<string, unknown>)
+                        ?.matchup ?? "",
+                    ),
                   )}
                 >
                   <option value="">未指定</option>
@@ -331,32 +571,107 @@ export function StudyPage({
                 ))}
               </div>
               <label>
-                本文画像（先に下書きを保存）
+                本文画像（保存前に選択できます）
                 <Input
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
-                  disabled={!selected?.id}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (!file || !selected?.id) return;
-                    void run(async () => {
-                      if (file.size > 5 * 1024 * 1024)
-                        throw Error("画像は5MB以内にしてください");
-                      if (
-                        !["image/png", "image/jpeg", "image/webp"].includes(
-                          file.type,
-                        )
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (!file) return;
+                    if (
+                      file.size > 5 * 1024 * 1024 ||
+                      !["image/png", "image/jpeg", "image/webp"].includes(
+                        file.type,
                       )
-                        throw Error("PNG/JPEG/WebPのみ対応");
-                      const path = await images.uploadStudy(selected.id, file);
-                      editor?.chain().focus().setImage({ src: path }).run();
-                    });
+                    ) {
+                      setAttachmentStatus(
+                        "画像は5MB以内のPNG/JPEG/WebPを選んでください",
+                      );
+                      return;
+                    }
+                    setReading(true);
+                    setAttachmentStatus("画像を読み込み中です…");
+                    const reader = new FileReader();
+                    readers.current.add(reader);
+                    reader.onload = () => {
+                      readers.current.delete(reader);
+                      editor
+                        ?.chain()
+                        .focus("end")
+                        .setImage({
+                          src: String(reader.result),
+                          title: localId(),
+                        })
+                        .run();
+                      markDirty();
+                      persist();
+                      setReading(false);
+                      setAttachmentStatus(
+                        "画像を追加しました。保存時にアップロードします。不要な画像は本文で選択して削除できます。",
+                      );
+                    };
+                    reader.onerror = () => {
+                      readers.current.delete(reader);
+                      setReading(false);
+                      setAttachmentStatus(
+                        "画像を読み込めませんでした。選び直してください。",
+                      );
+                    };
+                    reader.readAsDataURL(file);
                   }}
                 />
               </label>
+              <p aria-live="polite" className="muted">
+                {attachmentStatus}
+              </p>
+              <p className="muted">
+                未保存の本文・画像はこの端末に下書きとして残ります。共有端末では利用後に下書きを破棄してください。
+              </p>
+              {draftWarning && (
+                <p aria-live="polite" className="notice">
+                  {draftWarning}
+                </p>
+              )}
+              <Button
+                onClick={async () => {
+                  if (
+                    !window.confirm(
+                      "この端末の下書きを破棄して、保存済みの内容に戻しますか？",
+                    )
+                  )
+                    return;
+                  ready.current = false;
+                  try {
+                    await clearDraft();
+                    clean();
+                    window.location.reload();
+                  } catch (error) {
+                    ready.current = true;
+                    setDraftWarning(userMessage(error));
+                  }
+                }}
+              >
+                端末の下書きを破棄
+              </Button>
+              {selected && (
+                <Button
+                  onClick={() =>
+                    void run(async () => {
+                      await images.cleanupPending?.(selected.id);
+                      setError(
+                        "1日以上前の未完了画像を回収しました。本文と端末の下書きは保持しています。",
+                      );
+                    })
+                  }
+                >
+                  未完了画像を回収
+                </Button>
+              )}
               <div className="toolbar">
                 <Button
                   type="button"
+                  aria-pressed={toolbar?.heading ?? false}
                   onClick={() =>
                     editor?.chain().focus().toggleHeading({ level: 2 }).run()
                   }
@@ -365,6 +680,7 @@ export function StudyPage({
                 </Button>
                 <Button
                   type="button"
+                  aria-pressed={toolbar?.bulletList ?? false}
                   onClick={() =>
                     editor?.chain().focus().toggleBulletList().run()
                   }
@@ -373,16 +689,35 @@ export function StudyPage({
                 </Button>
               </div>
               <EditorContent editor={editor} aria-label="座学本文" />
-              <Button type="submit">保存する</Button>
+              <p
+                id="study-save-result"
+                hidden={!pending && !model.error}
+                aria-live="polite"
+                className="notice"
+              >
+                {pending
+                  ? "保存中です。画面を開いたままお待ちください。"
+                  : model.error}
+              </p>
+              <Button
+                type="submit"
+                aria-describedby="study-save-result"
+                disabled={pending || reading}
+                aria-busy={pending}
+              >
+                {pending
+                  ? "保存中…（画像もアップロードしています）"
+                  : "保存する"}
+              </Button>
             </div>
           </fieldset>
-        </form>
+        </Form>
       )}
-      {selected && (
+      {selected && page === "study-detail" && (
         <>
           <section>
             <h2>練習回へスナップショット共有</h2>
-            <form
+            <Form
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = form(e);
@@ -402,8 +737,8 @@ export function StudyPage({
               <p>
                 現在保存済みの本文を固定して共有します。個人追記は共有されません。
               </p>
-              <Button>この内容を参加者に共有</Button>
-            </form>
+              <Button type="submit">この内容を参加者に共有</Button>
+            </Form>
           </section>
           <section>
             <h2>対面のデッキ種類</h2>

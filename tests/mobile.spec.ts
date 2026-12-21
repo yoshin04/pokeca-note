@@ -152,7 +152,7 @@ test("mobile constructions, scene anchor boundary, image snapshot and cancellati
   await page.getByRole("button", { name: "保存する", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await page.getByRole("button", { name: "この座学を編集" }).click();
-  await page.getByLabel("本文画像（先に下書きを保存）").setInputFiles({
+  await page.getByLabel("本文画像（保存前に選択できます）").setInputFiles({
     name: "pixel.png",
     mimeType: "image/png",
     buffer: Buffer.from(

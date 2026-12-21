@@ -78,3 +78,65 @@ describe("study application boundary", () => {
     );
   });
 });
+
+describe("explicit study creation", () => {
+  it("creates only a private empty base before uploads and preserves the stable ID", async () => {
+    const { repository, images, useCases } = fixture();
+    images.prepareBody = vi.fn(async (_id, body) => {
+      expect(repository.save).toHaveBeenCalledTimes(1);
+      return { stored: body };
+    });
+    await useCases.saveStudy({
+      id: "stable-create",
+      title: "fixture",
+      scope: "core",
+      plain: "draft",
+      body: { image: "local" },
+      metadata: { deckTypeVersion: 1 },
+    });
+    expect(repository.save).toHaveBeenNthCalledWith(
+      1,
+      "documents",
+      expect.objectContaining({
+        id: "stable-create",
+        scope: "private",
+        plain: "",
+        metadata: {},
+        body: { type: "doc", content: [{ type: "paragraph" }] },
+      }),
+    );
+    expect(repository.save).toHaveBeenNthCalledWith(
+      2,
+      "documents",
+      expect.objectContaining({
+        id: "study",
+        scope: "core",
+        body: { stored: { image: "local" } },
+      }),
+    );
+  });
+  it("never saves requested shared content if preparing an image fails", async () => {
+    const { repository, images, useCases } = fixture();
+    images.prepareBody = vi.fn(async () => {
+      throw Error("upload failed");
+    });
+    await expect(
+      useCases.saveStudy({
+        id: "stable-create",
+        scope: "core",
+        body: {},
+        metadata: { deckTypeVersion: 1 },
+      }),
+    ).rejects.toThrow("upload failed");
+    expect(repository.save).toHaveBeenCalledTimes(1);
+    expect(repository.save).toHaveBeenCalledWith(
+      "documents",
+      expect.objectContaining({
+        id: "stable-create",
+        scope: "private",
+        plain: "",
+      }),
+    );
+    expect(images.remove).not.toHaveBeenCalled();
+  });
+});
