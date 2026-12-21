@@ -45,11 +45,11 @@ describe("study application boundary", () => {
     });
     vi.mocked(images.copy).mockRejectedValueOnce(Error("copy failed"));
     await expect(
-      useCases.shareSnapshot({ id: "source", revision: 7 }, "practice"),
+      useCases.shareSnapshot({ id: "source", revision: 7 }, null),
     ).rejects.toThrow("copy failed");
     expect(repository.rpc).toHaveBeenCalledWith("begin_snapshot", {
       source: "source",
-      target: "practice",
+      target: null,
       expected_revision: 7,
     });
     expect(repository.rpc).not.toHaveBeenCalledWith(
@@ -70,7 +70,7 @@ describe("study application boundary", () => {
     vi.mocked(images.copy).mockRejectedValueOnce(Error("copy failed"));
     vi.mocked(images.remove).mockRejectedValueOnce(Error("cleanup failed"));
     await expect(
-      useCases.shareSnapshot({ id: "source" }, "practice"),
+      useCases.shareSnapshot({ id: "source" }, null),
     ).rejects.toThrow("未完了の共有");
     expect(repository.rpc).not.toHaveBeenCalledWith(
       "finish_snapshot",
@@ -138,5 +138,47 @@ describe("explicit study creation", () => {
       }),
     );
     expect(images.remove).not.toHaveBeenCalled();
+  });
+});
+
+describe("reference sharing and deletion", () => {
+  it("shares just the original ID and does not create or copy attachments", async () => {
+    const { repository, images, useCases } = fixture();
+    vi.mocked(repository.rpc).mockResolvedValue("original");
+    expect(
+      await useCases.shareSnapshot({ id: "original", revision: 4 }, "practice"),
+    ).toBe("original");
+    expect(repository.rpc).toHaveBeenCalledExactlyOnceWith(
+      "share_study_reference",
+      { source: "original", target: "practice", expected_revision: 4 },
+    );
+    expect(repository.save).not.toHaveBeenCalled();
+    expect(images.copy).not.toHaveBeenCalled();
+  });
+  it("does not touch images when DB deletion fails", async () => {
+    const { repository, images, useCases } = fixture();
+    vi.mocked(repository.rpc).mockRejectedValue(Error("conflict"));
+    await expect(
+      useCases.deleteStudy({ id: "original", revision: 4 }),
+    ).rejects.toThrow("conflict");
+    expect(images.removeStudyImages).not.toHaveBeenCalled();
+  });
+  it("commits DB first and reports durable pending cleanup if Storage fails", async () => {
+    const { repository, images, useCases } = fixture();
+    vi.mocked(images.removeStudyImages).mockImplementation(async () => {
+      expect(repository.rpc).toHaveBeenCalledExactlyOnceWith("delete_study", {
+        target: "original",
+        expected_revision: 4,
+        expected_practices: [],
+      });
+      throw Error("offline");
+    });
+    expect(await useCases.deleteStudy({ id: "original", revision: 4 })).toEqual(
+      { cleanupPending: true },
+    );
+    expect(repository.rpc).not.toHaveBeenCalledWith(
+      "finish_study_deletion",
+      expect.anything(),
+    );
   });
 });

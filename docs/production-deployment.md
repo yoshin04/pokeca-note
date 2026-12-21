@@ -96,3 +96,19 @@ DBの追加列と設定は残せます。旧クライアントの環境省略INS
 追加migration `202612200002` は既存の明示対象へrollbackリハーサル後に適用しました。既存の座学（固定版含む）・構築・デッキ種類・プロフィールの内容はtransaction内で比較し不変でした。重複資料の削除・統合、会員承認、Auth設定変更は行っていません。初期保存の本人専用空行、未完了画像の非公開記録、要求ID、回収と端末下書きの制限は[入力と明示保存](explicit-save.md)を参照してください。
 
 直前の正常deploymentは `77580aad-f28a-4271-ba47-a0d1e87f9138`（[固定URL](https://77580aad.pokeca-note.pages.dev)、ソース `8dbef4caf56a49678c579eb2f1ab1d0152e09f20`）です。緊急時はその静的配信へ戻せます。追加DB列・準備記録は残せ、旧INSERTと3引数編集RPCは互換です。Pages rollbackで既存本文・RLS・会員・Storageを一括巻戻ししません。
+
+## 原本参照共有の配信（2026-12-21）
+
+配信sourceは `5541138841164742a97976656241dc3d9cbbdfdb`、本番は[既存Pages](https://pokeca-note.pages.dev/)、固定deploymentは[850bc0e7](https://850bc0e7.pokeca-note.pages.dev)。[PR #6](https://github.com/yoshin04/pokeca-note/pull/6)は未mergeのPR #5上に積み、#4のレギュレーション/メガと#5の明示保存/保存前画像を保持した。mainへmergeしていない。
+
+新規練習共有は原本と練習回のunique関連だけを作り、本文・画像を複製しない。原本の最新保存内容を参加者が読み、レビューは回ごとのgrant/参加を必要とする。原本編集は所有者のみ。共有解除は元を残し、元削除は影響共有先をDBで再照合してDB削除・回収記録を先行する。画像回収失敗は一覧から再試行できる。原本IDの証拠がない旧固定版と既存重複は一切統合/削除しない。[運用・旧版・権限・rollback](reference-sharing.md)、[ADR 0004](adr/0004-reference-practice-sharing.md)を参照。
+
+[配信source CI](https://github.com/yoshin04/pokeca-note/actions/runs/50709270529)は成功。unit37件、型/lint/依存境界/build/source監査/設定隔離、DB11ファイル220 assertions、Auth/REST/Storageの12並列共有・解除・参加取消・旧コピー/会員/session統合、実DB browser17件が成功した。環境依存のローカル画像資材2件と実LAN1件はskip。追加デモ導線2件/既存mobile4件/明示保存5件、監査済み公開buildの画像保存→共有→原本更新→解除3viewportと実メガ/CSV/PNG2件も確認した。
+
+cloudは既存の明示対象pokecaをref・プロジェクト名・schema履歴で照合し、rollbackリハーサル後に追加migration `202612210001` をtransactionで適用。既存9業務テーブルとStorage metadataの前後fingerprintが一致し、既存座学（旧固定版含む）/画像/重複/レビュー/会員は不変。Auth設定/課金/会員承認を変更せず、本人データへ試験用の共有を作成していない。適用後のschema/RLS/Storage/review14条件も成功。
+
+既存Pagesへ静的5ファイルだけをDirect Uploadし、公開HTML/JS/CSSはdistとbyte一致。CSP・nosniff・callbackの200/no-storeを確認。本番12 browser試験が成功し、SP/PC画面を撮影して実見した。Auth/REST/Storageは架空fixture、外部CSV/PNGは実配信であり、実会員の資料操作と区別する。実クラウド匿名23条件は空または拒否。実スマホ/OS IME/本人Google同意は未検証。signed URLの期限内残存と約973KB chunk警告は継続する。
+
+直前の正常配信は[固定URL c680856a](https://c680856a.pokeca-note.pages.dev)、source `2405dcf0b57ad25ce9e0c0e4cf35f395224345fa`。保持中のproductionをPagesでRollbackでき、追加DB/grant/回別レビュー/回収記録は保持する。旧画面の新規練習コピーと画像先行削除は安全に拒否する。必要時のDB共有停止は[限定停止SQL](../supabase/operations/pause-reference-sharing.sql)で行い、資料やgrantをdropしない。
+
+ローカルDockerは本人承認の通常再起動・quit・対象を照合したSIGTERM一回後もbackendが残り復旧不能だった。強制kill/prune/reset/他project削除はせず、pokeca専用データ整理も未実施。source/env/OAuth設定/本番鍵は保持し、local Auth/sessionを初期化していない。PC/LANの実DB利用再開はDocker復旧が必要。検証は隔離CIで完了し、cloudを試験用DBには使っていない。

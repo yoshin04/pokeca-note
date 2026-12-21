@@ -240,14 +240,12 @@ test("real Supabase adapter saves, freezes construction, uploads, reviews and sh
   await page.getByLabel("コメント", { exact: true }).fill("実DBのレビュー");
   await page.getByRole("button", { name: "全体 / 選択文章へ投稿" }).click();
   await expect(page.getByText("実DBのレビュー", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "この内容を参加者に共有" }).click();
+  await page.getByRole("button", { name: "元資料を参加者に共有" }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await page
     .getByRole("button", { name: "座学ライブラリ", exact: true })
     .click();
-  await expect(
-    page.getByText("参加者限定 · 動画研究 · 固定共有版"),
-  ).toBeVisible();
+  await expect(page.locator(".document-grid article")).toHaveCount(1);
   await page
     .locator(".document-grid article")
     .filter({ hasText: "自分のみ" })
@@ -280,7 +278,7 @@ test("real Supabase adapter saves, freezes construction, uploads, reviews and sh
     page.getByRole("combobox", { name: "相手型で絞り込み", exact: true }),
     "ボムドラパ",
   );
-  await expect(page.locator(".result-count")).toContainText("2件の座学");
+  await expect(page.locator(".result-count")).toContainText("1件の座学");
   await page.screenshot({ path: "docs/mobile-supabase.png", fullPage: true });
 });
 test("real legacy conversion keeps images, old snapshot and review identity", async ({
@@ -489,14 +487,17 @@ test("real legacy conversion keeps images, old snapshot and review identity", as
     .eq("id", frozen.data.id)
     .single();
   expect(unchanged.data).toEqual(frozen.data);
-  await page.getByRole("button", { name: "この内容を参加者に共有" }).click();
+  await page.getByRole("button", { name: "元資料を参加者に共有" }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
+  const references = await admin
+    .from("practice_studies")
+    .select("*")
+    .eq("document_id", original.id);
+  expect(references.data).toHaveLength(1);
   const shared = await admin
     .from("documents")
     .select("*")
-    .eq("owner", userId)
-    .eq("title", "旧実資料")
-    .eq("snapshot", true)
+    .eq("id", original.id)
     .single();
   expect(shared.data.metadata.scenes).toBeUndefined();
   expect(shared.data.metadata.summary).toBeUndefined();
@@ -508,7 +509,13 @@ test("real legacy conversion keeps images, old snapshot and review identity", as
   expect(
     shared.data.body.content.find((n: { type: string }) => n.type === "image")
       .attrs.src,
-  ).not.toBe(path);
+  ).toBe(path);
+  const preserved = await admin
+    .from("documents")
+    .select("*")
+    .eq("id", frozen.data.id)
+    .single();
+  expect(preserved.data).toEqual(frozen.data);
 });
 test("desktop real DB type edit and both-side dictionary search", async ({
   page,
@@ -951,10 +958,8 @@ test("pending account sees only its gate and can restore/logout", async ({
 test("auth entry distinguishes demo, disabled Google and callback errors without echoing secrets", async ({
   page,
 }) => {
-  await page.goto("http://127.0.0.1:5173");
-  await expect(
-    page.getByText("デモ体験中（Google未ログイン）", { exact: false }),
-  ).toBeVisible();
+  await page.goto(process.env.POKECA_DEMO_URL || "http://127.0.0.1:5173");
+  await expect(page.locator(".demo-notice")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Googleでログイン", exact: true }),
   ).toHaveCount(0);

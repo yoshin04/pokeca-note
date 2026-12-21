@@ -11,7 +11,7 @@ test.use({
   isMobile: true,
   hasTouch: true,
 });
-test("mobile demo creates, searches, reviews, snapshots, and changes environment", async ({
+test("mobile demo creates, searches, reviews, reference-shares, and changes environment", async ({
   page,
 }) => {
   await page.goto(`${demoURL}`);
@@ -47,13 +47,11 @@ test("mobile demo creates, searches, reviews, snapshots, and changes environment
     .getByRole("button", { name: "座学ライブラリ", exact: true })
     .click();
   await page.getByRole("button", { name: "読む・レビュー" }).click();
-  await page.getByRole("button", { name: "この内容を参加者に共有" }).click();
+  await page.getByRole("button", { name: "元資料を参加者に共有" }).click();
   await page
     .getByRole("button", { name: "座学ライブラリ", exact: true })
     .click();
-  await expect(
-    page.getByText("参加者限定 · 対面考察 · 固定共有版"),
-  ).toBeVisible();
+  await expect(page.locator(".document-grid article")).toHaveCount(1);
   await page.getByRole("button", { name: "環境", exact: true }).click();
   await expect(page.getByText("H・I・J")).toBeVisible();
   expect(
@@ -103,7 +101,7 @@ test("LAN HTTP demo works without secure-context randomUUID", async ({
   await page.getByRole("button", { name: "保存する", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
 });
-test("mobile constructions, scene anchor boundary, image snapshot and cancellation", async ({
+test("mobile constructions, scene anchor boundary, reference deletion and cancellation", async ({
   page,
 }) => {
   await page.goto(`${demoURL}`);
@@ -176,22 +174,17 @@ test("mobile constructions, scene anchor boundary, image snapshot and cancellati
   await expect(
     page.getByText("対象変更・要確認：準備", { exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "この内容を参加者に共有" }).click();
+  await page.getByRole("button", { name: "元資料を参加者に共有" }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await page.getByLabel("この元資料を削除する").check();
   await page.getByRole("button", { name: "元資料を削除", exact: true }).click();
-  await page.getByRole("button", { name: "読む・レビュー" }).click();
-  await expect(page.locator(".tiptap")).toHaveAttribute(
-    "contenteditable",
-    "false",
-  );
-  await expect(page.locator(".tiptap img")).toBeVisible();
-  await expect(
-    page
-      .locator(".deck-display")
-      .filter({ hasText: "使用デッキ" })
-      .filter({ hasText: "ボムドラパ" }),
-  ).toBeVisible();
+  await expect(page.locator(".document-grid article")).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem("pokeca-demo-v1")!).practice_studies,
+    ),
+  ).toHaveLength(0);
   await page.screenshot({
     path: "docs/mobile-shared-review.png",
     fullPage: true,

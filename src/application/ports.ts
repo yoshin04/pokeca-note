@@ -63,6 +63,7 @@ export interface AppServices extends Repository, Authentication {
   imageURL(path: string): Promise<string>;
   abortSnapshot(job: CopyJob): Promise<void>;
   shareSnapshot(source: StoredRecord, target: string | null): Promise<string>;
+  deleteStudy(source: StoredRecord): Promise<{ cleanupPending: boolean }>;
   saveStudy(
     input: Record<string, unknown>,
     previous?: StoredRecord,

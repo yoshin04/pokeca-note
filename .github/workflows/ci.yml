@@ -25,6 +25,34 @@ jobs:
       - run: npm run build
       - run: npm run test:pages-build
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test tests/explicit-save.spec.ts --workers=1
+      - run: npx playwright test tests/explicit-save.spec.ts tests/reference-sharing.spec.ts --workers=1
         env:
           POKECA_TEST_SERVER: "1"
+  database:
+    name: Isolated DB, RLS and Storage
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx supabase start
+        timeout-minutes: 10
+        env:
+          SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ""
+          SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ""
+      - run: npx supabase test db
+      - run: node scripts/reference-sharing-integration.mjs
+      - run: node scripts/local-integration.mjs
+      - run: node scripts/membership-integration.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/supabase.spec.ts --workers=1
+        timeout-minutes: 10
+        env:
+          POKECA_TEST_REMOTE_SPRITES: "1"
+          POKECA_TEST_SERVER: "1"
+          POKECA_DEMO_URL: "http://127.0.0.1:5187"
+      - if: always()
+        run: npx supabase stop --no-backup

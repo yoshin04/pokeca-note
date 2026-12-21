@@ -278,10 +278,18 @@ export function PracticesPage({
                   </Button>
                   <h3>共有資料</h3>
                   {rows("documents")
-                    .filter((d) => d.practice_id === p.id)
+                    .filter(
+                      (d) =>
+                        d.practice_id === p.id ||
+                        rows("practice_studies").some(
+                          (r) =>
+                            r.practice_id === p.id && r.document_id === d.id,
+                        ),
+                    )
                     .map((d) => (
                       <Button key={d.id} onClick={() => open(d, true)}>
                         {str(d, "title")}
+                        {d.snapshot ? "（旧共有資料）" : "（原本・最新）"}
                       </Button>
                     ))}
                 </>

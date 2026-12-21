@@ -209,7 +209,7 @@ try {
   const abandoned = await ok(
     owner.rpc("begin_snapshot", {
       source: d.id,
-      target: practice,
+      target: null,
       expected_revision: d.revision,
     }),
   );
@@ -248,7 +248,7 @@ try {
   const job = await ok(
     owner.rpc("begin_snapshot", {
       source: d.id,
-      target: practice,
+      target: null,
       expected_revision: d.revision,
     }),
   );
@@ -270,6 +270,8 @@ try {
     );
   }
   await ok(owner.rpc("finish_snapshot", { target: job.id }));
+  // Seed an immutable historic fixture; production RPCs no longer create these.
+  await ok(admin.from("documents").update({ snapshot: true, scope: "practice", practice_id: practice }).eq("id", job.id));
   const shared = await ok(
     participant.from("documents").select("*").eq("id", job.id).single(),
   );
@@ -293,7 +295,7 @@ try {
     (
       await owner.rpc("begin_snapshot", {
         source: d.id,
-        target: practice,
+        target: null,
         expected_revision: d.revision - 1,
       })
     ).error,
@@ -361,8 +363,9 @@ try {
     ).plain,
     "対面テスト",
   );
+  await ok(owner.rpc("delete_study", { target: d.id, expected_revision: d.revision + 1, expected_practices: [] }));
   await ok(owner.storage.from("study-images").remove([path, frozenPath]));
-  await ok(owner.from("documents").delete().eq("id", d.id));
+  await ok(owner.rpc("finish_study_deletion", { target: d.id }));
   await ok(owner.storage.from("deck-images").remove([deckPath]));
   await ok(owner.from("decks").delete().eq("id", deck.id));
   for (const file of job.files) {

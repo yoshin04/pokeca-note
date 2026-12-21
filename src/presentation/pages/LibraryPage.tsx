@@ -26,6 +26,8 @@ export function LibraryPage({
   model: Pick<
     AppController,
     | "abortSnapshot"
+    | "images"
+    | "rpc"
     | "query"
     | "setQuery"
     | "envFilter"
@@ -55,6 +57,8 @@ export function LibraryPage({
 }) {
   const {
     abortSnapshot,
+    images,
+    rpc,
     query,
     setQuery,
     envFilter,
@@ -83,6 +87,22 @@ export function LibraryPage({
   } = model;
   return (
     <>
+      {rows("study_deletions").map((d) => (
+        <p key={d.id}>
+          削除済み資料の画像回収が未完了です。
+          <Button
+            onClick={() =>
+              void run(async () => {
+                await images.removeStudyImages(d.id);
+                await rpc("finish_study_deletion", { target: d.id });
+                await message();
+              })
+            }
+          >
+            削除済み画像の回収を再試行
+          </Button>
+        </p>
+      ))}
       {rows("snapshot_jobs").length > 0 && (
         <section>
           <h2>未完了の共有</h2>
@@ -234,7 +254,7 @@ export function LibraryPage({
           <article key={r.id}>
             <small>
               {scopeLabel[str(r, "scope")]} · {kindLabel[str(r, "kind")]}{" "}
-              {r.snapshot ? "· 固定共有版" : ""}
+              {r.snapshot ? "· 旧共有資料（固定版）" : ""}
             </small>
             <p className="muted">{environmentBadge(r)}</p>
             <h2>{str(r, "title")}</h2>
