@@ -79,3 +79,16 @@ test("non-admin owner keeps UUID entry without directory request", async ({
   await expect(page.getByLabel("一覧要求")).toHaveText("0");
   await expect(page.getByLabel("親フォーム送信")).toHaveText("0");
 });
+
+test("member suspended since listing is deselected before any write", async ({
+  page,
+}) => {
+  await open(page, "?suspend=1");
+  await page.getByRole("button", { name: "会員一覧を再取得" }).click();
+  await page.getByRole("checkbox", { name: /会員A/ }).check();
+  await page.getByRole("button", { name: "選択した1人を追加する" }).click();
+  await expect(page.getByRole("alert")).toContainText("選択を解除しました");
+  await expect(page.getByRole("checkbox", { name: /会員A/ })).toBeDisabled();
+  await expect(page.getByRole("checkbox", { name: /会員A/ })).not.toBeChecked();
+  await expect(page.getByLabel("追加要求")).toHaveText("0");
+});

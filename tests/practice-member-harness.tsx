@@ -32,7 +32,10 @@ function Harness() {
             if (name === "admin_members") {
               setLookups((n) => n + 1);
               if (!lookups) throw Error("一覧通信エラー");
-              return members;
+              return new URLSearchParams(location.search).has("suspend") &&
+                lookups > 1
+                ? members.map((m) => ({ ...m, status: "suspended" }))
+                : members;
             }
             if (name === "remove_participant") {
               setCancelAttempt((n) => n + 1);

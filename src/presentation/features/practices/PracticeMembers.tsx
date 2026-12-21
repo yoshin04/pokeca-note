@@ -100,11 +100,18 @@ export function PracticeMembers({
           throw Error("会員一覧を再確認できませんでした");
         latest = result as StoredRecord[];
         setMembers(latest);
+        // Newly suspended/unapproved members cannot trap an uneditable selection.
+        const eligible = new Set(
+          latest.filter((m) => m.status === "active").map((m) => m.id),
+        );
+        setSelected((current) => current.filter((id) => eligible.has(id)));
       }
       // Sequential writes preserve successful members if a later request fails.
       for (const id of ids) {
         if (admin && !latest.some((m) => m.id === id && m.status === "active"))
-          throw Error("未承認・停止中の会員は追加できません");
+          throw Error(
+            "未承認・停止中になった会員の選択を解除しました。その会員は追加できません",
+          );
         await save("participants", { practice_id: practice.id, user_id: id });
         done.push(id);
         setSelected((current) => current.filter((value) => value !== id));

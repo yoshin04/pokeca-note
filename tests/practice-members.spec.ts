@@ -273,6 +273,9 @@ for (const width of [320, 375, 1440]) {
     await expect(
       page.getByRole("checkbox", { name: /山田 あおい/ }),
     ).toBeEnabled();
+    await expect(
+      page.getByRole("checkbox", { name: /山田 あおい/ }),
+    ).not.toBeChecked();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

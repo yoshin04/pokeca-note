@@ -105,6 +105,17 @@ test("mobile constructions, scene anchor boundary, reference deletion and cancel
   page,
 }) => {
   await page.goto(`${demoURL}`);
+  await page.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem("pokeca-demo-v1")!);
+    state.profiles.push({
+      id: "guest-test",
+      display_name: "取消確認ゲスト",
+      role: "guest",
+      status: "active",
+    });
+    localStorage.setItem("pokeca-demo-v1", JSON.stringify(state));
+  });
+  await page.reload();
   await page.getByRole("button", { name: "デッキ種類", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "ボムドラパ", exact: true }),
@@ -118,8 +129,10 @@ test("mobile constructions, scene anchor boundary, reference deletion and cancel
   await page.getByLabel("開始（端末の時間帯）").fill("2026-12-19T18:00");
   await page.getByLabel("終了（端末の時間帯）").fill("2026-12-19T20:00");
   await page.getByRole("button", { name: "練習回を作成" }).click();
-  await page.getByLabel("参加者のユーザーUUID").fill("guest-test");
-  await page.getByRole("button", { name: "参加者追加", exact: true }).click();
+  await page.getByRole("checkbox", { name: /取消確認ゲスト/ }).check();
+  await page
+    .getByRole("button", { name: "選択した1人を追加する", exact: true })
+    .click();
   await expect(
     page.getByRole("button", { name: "参加を取り消す" }),
   ).toBeVisible();

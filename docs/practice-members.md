@@ -12,6 +12,8 @@
 
 320/375/1440pxのChrome viewportで、変更前のUUID入力と改善後の実画面を操作・画像確認。名前検索、長い名前の折返し、複数追加、検索後の選択保持、既参加/停止/未承認の無効表示、空結果、同tick連打、取消、横溢れなしを確認しました。画像は公開履歴へ追加しません。
 
-`tests/practice-members.spec.ts` はdemo版と公開用ビルドで共用します。公開用ビルドではAuth/RESTをブラウザ内fixtureへ隔離し、commit後の応答喪失と再試行、参加済み重複防止も検証します。`practice-member-errors.spec.ts` は一覧取得失敗と再取得、部分成功後の再試行、取消失敗、親formでのEnter/IME誤送信抑止、非管理者のUUID経路と一覧非取得を検証します。`supabase/tests/practice-member-add.test.sql` は隔離CIで非管理者作成者の既存許可、非作成者拒否、重複無視、取消を確認します。既存の参照共有・Storage/RLS回帰も同じCIで実行します。
+`tests/practice-members.spec.ts` はdemo版と公開用ビルドで共用します。公開用ビルドではAuth/RESTをブラウザ内fixtureへ隔離し、commit後の応答喪失と再試行、参加済み重複防止も検証します。`practice-member-errors.spec.ts` は一覧取得失敗と再取得、部分成功後の再試行、取消失敗、一覧取得後の会員停止と選択解除、親formでのEnter/IME誤送信抑止、非管理者のUUID経路と一覧非取得を検証します。`supabase/tests/practice-member-add.test.sql` は隔離CIで非管理者作成者の既存許可、非作成者拒否、重複無視、取消を確認します。既存の参照共有・Storage/RLS回帰も同じCIで実行します。
 
 型・lint・architecture・unit・build・cloud設定・Pages build検査は成功。公開用distはenv/source map/画像/秘密パターン非同梱を検査します。本番への実会員追加・取消、本人Google往復、物理スマホ/OS IMEは行いません。管理者の追加時には会員一覧を再確認しますが、確認とINSERTの間も含め既存DB/RLSが最終境界です。従来のDB参加INSERTは対象会員のactive状態を強制する制約を持たず、追加しても停止/未承認本人は資料へアクセスできません。このPRで既存権限を変更していません。既発行signed URLの期限内残存と既取得内容は従来の制限です。
+
+公開先は[既存無料Pages](https://pokeca-note.pages.dev/)、実装PRは[PR #8](https://github.com/yoshin04/pokeca-note/pull/8)です。初回配信 `b7d74681b90f33a27319ac95710fa6e13979360e` / [48d1bf67](https://48d1bf67.pokeca-note.pages.dev) で本番ブラウザ13件（操作3・明示保存共有3・Auth/状態表示7）成功。Auth/REST/Storageはfixtureであり実会員データは変更していません。最終点検で一覧後停止の選択解除と旧mobile取消試験の新UI適合を追加しました。
