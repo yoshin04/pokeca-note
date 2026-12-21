@@ -59,6 +59,7 @@ try {
     owner.rpc("create_practice", {
       payload: {
         title: "reference fixture",
+        location: "fixture room",
         starts: "2020-01-01T10:00Z",
         ends: "2020-01-01T11:00Z",
         environment_id: env,
