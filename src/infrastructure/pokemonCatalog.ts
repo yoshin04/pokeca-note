@@ -13,7 +13,7 @@ export const CATALOG_URLS = [
   (file) =>
     `https://raw.githubusercontent.com/PokeAPI/pokeapi/${NAMES_REVISION}/data/v2/csv/${file}.csv`,
 );
-const cacheKey = `pokeca-pokemon-names-mega-v2-${NAMES_REVISION}`;
+const cacheKey = `pokeca-pokemon-names-mega-v3-${NAMES_REVISION}`;
 const maxAge = 7 * 24 * 60 * 60 * 1000;
 
 /** Only the public species names needed by this adapter; never a member-data cache. */
@@ -154,10 +154,17 @@ function cachedNames(): { at: number; rows: PokemonChoice[] } | undefined {
     const stored = JSON.parse(localStorage.getItem(cacheKey) ?? "null");
     if (
       !stored ||
+      stored.schema !== 3 ||
+      stored.revision !== NAMES_REVISION ||
+      !(stored.megaCount > 0) ||
       !Number.isFinite(stored.at) ||
       !Array.isArray(stored.rows) ||
       stored.rows.length > 20000 ||
-      !stored.rows.length
+      !stored.rows.length ||
+      stored.megaCount !==
+        stored.rows?.filter((row: PokemonChoice) =>
+          row.english?.includes("-mega"),
+        ).length
     )
       return;
     if (
@@ -191,9 +198,17 @@ export function createPokemonCatalog(local = false): PokemonCatalog {
       if (!pending)
         pending = (async () => {
           if (local) {
-            const response = await fetch("/__pokemon/catalog");
-            if (!response.ok) throw Error("Local catalog unavailable");
-            return response.json() as Promise<PokemonChoice[]>;
+            try {
+              const response = await fetch("/__pokemon/catalog");
+              if (response.ok) {
+                const rows = (await response.json()) as PokemonChoice[];
+                // Species-only development caches must not hide the public mega catalog.
+                if (rows.some((row) => row.english?.includes("-mega")))
+                  return rows;
+              }
+            } catch {
+              /* An optional development cache does not prevent public loading. */
+            }
           }
           const saved = cachedNames();
           if (saved && Date.now() - saved.at < maxAge) return saved.rows;
@@ -215,7 +230,15 @@ export function createPokemonCatalog(local = false): PokemonCatalog {
             try {
               localStorage.setItem(
                 cacheKey,
-                JSON.stringify({ at: Date.now(), rows }),
+                JSON.stringify({
+                  schema: 3,
+                  revision: NAMES_REVISION,
+                  at: Date.now(),
+                  megaCount: rows.filter((row) =>
+                    row.english?.includes("-mega"),
+                  ).length,
+                  rows,
+                }),
               );
             } catch {
               /* Cache is optional; storage denial must not disable selection. */
@@ -225,14 +248,13 @@ export function createPokemonCatalog(local = false): PokemonCatalog {
             if (saved) return saved.rows;
             throw error;
           }
-        })().catch((error) => {
+        })().finally(() => {
           pending = undefined;
-          throw error;
         });
       return pending;
     },
     spritePath(id) {
-      return local
+      return local && !(typeof id === "number" && id >= 10000)
         ? localSpritePath(id)
         : validPokemonId(id)
           ? remoteSpriteURL(id)

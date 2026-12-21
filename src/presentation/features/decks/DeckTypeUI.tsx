@@ -9,13 +9,17 @@ import {
 import { Button, Input } from "../../../shared/ui/Controls";
 import { SelectControl } from "../../../shared/ui/Select";
 import { DeckDisplay } from "./PokemonIcon";
+import { DeckEnvironmentChoice } from "./DeckEnvironmentChoice";
+import { EnvironmentSummary } from "../environments/EnvironmentSummary";
 import { PokemonPicker } from "./PokemonPicker";
 export function DeckTypePicker({
+  environments,
   label,
   types,
   value,
   onChange,
 }: {
+  environments: StoredRecord[];
   label: string;
   types: StoredRecord[];
   value?: StoredRecord;
@@ -44,7 +48,11 @@ export function DeckTypePicker({
           searchable
           renderOption={(id) => {
             const type = shown.find((type) => type.id === id);
-            return type ? <DeckDisplay type={type} /> : "未指定";
+            return type ? (
+              <DeckDisplay type={type} environments={environments} />
+            ) : (
+              "未指定"
+            );
           }}
           value={value?.id ?? ""}
           onChange={(e) => onChange(shown.find((t) => t.id === e.target.value))}
@@ -75,16 +83,18 @@ export function DeckTypePicker({
               aria-pressed={value?.id === type.id}
               onClick={() => onChange(type)}
             >
-              <DeckDisplay type={type} />
+              <DeckDisplay type={type} environments={environments} />
             </Button>
           ))}
         </div>
       </details>
-      {value && <DeckDisplay type={value} />}
+      {value && <DeckDisplay type={value} environments={environments} />}
     </div>
   );
 }
 export function DeckTypeMaster({
+  environments,
+  current,
   query,
   onQuery,
   mode,
@@ -98,6 +108,8 @@ export function DeckTypeMaster({
   onDirty,
   run,
 }: {
+  environments: StoredRecord[];
+  current: string;
   query: string;
   onQuery: (value: string) => void;
   mode: "list" | "form";
@@ -174,6 +186,13 @@ export function DeckTypeMaster({
               placeholder="ボムドラパ、バシャドラパ…"
             />
           </label>
+          <DeckEnvironmentChoice
+            key={editing?.id ?? "new-environment"}
+            environments={environments}
+            initial={String(editing ? (editing.environment_id ?? "") : current)}
+            current={current}
+            onDirty={onDirty}
+          />
           <fieldset>
             <legend>読み込み失敗時の文字アイコン</legend>
             <div className="icon-choices">
@@ -252,6 +271,11 @@ export function DeckTypeMaster({
                   <h3 aria-label={String(t.name)}>
                     <DeckDisplay type={t} />
                   </h3>
+                  <EnvironmentSummary
+                    environment={environments.find(
+                      (e) => e.id === t.environment_id,
+                    )}
+                  />
                   <small>{t.owner ? "自分の登録" : "共通の初期種類"}</small>
                   {(t.owner === user || (!t.owner && role === "admin")) && (
                     <Button onClick={() => onEdit(t.id)}>

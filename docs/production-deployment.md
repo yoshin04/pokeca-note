@@ -4,8 +4,9 @@
 
 - スマホ/PC共通URL：**https://pokeca-note.pages.dev/#/studies**
 - Cloudflare Pages project：`pokeca-note`。静的 Direct Upload、production branch 表示は`main`。
-- 配信commit：`7579ef4922589065c07763d7ecf81df74f202f1b`（CI SUCCESS確認後配信）。main `66e4200`にPR #3のcallback修正、公開ポケモンadapter、メガ進化/Enter操作修正を加えたもの。PR #3は未mergeで、本番指定とmain mergeを区別します。
-- 確認済みdeployment：`ef4e3f6a-c9c8-455c-a6e5-83a44cd9138e`、[固定deployment URL](https://ef4e3f6a.pokeca-note.pages.dev)。通常利用は上の安定した本番URLを使います。
+- 配信commit：`8dbef4caf56a49678c579eb2f1ab1d0152e09f20`（CI SUCCESS/CLEAN確認後配信）。PR #3 merge済みのmain `109ca93`から作成した[PR #4](https://github.com/yoshin04/pokeca-note/pull/4)の実装commitです。PR #4は未mergeで、Pages production指定とmain mergeは別です。
+- 確認済みdeployment：`77580aad-f28a-4271-ba47-a0d1e87f9138`、[固定deployment URL](https://77580aad.pokeca-note.pages.dev)。通常利用は上の安定した本番URLを使います。
+
 
 ## 設定と公開範囲
 
@@ -22,7 +23,7 @@ Additional redirect URLs:
   http://127.0.0.1:5186/auth/callback
 ```
 
-既存PC用callbackを保持し、preview wildcardは追加していません。CLIの再diffで更新差分0、今回宣言しなかったGoogle provider等11項目の値が変わらないことを確認しました。Google secretは送信/更新せず、DB・会員・役割・RLS・private Storageも変更していません。
+既存PC用callbackを保持し、preview wildcardは追加していません。CLIの再diffで更新差分0、今回宣言しなかったGoogle provider等11項目の値が変わらないことを確認しました。初回公開時はGoogle secret、DB・会員・役割・RLS・private Storageを変更していません。今回のデッキ種類の追加schemaとH環境初期設定は下記の別作業として記録します。
 
 Google Cloud側の既存OAuth clientは変更していません。Supabaseへの実際のGoogle開始リクエストはGoogleへ302を返し、Googleに渡すredirect URIが既存の`https://<既存Supabase ref>.supabase.co/auth/v1/callback`であることを確認しました。アプリの`https://pokeca-note.pages.dev/auth/callback`はSupabase側の戻り先です。Google側で追加設定が必要な場合のJavaScript生成元は`https://pokeca-note.pages.dev`で、app callbackをGoogleのredirect URIへ登録するものではありません。Google同意・テストユーザー条件・実アカウントの往復は本人確認が残ります。
 
@@ -48,7 +49,25 @@ CI SUCCESS/CLEANの`7579ef4`を同じPagesへ配信しました。供給元のsp
 
 修正前の公開URLで検索欄Enterによる親form保存を再現し、検索欄Enterで先頭候補を選ぶ処理とともに修正しました。本番URLの375px/1440pxで通常/メガ日本語・ひらがな検索、X/Y実画像・保存再編集、新メガ実画像、Enter・IME composition/229、取消・失敗fallback・4 CSVのcache・CSP違反なしを確認しました。Auth/callback回帰を含む本番browser試験9件が成功し、PC/SPの実スクリーンショットを目視しました。
 
-ローカル実DBではメガX/Yのvariety IDと日本語名の保存・再編集、新メガへの主だけの変更/サブ維持が375px/1440pxの2件で成功しました。既存selection dialog回帰8件、unit28件、型/lint/依存境界/隔離build/source/dist監査も成功しています。公開HTML/JS/CSSはdistと一致し、本人データ・認証設定・権限・Storageは変更していません。追加のPR #3は未mergeです。OSの実IME/モバイル完了キーそのものは実機未検証と区別します。
+ローカル実DBではメガX/Yのvariety IDと日本語名の保存・再編集、新メガへの主だけの変更/サブ維持が375px/1440pxの2件で成功しました。既存selection dialog回帰8件、unit28件、型/lint/依存境界/隔離build/source/dist監査も成功しています。公開HTML/JS/CSSはdistと一致し、本人データ・認証設定・権限・Storageは変更していません。PR #3は現在mainへmerge済みです。OSの実IME/モバイル完了キーそのものは実機未検証と区別します。
+
+## レギュレーション登録とメガ候補の再修正（2026-12-20）
+
+配信sourceは上記 `8dbef4c`、公開assetは `index-CYn99cj0.js` / `index-dpfTzyUs.css` です。HTML/JS/CSSの各byteがローカルの監査済みdistと完全一致し、本番のno-store、4CSVのCSP許可、callbackの200/path保持を確認しました。静的5ファイルのみを既存PagesへDirect Uploadし、プラン・課金・独自domain・Workers/Functions/R2・Google/Auth設定は変更していません。
+
+デッキ種類は既存環境IDを参照し、名称と形式・有効マークを登録編集/一覧/座学詳細に表示します。新規は現行が初期値で本人が変更できます。Hは本人指定の有効HIJ・最新Jの意味を維持し、未登録環境を推測生成しません。選択肢は既存の環境設定で管理します。旧座学descriptor/legacyリンクは保存時の環境だけを使い、現行を推測補完しません。
+
+クラウドの対象refと既存pokecaの一致・schema・履歴を監査し、環境0件/現行未設定を確認してから、承認範囲のH環境1件と現行pointerを追加しました。私的に固定した17件の未設定だけをtransactionでHへ移行し、後発の集合外1件は未設定を保持しました。再実行後も環境1件・対象17件割当・対象外1件未設定を確認しています。全座学（固定共有含む）と旧deckの前後digestが一致し、会員/RLS/Storageは変更していません。運用ID集合とrollback記録は公開していません。[schema/データ移行の分離・衝突時停止・rollback](deck-type-regulation.md)を参照してください。
+
+メガについては、一般語「メガシンカ/メガ進化」、通常名、かな/カナ、末尾exを検索でき、簡易12候補の先を全候補dialogで表示します。公開cacheはschema 3で自動更新し、旧species-only cacheや不完全な旧mega cacheを残した利用者にも手動削除を要求しません。供給元の97 mega varietyは97 distinct IDで、全97 PNGの存在も再確認しました。本人端末に残っていたcache自体は未取得で、今回確認した不足と再現条件を[メガ修正記録](public-pokemon.md#メガ候補の発見継続ユーザーcacheの修正)で区別します。
+
+実施結果：
+
+- unit32件、型/lint/依存境界、標準build、公開build設定隔離、source165ファイル/dist監査が成功。
+- ローカルDB131条件、運用backfill10条件、schema lintが成功。クラウドの匿名資料/種類/会員/練習の読取は拒否または空、匿名編集RPCは拒否。
+- デモのSP/PC登録編集・座学選択と選択dialog10件、ローカル実DBのレギュ/メガ保存再編集4件が成功。
+- 本番URLの375px/1440pxで実外部CSV/PNGを使い、通常名からメガX/Y、一般語alias、全99候補と後方のメガセグレイブ、保存再編集、レギュ初期値の保存と有効HIJ表示、Enter/IME、取消、cache更新・再利用、画像失敗fallbackを確認。Auth/callback/会員表示を含む9試験が成功し、CSP違反は0件。
+- Auth/RESTは架空fixtureへ隔離し、外部CSV/PNGは実配信です。本人資料の保存や実Google同意、スマホ本体/OS IMEを実施した試験ではありません。SP/PCの実スクリーンショットを目視し、画像を公開差分へ同梱していません。
 
 ## 本人の確認と制限
 
@@ -60,4 +79,6 @@ CI SUCCESS/CLEANの`7579ef4`を同じPagesへ配信しました。供給元のsp
 
 [公開手順](cloudflare-pages.md)の空値env/公開build/監査を使い、対象project名と配信commitを明示してdeployします。Git mainへのmergeとPagesのproduction指定は別です。この公開設定修正の追加PRは自動mergeしません。
 
-Cloudflare Dashboard → Workers & Pages → `pokeca-note` → Deploymentsで、直前の公開画像正常版`a70e69bb-32cf-4dc8-8ebb-2a9cb7ed33d4`（source `0577805`）へRollbackできます。その版ではメガが候補に出ず、検索欄Enterの旧挙動に戻ります。既存のメガ保存データを削除する必要はなく、画像URLの数値ID契約は共通です。初回の`9f090626`はcallback rewriteに問題があったため戻し先に選びません。deployment保持期限を過ぎたら、配信commitをcheckoutして同じ公開envで再ビルド/監査して配信します。DB/RLS/会員のrollbackは不要です。以前のSite URL/allowlistはPC callbackだけでしたが、本番公開の継続中は現在の限定allowlistを保持します。
+Cloudflare Dashboard → Workers & Pages → `pokeca-note` → Deploymentsで、直前のproduction `ef4e3f6a-c9c8-455c-a6e5-83a44cd9138e`（source `7579ef4922589065c07763d7ecf81df74f202f1b`）へRollbackできます。その版はメガ97件とEnter修正を含みますが、今回の一般語検索・全候補導線・cache schema 3・レギュレーション入力は含みません。初回の`9f090626`はcallback rewriteに問題があったため戻し先に選びません。
+
+DBの追加列と設定は残せます。旧クライアントの環境省略INSERTは現行初期値、環境を省略した編集RPCは保存済み値を維持します。登録済みメガのID契約も共通です。Pages rollbackでDB/会員/RLS/Authを巻き戻しません。DB変更自体を戻す場合は、[私的移行記録を用いた限定rollback](deck-type-regulation.md#rollback)を再監査し、新規登録や本人の後続編集を巻き戻さないでください。保持期間が過ぎたdeploymentは記録したsourceを再ビルド/監査して再配信します。

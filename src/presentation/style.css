@@ -1497,3 +1497,12 @@ select[aria-invalid="true"] {
     margin: 12px 0;
   }
 }
+
+.environment-summary {
+  display: block;
+  margin: 0.5rem 0;
+  overflow-wrap: anywhere;
+}
+.deck-description .environment-summary {
+  margin: 0;
+}

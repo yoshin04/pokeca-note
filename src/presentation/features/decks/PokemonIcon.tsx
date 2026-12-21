@@ -1,3 +1,4 @@
+import { EnvironmentSummary } from "../environments/EnvironmentSummary";
 import { useState } from "react";
 import type { StoredRecord } from "../../../application/records/stored-record";
 import { pokemonChoices } from "../../../application/pokemonRecords";
@@ -80,9 +81,11 @@ export function PokemonIcon({
 export function DeckDisplay({
   type,
   label,
+  environments,
 }: {
   type: StoredRecord;
   label?: string;
+  environments?: StoredRecord[];
 }) {
   return (
     <span className="deck-display">
@@ -94,6 +97,13 @@ export function DeckDisplay({
           {String(type.family ?? "")}
           {type.variant ? ` · ${String(type.variant)}` : ""}
         </small>
+        {environments && (
+          <EnvironmentSummary
+            environment={environments.find(
+              (environment) => environment.id === type.environment_id,
+            )}
+          />
+        )}
       </span>
     </span>
   );

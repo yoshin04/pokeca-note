@@ -22,6 +22,7 @@ export function DeckTypesPage({
     | "rows"
     | "role"
     | "message"
+    | "current"
   >;
 }) {
   const {
@@ -48,6 +49,8 @@ export function DeckTypesPage({
       onEdit={(id) => setPage(id ? "deck-edit" : "deck-new", id ?? "new")}
       onList={() => setPage("deck-types")}
       types={rows("deck_types")}
+      environments={rows("environments")}
+      current={model.current}
       user={user}
       role={role}
       onDirty={model.markDirty}

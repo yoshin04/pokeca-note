@@ -1,5 +1,5 @@
 begin;
-select plan(12);
+select plan(22);
 insert into auth.users(id) values('61616161-6161-6161-6161-616161616161'),('62626262-6262-6262-6262-626262626262'),('63636363-6363-6363-6363-636363636363');
 update profiles set role='admin' where id='63636363-6363-6363-6363-636363636363';
 insert into decks(id,owner,family,variant,name,environment_id,code) values('71717171-7171-7171-7171-717171717171','61616161-6161-6161-6161-616161616161','旧系統','旧型','旧構築版','00000000-0000-0000-0000-000000000001','OLD-CODE');
@@ -12,7 +12,17 @@ select set_config('request.jwt.claims','{"sub":"61616161-6161-6161-6161-61616161
 select is((select count(*)::int from deck_types where owner is null),5,'common type choices available without card lists');
 select throws_ok($$select edit_deck_type('60000000-0000-0000-0000-000000000001','{"family":"改","variant":"","name":"改","icon":"改"}')$$,'P0001','forbidden','guest cannot modify shared type via nullable owner');
 select lives_ok($$insert into deck_types(id,family,variant,name,icon) values('73737373-7373-7373-7373-737373737373','ドラパルト','研究型','研究型','ド')$$,'guest registers own type without construction');
+select is((select environment_id from deck_types where id='73737373-7373-7373-7373-737373737373'),'00000000-0000-0000-0000-000000000001'::uuid,'legacy insert defaults to current');
+select lives_ok($$update deck_types set environment_id='00000000-0000-0000-0000-000000000002' where id='73737373-7373-7373-7373-737373737373'$$,'owner can choose extra');
+select is((select environment_id from deck_types where id='73737373-7373-7373-7373-737373737373'),'00000000-0000-0000-0000-000000000002'::uuid,'extra persisted');
+select throws_ok($$update deck_types set environment_id='99999999-9999-9999-9999-999999999999' where id='73737373-7373-7373-7373-737373737373'$$,'23503',null,'unknown environment rejected by foreign key');
 select lives_ok($$select edit_deck_type('73737373-7373-7373-7373-737373737373','{"family":"ドラパルト","variant":"研究改","name":"研究改","icon":"ド"}')$$,'owner edits type');
+select is((select environment_id from deck_types where id='73737373-7373-7373-7373-737373737373'),'00000000-0000-0000-0000-000000000002'::uuid,'legacy edit preserves chosen extra');
+select lives_ok($$select edit_deck_type('73737373-7373-7373-7373-737373737373','{"family":"ドラパルト","variant":"研究改","name":"研究改","icon":"ド","environment_id":"00000000-0000-0000-0000-000000000001"}')$$,'RPC switches to standard');
+select is((select environment_id from deck_types where id='73737373-7373-7373-7373-737373737373'),'00000000-0000-0000-0000-000000000001'::uuid,'RPC persists standard');
+select throws_ok($$select edit_deck_type('73737373-7373-7373-7373-737373737373','{"environment_id":null}')$$,'P0001','レギュレーションを選択してください','explicit null rejected');
+select is((select environment_id from deck_types where id='60000000-0000-0000-0000-000000000001'),null::uuid,'schema migration does not backfill samples');
+select is((select environment_id from documents where id='72727272-7272-7272-7272-727272727272'),'00000000-0000-0000-0000-000000000001'::uuid,'document environment remains independent');
 select lives_ok($$select edit_document('72727272-7272-7272-7272-727272727272',1,'{"title":"種類指定","kind":"matchup","scope":"private","environment_id":"00000000-0000-0000-0000-000000000001","body":{},"plain":"旧本文","metadata":{"unifiedBodyVersion":1,"deckTypeVersion":1,"used_type":{"id":"73737373-7373-7373-7373-737373737373","family":"ドラパルト","variant":"研究改","name":"研究改","icon":"ド"},"from":"ドラパルト / 研究改"}}')$$,'type selection saves without requiring deck version');
 select is((select metadata ? 'deckSnapshot' from documents where id='72727272-7272-7272-7272-727272727272'),false,'hidden construction does not enter new sharing');
 select is((select metadata->>'deck' from legacy_deck_links where document_id='72727272-7272-7272-7272-727272727272'),'71717171-7171-7171-7171-717171717171','old construction link retained privately');

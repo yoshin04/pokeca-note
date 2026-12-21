@@ -1,6 +1,9 @@
 import { chooseSelect, choosePokemon } from "./choose-select";
 // Existing cross-screen flows explicitly discard unsaved form edits when navigating.
 import { test, expect } from "@playwright/test";
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (d) => d.accept());
   // Test-only public fixture source; never writes binary assets or touches cloud DB.
@@ -12,9 +15,9 @@ test.beforeEach(async ({ page }) => {
           { id: 477, name: "ヨノワール" },
           { id: 887, name: "ドラパルト" },
           { id: 1021, name: "タケルライコ" },
-          { id: 10034, name: "メガリザードンX" },
-          { id: 10035, name: "メガリザードンY" },
-          { id: 10294, name: "メガゲッコウガ" },
+          { id: 10034, name: "メガリザードンX", english: "charizard-mega-x" },
+          { id: 10035, name: "メガリザードンY", english: "charizard-mega-y" },
+          { id: 10294, name: "メガゲッコウガ", english: "greninja-mega" },
         ],
       }),
     );
@@ -784,11 +787,9 @@ for (const width of [375, 1440])
       { id: 10034, name: "メガリザードンX" },
       { id: 10035, name: "メガリザードンY" },
     ]);
-    const row = page
-      .locator(".type-grid article")
-      .filter({
-        has: page.getByRole("heading", { name: family, exact: true }),
-      });
+    const row = page.locator(".type-grid article").filter({
+      has: page.getByRole("heading", { name: family, exact: true }),
+    });
     await row.getByRole("button", { name: "この種類・型を編集" }).click();
     await expect(
       page.locator(
@@ -1215,3 +1216,69 @@ test("server session revocation clears the current UI and returns to login", asy
     await admin.auth.admin.deleteUser(id);
   }
 });
+for (const width of [375, 1440])
+  test(`deck regulation persists with real local DB at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.addInitScript(
+      ({ session }) =>
+        localStorage.setItem("sb-127-auth-token", JSON.stringify(session)),
+      { session },
+    );
+    await page.goto("http://127.0.0.1:5184");
+    await page.getByRole("button", { name: "デッキ種類", exact: true }).click();
+    await page
+      .getByRole("button", { name: "＋ デッキ種類を登録", exact: true })
+      .click();
+    const select = page.getByRole("combobox", {
+      name: "レギュレーション",
+      exact: true,
+    });
+    await expect(select).toContainText("Hレギュ");
+    await page
+      .getByLabel("デッキ系統", { exact: true })
+      .fill(`環境試験${width}`);
+    await chooseSelect(select, { label: "エクストラ" });
+    await expect(page.locator(".environment-summary")).toContainText(
+      "標準マーク制限なし",
+    );
+    await page
+      .getByRole("button", { name: "デッキ種類を保存", exact: true })
+      .click();
+    const row = page.locator("article").filter({
+      has: page.getByRole("heading", {
+        name: `環境試験${width}`,
+        exact: true,
+      }),
+    });
+    await expect(row.locator(".environment-summary")).toContainText(
+      "エクストラ",
+    );
+    const saved = await admin
+      .from("deck_types")
+      .select("environment_id")
+      .eq("owner", userId)
+      .eq("name", `環境試験${width}`)
+      .single();
+    expect(saved.error).toBeNull();
+    expect(saved.data?.environment_id).toBe(
+      "00000000-0000-0000-0000-000000000002",
+    );
+    await page.reload();
+    await page.getByRole("button", { name: "デッキ種類", exact: true }).click();
+    await row
+      .getByRole("button", { name: "この種類・型を編集", exact: true })
+      .click();
+    await expect(select).toContainText("エクストラ");
+    await chooseSelect(select, { label: "Hレギュ（本人指定） · 現行" });
+    await page
+      .getByRole("button", { name: "デッキ種類を保存", exact: true })
+      .click();
+    await expect(row.locator(".environment-summary")).toContainText("H・I・J");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  });

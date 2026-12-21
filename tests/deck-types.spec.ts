@@ -23,6 +23,17 @@ for (const size of [
     await page
       .getByRole("button", { name: "＋ デッキ種類を登録", exact: true })
       .click();
+    await expect(
+      page.getByRole("combobox", { name: "レギュレーション", exact: true }),
+    ).toContainText("Hレギュ");
+    await expect(page.locator(".environment-summary")).toContainText("H・I・J");
+    await chooseSelect(
+      page.getByRole("combobox", { name: "レギュレーション", exact: true }),
+      { label: "エクストラ" },
+    );
+    await expect(page.locator(".environment-summary")).toContainText(
+      "標準マーク制限なし",
+    );
     await page.getByLabel("デッキ系統", { exact: true }).fill("ドラパルト");
     await page.getByLabel("型の名前（任意）").fill("研究ドラパ");
     await page.getByRole("button", { name: "アイコンド", exact: true }).click();
@@ -32,7 +43,18 @@ for (const size of [
     const row = page.locator("article").filter({
       has: page.getByRole("heading", { name: "研究ドラパ", exact: true }),
     });
+    await expect(row.locator(".environment-summary")).toContainText(
+      "エクストラ",
+    );
+    await page.reload();
     await row.getByRole("button", { name: "この種類・型を編集" }).click();
+    await expect(
+      page.getByRole("combobox", { name: "レギュレーション", exact: true }),
+    ).toContainText("エクストラ");
+    await chooseSelect(
+      page.getByRole("combobox", { name: "レギュレーション", exact: true }),
+      { label: "Hレギュ（本人指定） · 現行" },
+    );
     await page
       .getByRole("textbox", { name: "型の名前（任意）", exact: true })
       .fill("研究ドラパ改");
