@@ -57,10 +57,15 @@ begin
  return begin_private_study_copy(source,null,expected_revision);
 end$$;
 create or replace function public.share_snapshot(source uuid,target uuid) returns uuid language plpgsql security definer set search_path=public as $$
-declare rev integer;
+declare rev integer; job jsonb;
 begin
  select revision into rev from documents where id=source and owner=auth.uid();
- return share_study_reference(source,target,rev);
+ if target is not null then return share_study_reference(source,target,rev); end if;
+ -- Preserve the old image-free private-copy RPC contract as well as the UI path.
+ job=begin_snapshot(source,null,rev);
+ if jsonb_array_length(job->'files')>0 then raise exception '画像付き複製はbegin_snapshotで準備しStorageコピー後にfinish_snapshotを実行してください'; end if;
+ perform finish_snapshot((job->>'id')::uuid);
+ return (job->>'id')::uuid;
 end$$;
 
 -- Grant-only readers see reviews explicitly bound to their practice, never private
