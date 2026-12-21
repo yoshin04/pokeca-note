@@ -34,18 +34,22 @@ DBで新規共有を停止する必要がある場合は[限定停止SQL](../sup
 
 ## 検証状態
 
-[PR #6](https://github.com/yoshin04/pokeca-note/pull/6)はPR #5上のstackで、mergeしない。
+[PR #6](https://github.com/yoshin04/pokeca-note/pull/6)はPR #5上のstackで、mergeしない。配信sourceは `5541138841164742a97976656241dc3d9cbbdfdb`、本番は[既存Pages](https://pokeca-note.pages.dev/)、固定deploymentは[850bc0e7](https://850bc0e7.pokeca-note.pages.dev)。
 
 - 型/lint/unit37件/依存境界/通常build/公開source監査/cloud設定隔離/Pages build隔離が成功。
-- 隔離GitHub Supabaseで11ファイル213 assertionsが成功し、新規参照共有のAuth/REST/Storage、12並列共有の関連一件・資料一件・画像不変、原本編集反映、参照画像のみのsigned取得、非参加/未承認拒否、レビュー、共有解除、参加取消、DB先行削除と回収記録の再試行を確認した。旧非公開コピー/独立した旧固定版/会員・session回帰も成功した。
-- コア会員による他回レビュー拒否とprivate再変更後のgrant維持、旧null-target非公開コピーRPCの互換を追加し、最新headで再検証中。
+- 隔離GitHub Supabaseで11ファイル220 assertionsが成功し、新規参照共有のAuth/REST/Storage、12並列共有の関連一件・資料一件・画像不変、原本編集反映、参照画像のみのsigned取得、非参加/未承認拒否、レビュー、共有解除、参加取消、DB先行削除と回収記録の再試行を確認した。旧非公開コピー/独立した旧固定版/会員・session回帰も成功した。
+- コア会員による他回レビュー拒否、private再変更後のgrant維持、旧null-target非公開コピーRPCの互換も成功。
 - 375px/1440pxの新規2件で同tick共有連打、関連一件・資料一件、原本保存再編集、練習から最新原本を開く、回別レビュー、共有解除と元保持、削除確認・元削除を確認。既存モバイル4件と明示保存5件も成功。LAN origin未指定の任意1件はskip。
 - 監査済み公開buildで320/375/1440pxの画像初回保存→共有連打→同じ原本の再編集→練習から最新を開く→共有解除の3件が成功。375/1440pxで実配信CSV/PNGを使う既存メガ候補/保存再編集2件も成功。Auth/REST/Storageはブラウザ内の架空fixtureへ隔離し、本人データへ書き込まない。
 - SP/PC撮影画面を実見し、横overflowなしを確認した。実スマホ/OS IME/本人Google操作は未検証。
 
-隔離CI初回で原本行のSELECT拒否を検出し、既存INSERT RETURNING用のinline policyを保持したままgrant用policyを追加して解消した。HTTP fixtureの必須location漏れも修正済み。実DBブラウザ回帰の追加初回では15件が成功し、旧コピー件数の期待と外部デモサーバ前提の2件が失敗したため、新仕様の件数とCI内デモ起動・現行表示へ合わせて再実行中。任意のローカル画像資材2件と実LAN1件は環境条件によりskipする。
+隔離CI初回で原本行のSELECT拒否を検出し、既存INSERT RETURNING用のinline policyを保持したままgrant用policyを追加して解消した。HTTP fixtureの必須location漏れ、旧コピー件数の期待、外部デモサーバ前提と旧表示文言も修正した。最終の実DBブラウザ回帰は17件成功、任意のローカル画像資材2件と実LAN1件は環境条件によりskip。[配信sourceのCI](https://github.com/yoshin04/pokeca-note/actions/runs/50709270529)は両job成功で、実DBの保存前画像・応答喪失後の再送・再編集・レビュー・旧資料保全・レギュ/メガ・ローカルPKCE等も含む。
 
-クラウドは既存pokeca名、二つのcloud envのref一致、前migration、旧snapshotの元ID列なし、非公開バケットをread-only監査した。まだschema適用と既存Pages（`https://pokeca-note.pages.dev/`）の配信はしていない。
+クラウドは既存pokeca名、二つのcloud envのref一致、前migration、旧snapshotの元ID列とdocuments自己参照FKなし、非公開バケットをread-only監査した。rollbackリハーサル後に `202612210001` をtransactionで適用し、既存documents/decks/deck_types/profiles/threads/comments/legacy_archives/legacy_deck_links/snapshot_jobsとStorage metadataの前後fingerprint不変を確認した。threadsの追加practice_idは比較時だけ除外して既存内容を照合した。既存の座学・重複・旧固定版・実画像を削除/統合/更新せず、試験用データもcloudへ作成していない。適用後のmigration checksum・RLS・Storage・レビュー等14条件が成功した。
+
+既存無料Pagesへ静的5ファイルを配信し、HTML/JS/CSSが監査済みdistとbyte一致、CSP・nosniff・callback 200/no-storeを確認した。本番URLの12 browser試験が成功し、320/375/1440pxの画像初回保存→参照共有→原本再編集→共有解除、Auth/callback/会員表示、実CSV/PNGのメガ候補回帰を確認した。Auth/REST/Storageは架空fixtureであり、実本人データの操作試験とは区別する。実クラウドの匿名23条件（17テーブル・4RPC・2Storage一覧）は空または拒否だった。本番SP/PCの画面も撮影して実見した。画像は公開差分へ同梱しない。
+
+直前の正常配信は[固定URL c680856a](https://c680856a.pokeca-note.pages.dev)、source `2405dcf0b57ad25ce9e0c0e4cf35f395224345fa`。保持中のdeploymentへPagesだけRollback可能。追加DB/grant/回別レビュー/回収記録を破棄せず、旧版の共有・削除は前述の安全な拒否になる。約973KBのJS chunk警告、signed URLの期限内残存、既取得内容の端末cache、実機OS IME/本人Google未検証は継続する。
 
 ## ローカル環境の復旧状況
 
