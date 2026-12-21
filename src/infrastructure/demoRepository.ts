@@ -132,6 +132,12 @@ export function createDemoRepository(
         throw Error("レギュレーションを選択してください");
     }
     const rows = state[table] ?? [];
+    if (table === "participants") {
+      const existing = rows.find(
+        (p) => p.practice_id === row.practice_id && p.user_id === row.user_id,
+      );
+      if (existing) return existing;
+    }
     const id = String(row.id ?? localId());
     const old = rows.find((r) => r.id === id);
     if (table === "documents" && old && row.id && row.revision === undefined)

@@ -1512,3 +1512,56 @@ button[aria-busy="true"] { cursor: progress; }
 button:active { transform: translateY(1px); }
 button[aria-pressed="true"] { outline: 2px solid var(--accent, #245b47); outline-offset: 1px; }
 .notice[data-tone="pending"] { border-color: #6b7280; color: inherit; }
+
+.practice-members {
+  min-width: 0;
+}
+.practice-member-options {
+  max-height: 23rem;
+  overflow-y: auto;
+  margin-block: 0.75rem;
+}
+.practice-member-option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  margin-block: 0.4rem;
+  border: 1px solid #bac7df;
+  border-radius: 0.6rem;
+  min-height: 52px;
+  cursor: pointer;
+}
+.practice-member-option input {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  margin: 0;
+}
+.practice-member-option span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.practice-member-option small {
+  display: block;
+}
+.practice-member-option:has(input:checked) {
+  background: #edf3ff;
+  border-color: #203d78;
+}
+.practice-member-option:has(input:disabled) {
+  background: #f2f3f6;
+  cursor: default;
+}
+.practice-member-current {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.practice-member-current span {
+  min-width: 0;
+  max-width: 100%;
+}
