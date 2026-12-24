@@ -18,3 +18,5 @@ SPはChrome実ブラウザの375px viewportで選択・入力・スクリーン�
 ## 配信とrollback
 
 削除機能PR #10上のstacked PRです。merge順は#10→本PRで、mergeは本人判断です。追加migration `202612240002` は既存pokecaとの一致とtransaction予行・rollback確認後に適用します。停止時は直前の削除版Pagesへ静的rollbackし、投稿済みthreads/commentsと既存保護表は保持します。関数を戻す場合も既存記録をdropせず、新UIからの投稿を停止する範囲に留めます。
+
+公開済みsourceは `4ee51cc27ca88a267d7e19ab4a3743c97a9f4161`、固定deploymentは [6a36603d](https://6a36603d.pokeca-note.pages.dev)。本番buildのSP/PC操作2件とAuth回帰7件が成功しました。本人資料を使わず通信はfixtureで隔離しており、本番の実資料への投稿試験とは区別します。[配信・migration保持検証・rollback記録](production-deployment.md#文章選択レビュー2026-12-24)を参照してください。

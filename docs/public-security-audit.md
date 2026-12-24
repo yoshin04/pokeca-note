@@ -27,3 +27,9 @@ private Storageはdocument ID単位RLSと参照画像判定を使用。所有者
 `node scripts/audit-reachable-history.mjs`、`npm run audit:public`、`npm audit`、`npm run build:pages`、`npm run audit:pages`、型/lint/unit/architecture、`supabase/tests/*.sql`と削除ブラウザ試験で追試できます。履歴監査は取得ref集合に限り、GitHubの削除済み／到達不能オブジェクトや外部fork・cacheは対象外です。秘密が見つかった場合は値を公開せずprivate経路で種類・場所・失効要否を報告し、削除commitだけで解決とは扱いません。今回秘密rotationや課金・広い権限変更はありません。
 
 参考：[Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)、[Storage access control](https://supabase.com/docs/guides/storage/security/access-control)、[signed URLの失効](https://supabase.com/docs/guides/storage/security/signing-keys)。署名URLは期限までポリシー再評価を行わないという公式仕様と、コードの120秒設定を区別しています。
+
+## 最終追試
+
+追加実装を含むreachable508 blobとreachable53 commitのmetadataを再確認し、検査した秘密パターンの一致は0でした。commit identityの非placeholder表記はgeneric bot/noreplyに分類され、メール値をレポートへ転記していません。匿名Storage一覧は200かつ0行、公開Auth設定のGoogle有効をread-onlyで確認しました。追加の隔離ブラウザ試験では、保存本文内のHTML風文字列はescapeされた文字列となり、javascriptプロトコルのlinkにactive hrefは付きませんでした。
+
+追加PR #11の投稿RPCはsecurity invokerで、既存thread/comment RLS・アンカーtriggerを再利用します。匿名executeなし・authenticated executeのみであり、別資料アンカー・別練習回投稿/読取・停止者・匿名の拒否、旧固定版の権限保持、初回投稿のatomicityと同一request再送の一意性をSQLで検証しています。[追加仕様](selected-text-review.md)を参照してください。
