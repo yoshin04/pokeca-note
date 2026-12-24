@@ -251,19 +251,20 @@ for (const width of [320, 375, 1440])
     await expect(
       page.getByRole("button", { name: "この座学を削除", exact: true }),
     ).toHaveCount(2);
-    const oldCopy = page
-      .getByRole("article")
-      .filter({
-        has: page.getByRole("heading", {
-          name: "公開fixture旧固定版",
-          exact: true,
-        }),
-      });
+    const oldCopy = page.getByRole("article").filter({
+      has: page.getByRole("heading", {
+        name: "公開fixture旧固定版",
+        exact: true,
+      }),
+    });
     await oldCopy
       .getByRole("button", { name: "この座学を削除", exact: true })
       .click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("検証用の共有先");
+    await page.screenshot({
+      path: `test-results/pages-list-delete-dialog-${width}.png`,
+    });
     await dialog.getByLabel("削除の影響を確認しました").check();
     await dialog.press("Enter");
     expect(deletionAttempts).toBe(0);
@@ -283,6 +284,7 @@ for (const width of [320, 375, 1440])
       page.getByRole("button", { name: /ドラパルト.*1件の座学/ }),
     ).toBeVisible();
     await page.getByRole("button", { name: /ドラパルト.*1件の座学/ }).click();
+    await page.locator(".document-grid article").scrollIntoViewIfNeeded();
     await page.screenshot({
       path: `test-results/pages-list-delete-${width}.png`,
       fullPage: true,
