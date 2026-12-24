@@ -65,9 +65,19 @@ for (const width of [320, 375, 1440])
             type: "paragraph",
             content: [{ type: "text", text: "😀選択する本文と残す文章" }],
           },
+          {
+            type: "paragraph",
+            content: [
+              {
+                type: "text",
+                text: "https://example.invalid/reference?private=kept#chapter",
+              },
+            ],
+          },
         ],
       },
-      plain: "😀選択する本文と残す文章",
+      plain:
+        "😀選択する本文と残す文章\nhttps://example.invalid/reference?private=kept#chapter",
       metadata: {
         unifiedBodyVersion: 1,
         deckTypeVersion: 1,
@@ -199,7 +209,14 @@ for (const width of [320, 375, 1440])
       .locator("..")
       .getByRole("button", { name: "読む・レビュー" })
       .click();
-    const paragraph = page.locator(".tiptap p");
+    await expect(page.locator(".bookmark-card")).toHaveCount(1);
+    await expect(
+      page.getByRole("link", { name: "example.invalidを開く", exact: true }),
+    ).toHaveAttribute(
+      "href",
+      "https://example.invalid/reference?private=kept#chapter",
+    );
+    const paragraph = page.locator(".tiptap p").first();
     await paragraph.scrollIntoViewIfNeeded();
     const coords = await paragraph.evaluate((el) => {
       const r = document.createRange();
