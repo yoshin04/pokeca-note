@@ -7,7 +7,7 @@ import {
   importCardList,
   totalCards,
 } from "./legacyCards";
-import { deckParts, taxonomy } from "../library/libraryTaxonomy";
+import { taxonomy } from "../library/libraryTaxonomy";
 describe("builder and dependent filters", () => {
   it("counts, validates, and round-trips an explicitly local list", () => {
     const cards = [
@@ -36,21 +36,21 @@ describe("builder and dependent filters", () => {
       "未接続",
     );
   });
-  it("only suggests variants attached to their family", () => {
+  it("only suggests variants from accessible saved classification", () => {
     const map = taxonomy(
       [
         {
           id: "a",
-          metadata: { from: "ドラパルト / ボム", to: "ライコ / 標準" },
+          metadata: {
+            used_type: { id: "t", family: "ドラパルト", variant: "ボム" },
+            opponent_type: { id: "o", family: "ライコ", variant: "標準" },
+          },
         },
       ],
-      [{ id: "b", family: "ドラパルト", variant: "バシャ" }],
+      [{ id: "hidden", family: "秘密", variant: "非公開" }],
     );
-    expect([...map.get("ドラパルト")!]).toEqual(["バシャ", "ボム"]);
+    expect([...map.get("ドラパルト")!]).toEqual(["ボム"]);
     expect([...map.get("ライコ")!]).toEqual(["標準"]);
-    expect(deckParts("ドラパルト／ボム")).toEqual({
-      family: "ドラパルト",
-      variant: "ボム",
-    });
+    expect(map.has("秘密")).toBe(false);
   });
 });

@@ -39,6 +39,9 @@ for (const width of [375, 1440])
       localStorage.setItem("pokeca-demo-v1", JSON.stringify(s));
     });
     await page.reload();
+    await page
+      .getByRole("button", { name: "すべての座学を見る", exact: true })
+      .click();
     await page.getByRole("button", { name: "読む・レビュー" }).click();
     const paragraph = page.locator(".tiptap p").nth(1);
     await paragraph.scrollIntoViewIfNeeded();

@@ -165,6 +165,9 @@ for (const width of [375, 1440])
     });
     await page.goto(base);
     await page
+      .getByRole("button", { name: "すべての座学を見る", exact: true })
+      .click();
+    await page
       .getByText("公開fixture原本", { exact: true })
       .locator("..")
       .getByRole("button", { name: "読む・レビュー" })

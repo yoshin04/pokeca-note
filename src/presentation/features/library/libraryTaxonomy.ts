@@ -1,24 +1,75 @@
 import type { StoredRecord } from "../../../application/records/stored-record";
-export const deckParts = (value: unknown) => {
-  const [family = "", ...rest] = String(value ?? "").split(/\s*[/／]\s*/);
-  return { family, variant: rest.join(" / ") };
-};
-export function taxonomy(documents: StoredRecord[], decks: StoredRecord[]) {
-  const map = new Map<string, Set<string>>();
-  const add = (family: string, variant: string) => {
-    if (!family) return;
-    const set = map.get(family) ?? new Set<string>();
-    if (variant) set.add(variant);
-    map.set(family, set);
+export const UNCLASSIFIED = "unset";
+// Exact registered fields only; display labels never define a family.
+export function studyDeck(
+  doc: StoredRecord,
+  side: "used" | "opponent",
+  types: StoredRecord[],
+  decks: StoredRecord[],
+) {
+  const m = (doc.metadata ?? {}) as Record<string, unknown>;
+  const key = side === "used" ? "deck" : "opponent";
+  const saved = m[side + "_type"] ?? m[key + "Snapshot"];
+  const type =
+    saved && typeof saved === "object"
+      ? (saved as StoredRecord)
+      : (types.find((t) => t.id === m[key]) ??
+        decks.find((t) => t.id === m[key]));
+  return {
+    family:
+      typeof type?.family === "string" && type.family
+        ? type.family
+        : UNCLASSIFIED,
+    variant: String(type?.variant ?? ""),
+    type,
   };
-  for (const deck of decks)
-    add(String(deck.family ?? ""), String(deck.variant ?? ""));
-  for (const doc of documents) {
-    const m = doc.metadata as Record<string, unknown>;
-    for (const key of ["from", "to"]) {
-      const p = deckParts(m?.[key]);
-      add(p.family, p.variant);
+}
+export function dictionary(
+  documents: StoredRecord[],
+  types: StoredRecord[],
+  decks: StoredRecord[],
+) {
+  const groups = new Map<
+    string,
+    {
+      family: string;
+      count: number;
+      type?: StoredRecord;
+      variants: Set<string>;
     }
+  >();
+  for (const doc of new Map(documents.map((d) => [d.id, d])).values()) {
+    const { family, variant, type } = studyDeck(doc, "used", types, decks);
+    const group = groups.get(family) ?? {
+      family,
+      count: 0,
+      type,
+      variants: new Set<string>(),
+    };
+    group.count++;
+    if (variant) group.variants.add(variant);
+    groups.set(family, group);
   }
+  return [...groups.values()].sort((a, b) =>
+    a.family === UNCLASSIFIED
+      ? 1
+      : b.family === UNCLASSIFIED
+        ? -1
+        : a.family.localeCompare(b.family, "ja"),
+  );
+}
+export function taxonomy(
+  documents: StoredRecord[],
+  types: StoredRecord[],
+  decks: StoredRecord[] = [],
+) {
+  const map = new Map<string, Set<string>>();
+  for (const doc of documents)
+    for (const side of ["used", "opponent"] as const) {
+      const { family, variant } = studyDeck(doc, side, types, decks);
+      const variants = map.get(family) ?? new Set<string>();
+      if (variant) variants.add(variant);
+      map.set(family, variants);
+    }
   return map;
 }

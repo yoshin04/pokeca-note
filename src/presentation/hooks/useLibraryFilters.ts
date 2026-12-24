@@ -1,5 +1,9 @@
-import { useState } from "react";
-import { deckParts, taxonomy } from "../features/library/libraryTaxonomy";
+import { useEffect, useState } from "react";
+import {
+  decodeLibraryState,
+  encodeLibraryState,
+} from "../features/library/libraryFilterState";
+import { studyDeck, taxonomy } from "../features/library/libraryTaxonomy";
 import type { StoredRecord } from "../../application/records/stored-record";
 import { formatOf } from "../../domain/regulations/regulation";
 import { unifiedBody } from "../features/studies/editorDocument";
@@ -15,15 +19,47 @@ export function useLibraryFilters(
   current: string,
   mine?: string,
 ) {
-  const [query, setQuery] = useState("");
-  const [formatFilter, setFormatFilter] = useState("スタンダード"),
-    [envFilter, setEnvFilter] = useState(""),
-    [kindFilter, setKindFilter] = useState(""),
-    [statusFilter, setStatusFilter] = useState(""),
-    [fromFilter, setFromFilter] = useState(""),
-    [toFilter, setToFilter] = useState(""),
-    [fromVariant, setFromVariant] = useState(""),
-    [toVariant, setToVariant] = useState("");
+  const read = () =>
+    decodeLibraryState(new URLSearchParams(location.search).get("library"));
+  const [filters, setFilters] = useState(read);
+  useEffect(() => {
+    const pop = () => setFilters(read());
+    window.addEventListener("popstate", pop);
+    return () => window.removeEventListener("popstate", pop);
+  }, []);
+  const update = (changes: Record<string, string>) => {
+    const next = { ...read(), ...changes };
+    const url = new URL(location.href);
+    url.searchParams.set("library", encodeLibraryState(next));
+    history.pushState(
+      {
+        ...history.state,
+        pokecaIndex: Number(history.state?.pokecaIndex ?? 0) + 1,
+      },
+      "",
+      url,
+    );
+    setFilters(next);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  };
+  const query = filters.query ?? "",
+    setQuery = (query: string) => update({ query });
+  const formatFilter = filters.format ?? "",
+    setFormatFilter = (format: string) => update({ format });
+  const envFilter = filters.env ?? "",
+    setEnvFilter = (env: string) => update({ env });
+  const kindFilter = filters.kind ?? "",
+    setKindFilter = (kind: string) => update({ kind });
+  const statusFilter = filters.status ?? "",
+    setStatusFilter = (status: string) => update({ status });
+  const fromFilter = filters.from ?? "",
+    setFromFilter = (from: string) => update({ from, fromVariant: "" });
+  const toFilter = filters.to ?? "",
+    setToFilter = (to: string) => update({ to, toVariant: "" });
+  const fromVariant = filters.fromVariant ?? "",
+    setFromVariant = (fromVariant: string) => update({ fromVariant });
+  const toVariant = filters.toVariant ?? "",
+    setToVariant = (toVariant: string) => update({ toVariant });
 
   const environmentOf = (r: StoredRecord) =>
     rows("environments").find((e) => e.id === r.environment_id);
@@ -33,17 +69,19 @@ export function useLibraryFilters(
     const e = environmentOf(r);
     return `${formatOf(e)} · ${str(e, "name")}${formatOf(e) === "スタンダード" && r.environment_id !== current ? " · 過去環境" : ""}`;
   };
-  const visibleDocuments = rows("documents").filter((r) => {
+  const visibleDocuments = [
+    ...new Map(rows("documents").map((r) => [r.id, r])).values(),
+  ].filter((r) => {
     if ((mine ? r.owner !== mine : r.published === false) || !matchesFormat(r))
       return false;
-    const m = r.metadata as Record<string, unknown>;
-    const from = deckParts(m.from),
-      to = deckParts(m.to);
+    const m = (r.metadata ?? {}) as Record<string, unknown>;
+    const from = studyDeck(r, "used", rows("deck_types"), rows("decks")),
+      to = studyDeck(r, "opponent", rows("deck_types"), rows("decks"));
     return (
       (!envFilter || r.environment_id === envFilter) &&
       (!kindFilter || r.kind === kindFilter) &&
       (!statusFilter || m.status === statusFilter) &&
-      (!fromFilter || from.family === fromFilter) &&
+      (!fromFilter || fromFilter === "all" || from.family === fromFilter) &&
       (!fromVariant || from.variant === fromVariant) &&
       (!toFilter || to.family === toFilter) &&
       (!toVariant || to.variant === toVariant) &&
@@ -52,21 +90,27 @@ export function useLibraryFilters(
         .includes(query.toLowerCase())
     );
   });
-  const deckTaxonomy = taxonomy(
-    rows("documents").filter(matchesFormat),
-    rows("deck_types"),
+  const libraryDocuments = rows("documents").filter(
+    (r) =>
+      (mine ? r.owner === mine : r.published !== false) && matchesFormat(r),
   );
-  const clearFilters = () => {
-    setQuery("");
-    setFormatFilter("");
-    setEnvFilter("");
-    setKindFilter("");
-    setStatusFilter("");
-    setFromFilter("");
-    setFromVariant("");
-    setToFilter("");
-    setToVariant("");
-  };
+  const deckTaxonomy = taxonomy(
+    libraryDocuments,
+    rows("deck_types"),
+    rows("decks"),
+  );
+  const clearFilters = () =>
+    update({
+      query: "",
+      format: "",
+      env: "",
+      kind: "",
+      status: "",
+      from: "",
+      fromVariant: "",
+      to: "",
+      toVariant: "",
+    });
   const chips = [
     ...(query ? [{ label: `検索：${query}`, clear: () => setQuery("") }] : []),
     ...(formatFilter
@@ -92,10 +136,9 @@ export function useLibraryFilters(
     ...(fromFilter
       ? [
           {
-            label: `使用：${fromFilter}`,
+            label: `使用：${fromFilter === "unset" ? "未分類・未設定" : fromFilter === "all" ? "すべて" : fromFilter}`,
             clear: () => {
               setFromFilter("");
-              setFromVariant("");
             },
           },
         ]
@@ -106,10 +149,9 @@ export function useLibraryFilters(
     ...(toFilter
       ? [
           {
-            label: `相手：${toFilter}`,
+            label: `相手：${toFilter === "unset" ? "未分類・未設定" : toFilter}`,
             clear: () => {
               setToFilter("");
-              setToVariant("");
             },
           },
         ]
@@ -120,6 +162,7 @@ export function useLibraryFilters(
   ];
 
   return {
+    libraryDocuments,
     query,
     setQuery,
     formatFilter,
