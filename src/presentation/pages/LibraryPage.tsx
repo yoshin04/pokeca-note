@@ -1,3 +1,6 @@
+import { useRef } from "react";
+import { useServices } from "../ServicesContext";
+import { DeleteStudyControl } from "../features/studies/DeleteStudyControl";
 import { Button, Input } from "../../shared/ui/Controls";
 import { SelectControl } from "../../shared/ui/Select";
 
@@ -31,6 +34,9 @@ export function LibraryPage({
 }: {
   model: Pick<
     AppController,
+    | "user"
+    | "membershipStatus"
+    | "setError"
     | "formatFilter"
     | "setFormatFilter"
     | "libraryDocuments"
@@ -94,6 +100,8 @@ export function LibraryPage({
     chips,
     message,
   } = model;
+  const { drafts } = useServices();
+  const results = useRef<HTMLParagraphElement>(null);
   const index = dictionary(visibleDocuments, rows("deck_types"), rows("decks"));
   const usedVariants =
     dictionary(model.libraryDocuments, rows("deck_types"), rows("decks")).find(
@@ -321,7 +329,12 @@ export function LibraryPage({
           </label>
         </div>
       </details>
-      <p className="result-count" aria-live="polite">
+      <p
+        ref={results}
+        tabIndex={-1}
+        className="result-count"
+        aria-live="polite"
+      >
         {visibleDocuments.length}件の座学 / 閲覧可能な
         {new Set(model.libraryDocuments.map((d) => d.id)).size}件
       </p>
@@ -356,6 +369,24 @@ export function LibraryPage({
               </div>
               <p>{str(r, "plain").slice(0, 140)}</p>
               <Button onClick={() => open(r, true)}>読む・レビュー</Button>
+              {r.owner === model.user &&
+                model.membershipStatus === "active" && (
+                  <DeleteStudyControl
+                    document={r}
+                    rows={rows}
+                    afterDelete={async () => {
+                      await drafts.clear(`${model.user}/${r.id}`);
+                      const draft = await drafts.read(`${model.user}/new`);
+                      if (draft?.id === r.id)
+                        await drafts.clear(`${model.user}/new`);
+                    }}
+                    onWarning={model.setError}
+                    onDeleted={async () => {
+                      await message();
+                      requestAnimationFrame(() => results.current?.focus());
+                    }}
+                  />
+                )}
             </article>
           ))}
         </div>
