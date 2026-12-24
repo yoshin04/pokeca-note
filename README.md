@@ -111,3 +111,5 @@ domainの業務別配置と保存DTOの分離は [ADR 0003](docs/adr/0003-busine
 座学の使用デッキ索引・分類・件数と検証範囲は[座学辞書ガイド](docs/study-deck-dictionary.md)を参照してください。
 
 座学一覧では投稿主のカードからも、詳細と同じ影響確認を経て座学を削除できます。共有解除とは異なる原本削除です。権限・旧固定版・画像回収・rollbackは[座学の削除](docs/study-deletion.md)を参照してください。
+
+本文の単独URLはドメイン・URL・開く操作のカードになります。外部ページの自動取得や本文の書換えは行いません。[URLカードの仕様とrollback](docs/study-bookmarks.md)。
