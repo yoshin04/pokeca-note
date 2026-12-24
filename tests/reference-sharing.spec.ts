@@ -47,6 +47,9 @@ for (const width of [375, 1440]) {
       localStorage.setItem("pokeca-demo-v1", JSON.stringify(state));
     });
     await page.reload();
+    await page
+      .getByRole("button", { name: "すべての座学を見る", exact: true })
+      .click();
     await page.getByRole("button", { name: "読む・レビュー" }).click();
     const share = page.getByRole("button", {
       name: "元資料を参加者に共有",

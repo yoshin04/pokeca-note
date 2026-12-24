@@ -107,3 +107,5 @@ domainの業務別配置と保存DTOの分離は [ADR 0003](docs/adr/0003-busine
 新しい練習共有は本文・画像をコピーせず、所有者の原本を参加者が閲覧します。後の保存も反映し、同じ回への再送は関連一件に収束します。既存固定版は「旧共有資料」として保全します。[使い方・権限・旧版・移行/rollback・検証状態](docs/reference-sharing.md)と[ADR 0004](docs/adr/0004-reference-practice-sharing.md)を参照してください。
 
 練習回の参加者検索・複数追加・再試行と権限範囲は[参加者追加の操作](docs/practice-members.md)を参照してください。
+
+座学の使用デッキ索引・分類・件数と検証範囲は[座学辞書ガイド](docs/study-deck-dictionary.md)を参照してください。

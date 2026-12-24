@@ -167,7 +167,7 @@ export function App() {
                 <Button onClick={() => model.open()}>＋ 座学を書く</Button>
               )}
             </div>
-            {["studies", "my-studies", "practices"].includes(page) && (
+            {page === "practices" && (
               <>
                 <label className="format-control">
                   形式で絞り込み

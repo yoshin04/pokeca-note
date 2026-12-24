@@ -18,7 +18,7 @@ const api = new URL(
 );
 const owner = "10000000-0000-4000-8000-000000000001",
   environment = "20000000-0000-4000-8000-000000000001";
-for (const width of [375, 1440])
+for (const width of [320, 375, 1440])
   test(`production selected review and snapshot deletion ${width} (fixture Auth/REST/Storage)`, async ({
     page,
   }) => {
@@ -68,7 +68,23 @@ for (const width of [375, 1440])
         ],
       },
       plain: "😀選択する本文と残す文章",
-      metadata: { unifiedBodyVersion: 1, deckTypeVersion: 1 },
+      metadata: {
+        unifiedBodyVersion: 1,
+        deckTypeVersion: 1,
+        used_type: {
+          id: `fixture-type-${i}`,
+          family: "ドラパルト",
+          variant: i ? "バシャ" : "ボム",
+          name: i ? "バシャ" : "ボム",
+          representative_pokemon: [{ id: 887, name: "ドラパルト" }],
+        },
+        opponent_type: {
+          id: "fixture-opponent",
+          family: "ライコ",
+          variant: "",
+          name: "ライコ",
+        },
+      },
     }));
     const threads: Record<string, unknown>[] = [],
       comments: Record<string, unknown>[] = [];
@@ -164,6 +180,20 @@ for (const width of [375, 1440])
       return route.fulfill({ json: data });
     });
     await page.goto(base);
+    await expect(
+      page.getByRole("button", { name: /ドラパルト.*2件の座学/ }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: /ドラパルト.*2件の座学/ }).click();
+    await page.getByRole("button", { name: "ボム", exact: true }).click();
+    await expect(page.locator(".document-grid article")).toHaveCount(1);
+    await page.goBack();
+    await expect(page.locator(".document-grid article")).toHaveCount(2);
+    await page.goForward();
+    await expect(page.locator(".document-grid article")).toHaveCount(1);
+    await page.getByRole("button", { name: "すべての型", exact: true }).click();
+    await page.screenshot({
+      path: `test-results/pages-dictionary-${width}.png`,
+    });
     await page
       .getByText("公開fixture原本", { exact: true })
       .locator("..")
