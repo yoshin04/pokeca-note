@@ -1,8 +1,14 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useContext } from "react";
 import type { Editor } from "@tiptap/react";
 import { SelectionToolbar } from "../../../shared/ui/SelectionToolbar";
 import { selectionAnchor, anchorPositions } from "./selectionAnchor";
-import { Form, Button, Input, Textarea } from "../../../shared/ui/Controls";
+import {
+  Form,
+  Button,
+  Input,
+  Textarea,
+  ActionPending,
+} from "../../../shared/ui/Controls";
 import { SelectControl } from "../../../shared/ui/Select";
 import { useServices } from "../../ServicesContext";
 
@@ -38,6 +44,7 @@ export function ReviewPanel({
   bodyQuote,
 }: Props) {
   const { save, rpc, localId } = useServices();
+  const pending = useContext(ActionPending);
 
   const [quote, setQuote] = useState(""),
     [resolved, setResolved] = useState("all");
@@ -116,7 +123,7 @@ export function ReviewPanel({
       editor.off("selectionUpdate", update);
       CSS.highlights?.delete("review-target");
     };
-  }, [editor, d.id, d.revision]);
+  }, [editor, d.id, d.revision, bodyText]);
   const showAnchor = (anchor: Anchor) => {
     if (!editor || !anchorValid(anchor, d.id, Number(d.revision), bodyText))
       return;
@@ -222,6 +229,7 @@ export function ReviewPanel({
           <label>
             レビューの共有先
             <SelectControl
+              disabled={pending}
               name="practice_id"
               defaultValue={
                 d.owner === user || d.scope === "core"
@@ -243,6 +251,7 @@ export function ReviewPanel({
         <label>
           引用（任意・空欄なら対象全体）
           <Textarea
+            disabled={pending}
             value={quote}
             onChange={(e) => {
               setCaptured(null);
@@ -251,14 +260,18 @@ export function ReviewPanel({
           />
           {captured && (
             <small aria-live="polite">
-              選択位置 {captured.from}–{captured.to}・版 {captured.revision}{" "}
-              を保持しています
+              選択した引用を保持しています。本文が変わった場合は選び直してください。
             </small>
           )}
         </label>
         <label>
           コメント
-          <Textarea ref={commentInput} name="body" required />
+          <Textarea
+            disabled={pending}
+            ref={commentInput}
+            name="body"
+            required
+          />
         </label>
         <p>
           本文選択後の「選択範囲にコメント」、または Alt+Shift+M

@@ -10,7 +10,7 @@
 
 - unit41件：Unicode、同文2箇所、複数block・改行・link/強調を跨ぐ正規化位置と逆変換、本文・版・資料変更の拒否。
 - ブラウザ375/1440px：実pointerドラッグ選択、近傍操作、Alt+Shift+M、取消、focus後の引用保持、Enter/IME、投稿失敗時の入力保持、再試行の一意性、引用highlight/移動、本文編集後の不一致表示。
-- DB：同文2箇所のUnicode引用、再送一意性、request付替え拒否、別座学アンカー偽装、位置偽装、別練習回への投稿と閲覧拒否、停止・匿名拒否、旧固定版の参加者権限、コメント衝突時にthreadもrollback。既存scene境界・返信/解決/RLSを含む全SQLをtransaction内で再実行。
+- DB：同文2箇所のUnicode引用、再送一意性、request付替え拒否、別座学アンカー偽装、位置偽装、別練習回への投稿と閲覧拒否、停止・匿名拒否、旧固定版の参加者権限、コメント衝突時にthreadもrollback。既存scene境界・返信/解決/RLSを含む全13 SQL260条件をtransaction内で再実行。削除後も他資料のmetadataを変更せず、参照先が復活しないことも確認。
 - 追加の保存本文検証：HTML風文字列は文字列のまま表示され、javascriptリンクはactive hrefにならないことを隔離ブラウザfixtureで確認。
 
 SPはChrome実ブラウザの375px viewportで選択・入力・スクリーンショットを確認したもので、物理スマホの長押しハンドル・OS IME・支援技術の実機読上げは未検証です。CSS Custom Highlight API未対応browserは通常のSelection表示へfallbackします。公開本番の本人資料を試験投稿で変更しません。
