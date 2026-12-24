@@ -62,6 +62,19 @@ for (const width of [320, 375, 1440])
           published: false,
         },
       ];
+      state.documents.push(
+        {
+          ...doc("extra-note", "ドラパルト", "別形式型", "ライコ"),
+          environment_id: state.environments.find(
+            (e: { format: string }) => e.format === "エクストラ",
+          ).id,
+        },
+        {
+          ...doc("shared-note", "共有系統", "共有型", "ライコ"),
+          owner: "another-owner",
+          scope: "practice",
+        },
+      );
       state.deck_types.push(type("unused", "資料のない系統", "秘密候補"));
       state.practice_studies = [
         { id: "ref1", document_id: "bomb-note", practice_id: "p1" },
@@ -125,6 +138,35 @@ for (const width of [320, 375, 1440])
     await expect(page.locator(".document-grid")).toContainText(
       "unclassified-note",
     );
+    await page
+      .getByRole("button", { name: "← 使用デッキの索引へ", exact: true })
+      .click();
+    await chooseSelect(
+      page.getByRole("combobox", { name: "形式で絞り込み", exact: true }),
+      { label: "エクストラ" },
+    );
+    await page.getByRole("button", { name: /ドラパルト.*1件の座学/ }).click();
+    await expect(page.locator(".document-grid")).toContainText("extra-note");
+    await expect(page.locator(".document-grid article")).toHaveCount(1);
+    await page.getByText("詳細条件", { exact: true }).click();
+    await chooseSelect(
+      page.getByRole("combobox", { name: "環境（任意）", exact: true }),
+      { label: "Hレギュ（本人指定）" },
+    );
+    await expect(
+      page.getByText("条件に合う座学はありません。", { exact: true }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "条件をすべて解除", exact: true })
+      .click();
+    await expect(
+      page.getByRole("button", { name: /共有系統.*1件の座学/ }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "自分の座学", exact: true }).click();
+    await expect(page.locator(".dictionary-index")).not.toContainText(
+      "共有系統",
+    );
+    await expect(page.locator(".dictionary-index")).toContainText("非公開");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

@@ -1624,3 +1624,4 @@ dialog li {
 }
 .dictionary-entry .pokemon-icon { display: flex; justify-content: center; }
 .dictionary-entry .pokemon-empty { display: none; }
+.dictionary-entry .pokemon-unit { min-height: 0; }

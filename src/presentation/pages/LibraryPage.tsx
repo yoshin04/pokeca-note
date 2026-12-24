@@ -175,13 +175,29 @@ export function LibraryPage({
             ))}
             <Button
               className="dictionary-entry"
+              aria-label="すべての座学を見る"
               onClick={() => setFromFilter(ALL_FAMILIES)}
             >
-              すべての座学を見る
+              <strong>すべての座学</strong>
+              <span>一覧へ →</span>
             </Button>
           </div>
         )}
       </section>
+      <div className="filter-chips" aria-label="使用中の条件">
+        {chips.map((chip) => (
+          <Button
+            key={chip.label}
+            aria-label={`${chip.label}を解除`}
+            onClick={chip.clear}
+          >
+            {chip.label} ×
+          </Button>
+        ))}
+        {chips.length > 0 && (
+          <Button onClick={clearFilters}>条件をすべて解除</Button>
+        )}
+      </div>
       <label className="format-control">
         形式で絞り込み
         <SelectControl
@@ -305,20 +321,6 @@ export function LibraryPage({
           </label>
         </div>
       </details>
-      <div className="filter-chips" aria-label="使用中の条件">
-        {chips.map((chip) => (
-          <Button
-            key={chip.label}
-            aria-label={`${chip.label}を解除`}
-            onClick={chip.clear}
-          >
-            {chip.label} ×
-          </Button>
-        ))}
-        {chips.length > 0 && (
-          <Button onClick={clearFilters}>条件をすべて解除</Button>
-        )}
-      </div>
       <p className="result-count" aria-live="polite">
         {visibleDocuments.length}件の座学 / 閲覧可能な
         {rows("documents").filter((d) => d.published !== false).length}件
