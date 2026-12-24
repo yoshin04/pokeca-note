@@ -31,4 +31,4 @@
 
 PR #11 (`feat/selected-text-review`) 上のstacked branchです。最新main `64bd42f`、PR #10の削除・診断、PR #11の選択コメント、既存配信source `4ee51cc` を祖先に保持しています。マージ順は #10 → #11 → 本変更です。#10/#11のマージは本人の承認待ちであり、この作業ではマージしません。Pages配信はGit mainのマージと独立して、既存無料静的projectに監査済みdistだけを反映します。停止時は直前の固定deployment `6a36603d` に静的rollbackできます。DB・本文・コメントを巻き戻す必要はありません。
 
-[320px索引](study-dictionary-320.png)・[375px索引](study-dictionary-375.png)・[1440px型/対面絞り込み](study-dictionary-1440.png)は架空fixtureのChrome表示です。
+320/375pxの索引と1440pxの型・対面絞り込みのChrome画面を実見しました。スクリーンショットは架空fixtureだけで生成し、既存の画像除外方針に従って公開Git履歴には追加しません。

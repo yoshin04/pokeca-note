@@ -323,7 +323,7 @@ export function LibraryPage({
       </details>
       <p className="result-count" aria-live="polite">
         {visibleDocuments.length}件の座学 / 閲覧可能な
-        {rows("documents").filter((d) => d.published !== false).length}件
+        {new Set(model.libraryDocuments.map((d) => d.id)).size}件
       </p>
       {(fromFilter || query) && (
         <div className="document-grid">
