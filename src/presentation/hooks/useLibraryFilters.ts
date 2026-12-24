@@ -105,6 +105,7 @@ export function useLibraryFilters(
     libraryDocuments,
     rows("deck_types"),
     rows("decks"),
+    ["opponent"],
   );
   const clearFilters = () =>
     update({

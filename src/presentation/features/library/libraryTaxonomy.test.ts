@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { dictionary, studyDeck, UNCLASSIFIED } from "./libraryTaxonomy";
+import {
+  dictionary,
+  studyDeck,
+  UNCLASSIFIED,
+  taxonomy,
+} from "./libraryTaxonomy";
 describe("study dictionary", () => {
   const doc = (id: string, family: string, variant = "") => ({
     id,
@@ -59,5 +64,10 @@ describe("study dictionary", () => {
         ],
       ),
     ).toMatchObject({ family: "登録系統", variant: "登録型" });
+  });
+  it("keeps opponent candidates separate from used-deck families", () => {
+    const map = taxonomy([doc("a", "使用だけ", "ボム")], [], [], ["opponent"]);
+    expect([...map.keys()]).toEqual(["相手専用"]);
+    expect([...map.get("相手専用")!]).toEqual(["別型"]);
   });
 });

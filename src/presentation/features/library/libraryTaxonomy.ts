@@ -63,10 +63,11 @@ export function taxonomy(
   documents: StoredRecord[],
   types: StoredRecord[],
   decks: StoredRecord[] = [],
+  sides: readonly ("used" | "opponent")[] = ["used", "opponent"],
 ) {
   const map = new Map<string, Set<string>>();
   for (const doc of documents)
-    for (const side of ["used", "opponent"] as const) {
+    for (const side of sides) {
       const { family, variant } = studyDeck(doc, side, types, decks);
       const variants = map.get(family) ?? new Set<string>();
       if (variant) variants.add(variant);
