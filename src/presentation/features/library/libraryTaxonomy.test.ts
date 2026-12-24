@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dictionary, studyDeck } from "./libraryTaxonomy";
+import { dictionary, studyDeck, UNCLASSIFIED } from "./libraryTaxonomy";
 describe("study dictionary", () => {
   const doc = (id: string, family: string, variant = "") => ({
     id,
@@ -30,14 +30,14 @@ describe("study dictionary", () => {
         [],
         [],
       ).family,
-    ).toBe("unset");
+    ).toBe(UNCLASSIFIED);
     expect(
       dictionary(
         [{ id: "a", metadata: {} }],
         [{ id: "secret", family: "非公開の候補" }],
         [],
       ),
-    ).toMatchObject([{ family: "unset", count: 1, type: undefined }]);
+    ).toMatchObject([{ family: UNCLASSIFIED, count: 1, type: undefined }]);
   });
   it("preserves saved classification after catalog rename and resolves exact legacy deck IDs", () => {
     const a = doc("a", "保存系統", "保存型");

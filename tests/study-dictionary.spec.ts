@@ -96,7 +96,9 @@ for (const width of [320, 375, 1440])
     );
     await expect(page.locator(".document-grid article")).toHaveCount(1);
     await expect(page.locator(".document-grid")).toContainText("bomb-note");
-    expect([...page.url()].every(character => character.charCodeAt(0) <= 127)).toBe(true);
+    expect(
+      [...page.url()].every((character) => character.charCodeAt(0) <= 127),
+    ).toBe(true);
     await page.screenshot({
       path: `test-results/dictionary-filtered-${width}.png`,
       fullPage: true,

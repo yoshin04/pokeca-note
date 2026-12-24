@@ -5,7 +5,11 @@ import type { StoredRecord } from "../../application/records/stored-record";
 import "../style.css";
 
 import { selectedType } from "../features/decks/deckViewModel";
-import { dictionary } from "../features/library/libraryTaxonomy";
+import {
+  dictionary,
+  UNCLASSIFIED,
+  ALL_FAMILIES,
+} from "../features/library/libraryTaxonomy";
 import { PokemonIcon } from "../features/decks/PokemonIcon";
 import { DeckDisplay } from "../features/decks/PokemonIcon";
 
@@ -27,6 +31,8 @@ export function LibraryPage({
 }: {
   model: Pick<
     AppController,
+    | "formatFilter"
+    | "setFormatFilter"
     | "libraryDocuments"
     | "abortSnapshot"
     | "images"
@@ -94,7 +100,7 @@ export function LibraryPage({
       (group) => group.family === fromFilter,
     )?.variants ?? new Set<string>();
   const familyLabel = (family: string) =>
-    family === "unset" ? "未分類・未設定" : family;
+    family === UNCLASSIFIED ? "未分類・未設定" : family;
   return (
     <>
       {rows("study_deletions").map((d) => (
@@ -150,7 +156,8 @@ export function LibraryPage({
               ← 使用デッキの索引へ
             </Button>
             <h2>
-              {fromFilter === "all" ? "すべて" : familyLabel(fromFilter)}の座学
+              {fromFilter === ALL_FAMILIES ? "すべて" : familyLabel(fromFilter)}
+              の座学
             </h2>
           </div>
         ) : (
@@ -168,13 +175,27 @@ export function LibraryPage({
             ))}
             <Button
               className="dictionary-entry"
-              onClick={() => setFromFilter("all")}
+              onClick={() => setFromFilter(ALL_FAMILIES)}
             >
               すべての座学を見る
             </Button>
           </div>
         )}
       </section>
+      <label className="format-control">
+        形式で絞り込み
+        <SelectControl
+          value={model.formatFilter}
+          onChange={(e) => {
+            model.setFormatFilter(e.target.value);
+            setEnvFilter("");
+          }}
+        >
+          <option>スタンダード</option>
+          <option>エクストラ</option>
+          <option value="">すべて</option>
+        </SelectControl>
+      </label>
       <label className="search-control">
         キーワード・タグ
         <Input
@@ -183,7 +204,7 @@ export function LibraryPage({
           placeholder="手札干渉、序盤…"
         />
       </label>
-      {fromFilter && fromFilter !== "all" && (
+      {fromFilter && fromFilter !== ALL_FAMILIES && (
         <fieldset className="dictionary-variants">
           <legend>使用デッキの型</legend>
           <Button

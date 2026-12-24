@@ -1,5 +1,6 @@
 import type { StoredRecord } from "../../../application/records/stored-record";
-export const UNCLASSIFIED = "unset";
+export const UNCLASSIFIED = "\u0000unset";
+export const ALL_FAMILIES = "\u0000all";
 // Exact registered fields only; display labels never define a family.
 export function studyDeck(
   doc: StoredRecord,

@@ -3,7 +3,12 @@ import {
   decodeLibraryState,
   encodeLibraryState,
 } from "../features/library/libraryFilterState";
-import { studyDeck, taxonomy } from "../features/library/libraryTaxonomy";
+import {
+  studyDeck,
+  taxonomy,
+  UNCLASSIFIED,
+  ALL_FAMILIES,
+} from "../features/library/libraryTaxonomy";
 import type { StoredRecord } from "../../application/records/stored-record";
 import { formatOf } from "../../domain/regulations/regulation";
 import { unifiedBody } from "../features/studies/editorDocument";
@@ -81,7 +86,9 @@ export function useLibraryFilters(
       (!envFilter || r.environment_id === envFilter) &&
       (!kindFilter || r.kind === kindFilter) &&
       (!statusFilter || m.status === statusFilter) &&
-      (!fromFilter || fromFilter === "all" || from.family === fromFilter) &&
+      (!fromFilter ||
+        fromFilter === ALL_FAMILIES ||
+        from.family === fromFilter) &&
       (!fromVariant || from.variant === fromVariant) &&
       (!toFilter || to.family === toFilter) &&
       (!toVariant || to.variant === toVariant) &&
@@ -136,7 +143,7 @@ export function useLibraryFilters(
     ...(fromFilter
       ? [
           {
-            label: `使用：${fromFilter === "unset" ? "未分類・未設定" : fromFilter === "all" ? "すべて" : fromFilter}`,
+            label: `使用：${fromFilter === UNCLASSIFIED ? "未分類・未設定" : fromFilter === ALL_FAMILIES ? "すべて" : fromFilter}`,
             clear: () => {
               setFromFilter("");
             },
@@ -149,7 +156,7 @@ export function useLibraryFilters(
     ...(toFilter
       ? [
           {
-            label: `相手：${toFilter === "unset" ? "未分類・未設定" : toFilter}`,
+            label: `相手：${toFilter === UNCLASSIFIED ? "未分類・未設定" : toFilter}`,
             clear: () => {
               setToFilter("");
             },
