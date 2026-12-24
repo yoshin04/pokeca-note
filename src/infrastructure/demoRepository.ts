@@ -241,6 +241,41 @@ export function createDemoRepository(
     name: string,
     args: Record<string, unknown>,
   ): Promise<unknown> {
+    if (name === "post_study_review") {
+      const state = local();
+      if (!String(args.comment_body ?? "").trim())
+        throw Error("コメントを入力してください");
+      const existing = (state.comments ?? []).find(
+        (c) => c.id === args.request_id,
+      );
+      if (existing) {
+        if (existing.body !== args.comment_body)
+          throw Error("conflicting review request");
+        return existing.id;
+      }
+      state.threads = [
+        ...(state.threads ?? []),
+        {
+          id: String(args.request_id),
+          document_id: args.target,
+          practice_id: args.practice,
+          anchor: args.quote_anchor,
+          author: "demo",
+          resolved: false,
+        },
+      ];
+      state.comments = [
+        ...(state.comments ?? []),
+        {
+          id: String(args.request_id),
+          thread_id: args.request_id,
+          body: args.comment_body,
+          author: "demo",
+        },
+      ];
+      persist(state);
+      return args.request_id;
+    }
     if (name === "share_study_reference") {
       const state = local();
       const d = (state.documents ?? []).find(

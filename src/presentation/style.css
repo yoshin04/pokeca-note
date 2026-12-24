@@ -1592,3 +1592,17 @@ dialog p,
 dialog li {
   overflow-wrap: anywhere;
 }
+
+.selection-toolbar {
+  position: fixed;
+  z-index: 100;
+  max-width: calc(100vw - 16px);
+  padding: 4px;
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 2px 12px #0005;
+}
+::highlight(review-target) {
+  background: #ffe073;
+  color: #142448;
+}
