@@ -3,7 +3,7 @@ alter table public.documents add column content_version integer not null default
 create function public.guard_study_content_version() returns trigger language plpgsql set search_path=public as $$
 begin
  if tg_op='INSERT' then new.content_version=1;
- elsif row(new.body,new.plain,new.metadata-'tags'-'status',new.kind,new.environment_id) is distinct from row(old.body,old.plain,old.metadata-'tags'-'status',old.kind,old.environment_id) then new.content_version=old.content_version+1;
+ elsif row(new.body,new.plain,case when jsonb_typeof(new.metadata)='object' then new.metadata-'tags'-'status' else new.metadata end,new.kind,new.environment_id) is distinct from row(old.body,old.plain,case when jsonb_typeof(old.metadata)='object' then old.metadata-'tags'-'status' else old.metadata end,old.kind,old.environment_id) then new.content_version=old.content_version+1;
  else new.content_version=old.content_version; end if;
  return new;
 end$$;
