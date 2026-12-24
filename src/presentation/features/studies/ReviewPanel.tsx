@@ -191,7 +191,7 @@ export function ReviewPanel({
           >
             {contexts.map((c) => (
               <option key={c.practiceId ?? "base"} value={c.practiceId ?? ""}>
-                {c.label}
+                {c.practiceId ? `${c.label}の参加者` : c.label}
               </option>
             ))}
           </SelectControl>
