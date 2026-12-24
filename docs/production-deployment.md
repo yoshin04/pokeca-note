@@ -112,3 +112,11 @@ cloudは既存の明示対象pokecaをref・プロジェクト名・schema履歴
 直前の正常配信は[固定URL c680856a](https://c680856a.pokeca-note.pages.dev)、source `2405dcf0b57ad25ce9e0c0e4cf35f395224345fa`。保持中のproductionをPagesでRollbackでき、追加DB/grant/回別レビュー/回収記録は保持する。旧画面の新規練習コピーと画像先行削除は安全に拒否する。必要時のDB共有停止は[限定停止SQL](../supabase/operations/pause-reference-sharing.sql)で行い、資料やgrantをdropしない。
 
 ローカルDockerは本人承認の通常再起動・quit・対象を照合したSIGTERM一回後もbackendが残り復旧不能だった。強制kill/prune/reset/他project削除はせず、pokeca専用データ整理も未実施。source/env/OAuth設定/本番鍵は保持し、local Auth/sessionを初期化していない。PC/LANの実DB利用再開はDocker復旧が必要。検証は隔離CIで完了し、cloudを試験用DBには使っていない。
+
+## 所有者削除・公開診断（2026-12-24）
+
+[PR #10](https://github.com/yoshin04/pokeca-note/pull/10)のsource `641f3b0a28dc3be3d4d0b6cae267e83dffe1a608` を本番 [pokeca-note.pages.dev](https://pokeca-note.pages.dev/) へ反映。固定deploymentは [f011087c](https://f011087c.pokeca-note.pages.dev)、assetは `index-KfoVo2ak.js` / `index-7TvYf_Ww.css`。本番HTML/JS/CSSのbyteが監査済みbuildと一致。CIの型/lint/unit/buildおよび隔離DB/RLS/Storage両jobは成功。Git mainはmergeしていません。
+
+通常座学と旧固定共有版の所有者削除、確認ダイアログ、端末下書き消去、恒久削除IDガードを追加しました。[仕様と試験](study-deletion.md)、[公開診断](public-security-audit.md)を参照。クラウドの既存pokecaとの一致を確認し、migrationの適用→ROLLBACK予行で資料digest・画像/会員件数・既存RPC定義の復元を確認後、`202612240001`を適用。途中のbaseline比較で資料件数変化を検出したため実適用前に停止して最新状態を取り直し、適用前後の資料digest・画像/会員件数が一致しました。実資料の削除は試験していません。
+
+直前の正常productionは [64152946](https://64152946.pokeca-note.pages.dev)、source `64bd42f`。静的配信を戻しても削除ID墓標と回収receiptは保持してください。DB機能停止時は旧固定版削除の対象だけを狭め、既存資料や保護表をdropしません。実スマホ本体・実Google同意は未検証です。

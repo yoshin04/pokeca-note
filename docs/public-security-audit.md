@@ -14,7 +14,7 @@
 
 ## 認証・権限・入力
 
-PKCEは既存Supabase SDKを使用し、URL自動session検出を無効化、callbackのcodeを明示交換、成功失敗ともqueryを除去します。OAuth開始URLのorigin/pathを検証し、redirect先は同originの固定callbackです。session復旧はgetUserによる再検証、停止・削除sessionはDBのactive/sessionガードを使います。ローカルDBの匿名・非会員・停止・別owner／別admin、参照共有の練習回別レビュー分離、Storage読取・削除、失効sessionの既存試験を再実行しました。実Google同意と物理端末の往復、provider管理画面の全設定は今回未検証です。
+PKCEは既存Supabase SDKを使用し、URL自動session検出を無効化、callbackのcodeを明示交換、成功失敗ともqueryを除去します。OAuth開始URLのoriginとPKCE S256指定を検証し、redirect先は同originの固定callbackです。session復旧はgetUserによる再検証、停止・削除sessionはDBのactive/sessionガードを使います。ローカルDBの匿名・非会員・停止・別owner／別admin、参照共有の練習回別レビュー分離、Storage読取・削除、失効sessionの既存試験を再実行しました。実Google同意と物理端末の往復、provider管理画面の全設定は今回未検証です。
 
 本番Pagesから取得した実配信JSにprivileged keyパターンはなく、匿名のdocuments/profiles/practices/threads/commentsは空、practice_studies/study_deletionsは拒否でした。callbackは200・同path保持で、秘密responseや実レコードは記録しません。CSP・nosniff・frame拒否・no-referrerを確認。匿名の大量列挙や実資料ID探索はしません。
 
