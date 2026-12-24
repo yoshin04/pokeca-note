@@ -853,6 +853,7 @@ function StudyContent({
               </section>
             ))}
           <ReviewPanel
+            editor={editor}
             document={selected}
             threads={rows("threads")}
             sharedPractices={rows("practices").filter(
