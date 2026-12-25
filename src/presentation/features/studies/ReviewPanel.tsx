@@ -408,11 +408,11 @@ export function ReviewPanel({
                 <p aria-live="polite">
                   {context.label}：
                   {context.reviewed
-                    ? "自分はこの内容を確認済み"
-                    : "自分は未確認（内容更新後は再確認が必要です）"}
+                    ? "確認済み"
+                    : "未確認（本文更新後は再確認が必要です）"}
                 </p>
                 <p className="muted">
-                  開くだけでは確認済みになりません。「この内容を確認しました（LGTM）」を押したときだけ確認済みになります。コメント投稿や既読では変わりません。
+                  開くだけでは確認済みになりません。「確認しました」を押したときだけ確認済みになります。コメント投稿や既読では変わりません。
                 </p>
                 <Button
                   disabled={pending}
@@ -434,8 +434,8 @@ export function ReviewPanel({
                   }}
                 >
                   {context.reviewed
-                    ? "自分の確認済みを取り消す"
-                    : "この内容を確認しました（LGTM）"}
+                    ? "確認を取り消す"
+                    : "確認しました"}
                 </Button>
               </div>
             )}

@@ -68,7 +68,7 @@ for (const width of [320, 375, 1440])
     await page.getByRole("button", { name: "プロフィールメニュー" }).click();
     await page.getByRole("button", { name: "お知らせ", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "自分が未LGTMの座学", exact: true }),
+      page.getByRole("heading", { name: "確認待ちの座学", exact: true }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "他の人の座学", exact: true }),
@@ -101,25 +101,25 @@ for (const width of [320, 375, 1440])
       .click();
     await expect(
       page.getByRole("button", {
-        name: "この内容を確認しました（LGTM）",
+        name: "確認しました",
         exact: true,
       }),
     ).toBeVisible();
     await page
       .getByRole("button", {
-        name: "この内容を確認しました（LGTM）",
+        name: "確認しました",
         exact: true,
       })
       .click();
     await expect(
       page.getByRole("button", {
-        name: "自分の確認済みを取り消す",
+        name: "確認を取り消す",
         exact: true,
       }),
     ).toBeVisible();
     await page.goto(base + "/#/notifications");
     await expect(
-      page.getByText("未LGTMの座学はありません。", { exact: true }),
+      page.getByText("確認待ちの座学はありません。", { exact: true }),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "既読にする", exact: true }),

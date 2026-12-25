@@ -47,7 +47,7 @@ export function NotificationsPage({ model }: { model: Model }) {
             <article key={p.id}>
               <h3>{String(p.title)}</h3>
               <p>{practiceSubmission(p.id, user, rows).message}</p>
-              <p>参加とLGTMは別の状態です。未提出でも参加できます。</p>
+              <p>参加と座学の確認は別の状態です。未提出でも参加できます。</p>
               <Button onClick={() => model.setPage("practice-detail", p.id)}>
                 参加予定を開く
               </Button>
@@ -55,11 +55,11 @@ export function NotificationsPage({ model }: { model: Model }) {
           ))}
       </section>
       <section aria-labelledby="lgtm-queue-title">
-        <h2 id="lgtm-queue-title">自分が未LGTMの座学</h2>
+        <h2 id="lgtm-queue-title">確認待ちの座学</h2>
         <p>
-          閲覧できる他の人の座学です。コメントの投稿やお知らせの既読ではLGTM済みになりません。本文が更新されたら、もう一度内容を確認してください。
+          閲覧できる他の人の座学です。コメントの投稿やお知らせの既読では確認済みになりません。本文更新後は再確認が必要です。
         </p>
-        {queue.length === 0 && <p>未LGTMの座学はありません。</p>}
+        {queue.length === 0 && <p>確認待ちの座学はありません。</p>}
         {queue.map((d) => (
           <article key={d.id}>
             <h3>{String(d.title)}</h3>
