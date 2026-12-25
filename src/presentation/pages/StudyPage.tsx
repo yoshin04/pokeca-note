@@ -1,3 +1,5 @@
+import { reviewTargets } from "../features/studies/reviewTargets";
+import { DeleteStudyControl } from "../features/studies/DeleteStudyControl";
 import { useEffect, useRef, useState } from "react";
 import { useServices } from "../ServicesContext";
 import { userMessage } from "../violationMessages";
@@ -119,7 +121,6 @@ function StudyContent({
   const {
     list,
     shareSnapshot,
-    deleteStudy,
     saveStudy,
     rpc,
     images,
@@ -849,6 +850,7 @@ function StudyContent({
               </section>
             ))}
           <ReviewPanel
+            editor={editor}
             document={selected}
             threads={rows("threads")}
             sharedPractices={rows("practices").filter(
@@ -863,6 +865,7 @@ function StudyContent({
             )}
             comments={rows("comments")}
             user={user}
+            reviewTargets={reviewTargets(selected, user, role, rows)}
             refresh={message}
             run={run}
             bodyText={editorText}
@@ -877,63 +880,36 @@ function StudyContent({
                 : "";
             }}
           />
-          {selected.owner === user && !selected.snapshot && (
+          {selected.owner === user && (
             <section>
               <h2>資料の管理</h2>
-              <Button
-                onClick={() =>
-                  void run(async () => {
-                    const id = await shareSnapshot(selected, null);
-                    await refresh();
-                    const copies = await list("documents");
-                    open(copies.find((d) => d.id === id));
-                  })
-                }
-              >
-                新環境用の下書きに複製
-              </Button>
-              <p>
-                元資料を削除すると、参照共有している
-                {
-                  rows("practice_studies").filter(
-                    (r) => r.document_id === selected.id,
-                  ).length
-                }
-                回からも閲覧できなくなり、原本のレビューも削除されます。旧共有資料は残ります。
-              </p>
-              <label>
-                <Input type="checkbox" id="delete-document-confirm" />
-                この元資料を削除する
-              </label>
-              <Button
-                onClick={() =>
-                  void run(async () => {
-                    if (
-                      !(
-                        document.getElementById(
-                          "delete-document-confirm",
-                        ) as HTMLInputElement
-                      ).checked
-                    )
-                      throw Error("削除確認にチェックしてください");
-                    const result = await deleteStudy({
-                      ...selected,
-                      sharedPracticeIds: rows("practice_studies")
-                        .filter((r) => r.document_id === selected.id)
-                        .map((r) => r.practice_id),
-                    });
-                    setSelected(undefined);
-                    setPage("studies");
-                    await message();
-                    if (result.cleanupPending)
-                      model.setError(
-                        "元資料は削除しました。画像回収は未完了です。座学一覧から再試行できます",
-                      );
-                  })
-                }
-              >
-                元資料を削除
-              </Button>
+              {!selected.snapshot && (
+                <Button
+                  onClick={() =>
+                    void run(async () => {
+                      const id = await shareSnapshot(selected, null);
+                      await refresh();
+                      const copies = await list("documents");
+                      open(copies.find((d) => d.id === id));
+                    })
+                  }
+                >
+                  新環境用の下書きに複製
+                </Button>
+              )}
+              <DeleteStudyControl
+                document={selected}
+                rows={rows}
+                disabled={pending}
+                afterDelete={clearDraft}
+                onWarning={model.setError}
+                onDeleted={async () => {
+                  clean();
+                  setSelected(undefined);
+                  setPage("studies");
+                  await message();
+                }}
+              />
             </section>
           )}
         </>

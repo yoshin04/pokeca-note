@@ -1,5 +1,15 @@
-import { useState } from "react";
-import { Form, Button, Input, Textarea } from "../../../shared/ui/Controls";
+import type { ReviewTarget } from "./reviewTargets";
+import { useState, useRef, useEffect, useContext } from "react";
+import type { Editor } from "@tiptap/react";
+import { SelectionToolbar } from "../../../shared/ui/SelectionToolbar";
+import { selectionAnchor, anchorPositions } from "./selectionAnchor";
+import {
+  Form,
+  Button,
+  Input,
+  Textarea,
+  ActionPending,
+} from "../../../shared/ui/Controls";
 import { SelectControl } from "../../../shared/ui/Select";
 import { useServices } from "../../ServicesContext";
 
@@ -11,37 +21,217 @@ import {
   sceneText,
 } from "../../../domain/studies/review-anchor";
 type Props = {
+  editor: Editor | null;
   document: StoredRecord;
   threads: StoredRecord[];
   sharedPractices?: StoredRecord[];
   comments: StoredRecord[];
   user: string;
+  reviewTargets?: ReviewTarget[];
   refresh: () => Promise<void>;
   run: (fn: () => Promise<void>) => Promise<void>;
   bodyText: string;
   bodyQuote: () => string;
 };
 export function ReviewPanel({
+  editor,
   document: d,
   threads,
   sharedPractices = [],
   comments,
   user,
+  reviewTargets = [],
   refresh,
   run,
   bodyText,
   bodyQuote,
 }: Props) {
-  const { save } = useServices();
+  const { save, rpc, localId } = useServices();
+  const pending = useContext(ActionPending);
+  const contexts =
+    d.owner === user
+      ? [
+          { practiceId: null, label: "元資料の閲覧者のみ", reviewed: false },
+          ...sharedPractices.map((p) => ({
+            practiceId: p.id,
+            label: String(p.title),
+            reviewed: false,
+          })),
+        ]
+      : reviewTargets;
+  const [practiceContext, setPracticeContext] = useState(
+    contexts[0]?.practiceId ?? "",
+  );
+  const context = contexts.find(
+    (c) => (c.practiceId ?? "") === practiceContext,
+  );
+  const reviewActions = useRef(new Map<string, number>());
+  const replies = useRef(
+    new Map<string, { fingerprint: string; id: string }>(),
+  );
 
   const [quote, setQuote] = useState(""),
     [resolved, setResolved] = useState("all");
   const scenes = ((d.metadata as Record<string, unknown>)?.scenes ??
     []) as Scene[];
   const text = bodyText;
+  const [captured, setCaptured] = useState<Anchor | null>(null);
+  const [selection, setSelection] = useState<{
+    anchor: Anchor;
+    x: number;
+    y: number;
+  } | null>(null);
+  const commentInput = useRef<HTMLTextAreaElement>(null);
+  const reviewForm = useRef<HTMLFormElement>(null);
+  const pendingRequest = useRef<{ fingerprint: string; id: string } | null>(
+    null,
+  );
+  const capture = (anchor: Anchor | null) => {
+    if (!anchor) return;
+    showAnchor(anchor);
+    setCaptured(anchor);
+    setQuote(anchor.quote);
+    setSelection(null);
+    commentInput.current?.focus();
+    commentInput.current?.scrollIntoView({
+      block: "center",
+      behavior: "smooth",
+    });
+  };
+  useEffect(() => {
+    if (!editor) return;
+    const update = () => {
+      const native = window.getSelection();
+      if (
+        !native ||
+        native.isCollapsed ||
+        !native.anchorNode ||
+        !native.focusNode ||
+        !editor.view.dom.contains(native.anchorNode) ||
+        !editor.view.dom.contains(native.focusNode)
+      ) {
+        setSelection(null);
+        return;
+      }
+      const anchor = selectionAnchor(editor, d.id, Number(d.revision));
+      if (!anchor) {
+        setSelection(null);
+        return;
+      }
+      const rect = native.getRangeAt(0).getBoundingClientRect();
+      setSelection({
+        anchor,
+        x: Math.max(8, Math.min(rect.left, window.innerWidth - 210)),
+        y: Math.max(8, Math.min(rect.bottom + 8, window.innerHeight - 72)),
+      });
+    };
+    const keyboard = (event: KeyboardEvent) => {
+      if (event.altKey && event.shiftKey && event.code === "KeyM") {
+        const anchor = selectionAnchor(editor, d.id, Number(d.revision));
+        if (
+          anchor &&
+          window.getSelection()?.anchorNode &&
+          editor.view.dom.contains(window.getSelection()!.anchorNode)
+        ) {
+          event.preventDefault();
+          capture(anchor);
+        }
+      }
+    };
+    document.addEventListener("selectionchange", update);
+    document.addEventListener("keydown", keyboard);
+    editor.on("selectionUpdate", update);
+    return () => {
+      document.removeEventListener("selectionchange", update);
+      document.removeEventListener("keydown", keyboard);
+      editor.off("selectionUpdate", update);
+      CSS.highlights?.delete("review-target");
+    };
+  }, [editor, d.id, d.revision, bodyText]);
+  const showAnchor = (anchor: Anchor) => {
+    if (!editor || !anchorValid(anchor, d.id, Number(d.revision), bodyText))
+      return;
+    const positions = anchorPositions(editor, anchor);
+    if (!positions) return;
+    const from = editor.view.domAtPos(positions.from),
+      to = editor.view.domAtPos(positions.to);
+    const range = new Range();
+    range.setStart(from.node, from.offset);
+    range.setEnd(to.node, to.offset);
+    if (typeof Highlight !== "undefined" && CSS.highlights)
+      CSS.highlights.set("review-target", new Highlight(range));
+    else {
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+    }
+    (from.node.parentElement ?? editor.view.dom).scrollIntoView({
+      block: "center",
+      behavior: "smooth",
+    });
+  };
   return (
     <section>
+      {selection && (
+        <SelectionToolbar
+          x={selection.x}
+          y={selection.y}
+          onActivate={() => capture(selection.anchor)}
+        >
+          選択範囲にコメント
+        </SelectionToolbar>
+      )}
       <h2>レビュー</h2>
+      {contexts.length > 0 && (
+        <label>
+          レビューの共有先
+          <SelectControl
+            disabled={pending}
+            value={practiceContext}
+            onChange={(e) => setPracticeContext(e.target.value)}
+          >
+            {contexts.map((c) => (
+              <option key={c.practiceId ?? "base"} value={c.practiceId ?? ""}>
+                {c.practiceId ? `${c.label}の参加者` : c.label}
+              </option>
+            ))}
+          </SelectControl>
+        </label>
+      )}
+      {d.owner !== user && context && typeof d.content_version === "number" && (
+        <div className="personal-review-state">
+          <p aria-live="polite">
+            {context.label}：
+            {context.reviewed
+              ? "自分はこの内容を確認済み"
+              : "自分は未レビュー（内容更新後は再確認が必要です）"}
+          </p>
+          <p className="muted">
+            開くだけでは確認済みになりません。コメント投稿かLGTMで、表示中の内容を確認済みにします。
+          </p>
+          <Button
+            disabled={pending}
+            onClick={() => {
+              const key = `${practiceContext}/${d.content_version}`;
+              if (Date.now() - (reviewActions.current.get(key) ?? 0) < 700)
+                return;
+              void run(async () => {
+                await rpc("set_study_review", {
+                  target: d.id,
+                  practice: practiceContext || null,
+                  expected_version: d.content_version,
+                  reviewed: !context.reviewed,
+                });
+                reviewActions.current.set(key, Date.now());
+                await refresh();
+              });
+            }}
+          >
+            {context.reviewed
+              ? "自分の確認済みを取り消す"
+              : "この内容を確認しました（LGTM）"}
+          </Button>
+        </div>
+      )}
       <p>
         本文全体または文章へコメントできます。旧ターンのレビューは元の関連を保持します。文章を選択して「選択を引用」を押すか、引用欄に対象の文章を入力してください。保存前の変更にはコメントできません。
       </p>
@@ -49,17 +239,34 @@ export function ReviewPanel({
         type="button"
         onPointerDown={(e) => e.preventDefault()}
         onClick={() => {
-          setQuote(bodyQuote());
+          capture(
+            editor ? selectionAnchor(editor, d.id, Number(d.revision)) : null,
+          );
+          if (!editor) setQuote(bodyQuote());
         }}
       >
         選択を引用
       </Button>
       <Form
+        ref={reviewForm}
+        onKeyDown={(event) => {
+          if (
+            event.key === "Enter" &&
+            (event.nativeEvent.isComposing ||
+              event.target instanceof HTMLInputElement)
+          )
+            event.preventDefault();
+        }}
         onSubmit={(e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
           void run(async () => {
-            const anchor = makeAnchor(d.id, Number(d.revision), text, quote);
+            const anchor =
+              captured && captured.quote === quote
+                ? captured
+                : makeAnchor(d.id, Number(d.revision), text, quote);
+            if (anchor && !anchorValid(anchor, d.id, Number(d.revision), text))
+              throw Error("本文が変更されています。文章を選択し直してください");
             if (quote && !anchor)
               throw Error(
                 "引用が対象内で一意に一致しません。対象と文章を確認してください",
@@ -70,49 +277,78 @@ export function ReviewPanel({
                   ? "旧固定版の表示本文は未変更です。引用の追加はできないため、全体コメントか既存スレッドへの返信をご利用ください"
                   : "先に統合本文を保存してください",
               );
-            const t = await save("threads", {
-              document_id: d.id,
-              practice_id: f.get("practice_id") || null,
-              scene_id: null,
-              scene_context: null,
+            const fingerprint = JSON.stringify([
+              d.id,
+              practiceContext,
+              d.content_version,
               anchor,
-            });
-            await save("comments", { thread_id: t.id, body: f.get("body") });
+              f.get("body"),
+            ]);
+            if (pendingRequest.current?.fingerprint !== fingerprint)
+              pendingRequest.current = { fingerprint, id: localId() };
+            await rpc(
+              typeof d.content_version === "number"
+                ? "post_versioned_study_review"
+                : "post_study_review",
+              {
+                target: d.id,
+                practice: practiceContext || null,
+                ...(typeof d.content_version === "number"
+                  ? { expected_version: d.content_version }
+                  : {}),
+                quote_anchor: anchor,
+                comment_body: f.get("body"),
+                request_id: pendingRequest.current.id,
+              },
+            );
+            pendingRequest.current = null;
             setQuote("");
+            setCaptured(null);
+            if (commentInput.current) commentInput.current.value = "";
             await refresh();
           });
         }}
       >
-        {sharedPractices.length > 0 && (
-          <label>
-            レビューの共有先
-            <SelectControl
-              name="practice_id"
-              defaultValue={
-                d.owner === user || d.scope === "core"
-                  ? ""
-                  : sharedPractices[0]?.id
-              }
-            >
-              {(d.owner === user || d.scope === "core") && (
-                <option value="">元資料の閲覧者のみ</option>
-              )}
-              {sharedPractices.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {String(p.title)}の参加者
-                </option>
-              ))}
-            </SelectControl>
-          </label>
-        )}
         <label>
           引用（任意・空欄なら対象全体）
-          <Textarea value={quote} onChange={(e) => setQuote(e.target.value)} />
+          <Textarea
+            disabled={pending}
+            value={quote}
+            onChange={(e) => {
+              setCaptured(null);
+              setQuote(e.target.value);
+            }}
+          />
+          {captured && (
+            <small aria-live="polite">
+              選択した引用を保持しています。本文が変わった場合は選び直してください。
+            </small>
+          )}
         </label>
         <label>
           コメント
-          <Textarea name="body" required />
+          <Textarea
+            disabled={pending}
+            ref={commentInput}
+            name="body"
+            required
+          />
         </label>
+        <p>
+          本文選択後の「選択範囲にコメント」、または Alt+Shift+M
+          で引用できます。Enterは改行です。
+        </p>
+        <Button
+          type="button"
+          onClick={() => {
+            setQuote("");
+            setCaptured(null);
+            CSS.highlights?.delete("review-target");
+            if (commentInput.current) commentInput.current.value = "";
+          }}
+        >
+          コメント入力を取消
+        </Button>
         <Button type="submit">全体 / 選択文章へ投稿</Button>
       </Form>
       <label>
@@ -168,6 +404,20 @@ export function ReviewPanel({
                     ? "引用"
                     : "対象変更・要確認"}
                   ：{(t.anchor as Anchor).quote}
+                  {boundary &&
+                    anchorValid(
+                      t.anchor as Anchor,
+                      d.id,
+                      Number(d.revision),
+                      source,
+                    ) && (
+                      <Button
+                        type="button"
+                        onClick={() => showAnchor(t.anchor as Anchor)}
+                      >
+                        引用箇所へ移動
+                      </Button>
+                    )}
                 </blockquote>
               )}
               {comments
@@ -176,14 +426,38 @@ export function ReviewPanel({
                   <p key={c.id}>{String(c.body)}</p>
                 ))}
               <Form
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") event.preventDefault();
+                }}
                 onSubmit={(e) => {
                   e.preventDefault();
                   const f = new FormData(e.currentTarget);
                   void run(async () => {
-                    await save("comments", {
-                      thread_id: t.id,
-                      body: f.get("body"),
-                    });
+                    if (typeof d.content_version === "number") {
+                      const fingerprint = JSON.stringify([
+                        t.id,
+                        f.get("body"),
+                        d.content_version,
+                      ]);
+                      if (
+                        replies.current.get(t.id)?.fingerprint !== fingerprint
+                      )
+                        replies.current.set(t.id, {
+                          fingerprint,
+                          id: localId(),
+                        });
+                      await rpc("post_versioned_study_reply", {
+                        target_thread: t.id,
+                        comment_body: f.get("body"),
+                        request_id: replies.current.get(t.id)!.id,
+                        expected_version: d.content_version,
+                      });
+                      replies.current.delete(t.id);
+                    } else
+                      await save("comments", {
+                        thread_id: t.id,
+                        body: f.get("body"),
+                      });
                     await refresh();
                   });
                 }}

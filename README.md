@@ -107,3 +107,11 @@ domainの業務別配置と保存DTOの分離は [ADR 0003](docs/adr/0003-busine
 新しい練習共有は本文・画像をコピーせず、所有者の原本を参加者が閲覧します。後の保存も反映し、同じ回への再送は関連一件に収束します。既存固定版は「旧共有資料」として保全します。[使い方・権限・旧版・移行/rollback・検証状態](docs/reference-sharing.md)と[ADR 0004](docs/adr/0004-reference-practice-sharing.md)を参照してください。
 
 練習回の参加者検索・複数追加・再試行と権限範囲は[参加者追加の操作](docs/practice-members.md)を参照してください。
+
+座学の使用デッキ索引・分類・件数と検証範囲は[座学辞書ガイド](docs/study-deck-dictionary.md)を参照してください。
+
+座学一覧では投稿主のカードからも、詳細と同じ影響確認を経て座学を削除できます。共有解除とは異なる原本削除です。権限・旧固定版・画像回収・rollbackは[座学の削除](docs/study-deletion.md)を参照してください。
+
+本文の単独URLはドメイン・URL・開く操作のカードになります。外部ページの自動取得や本文の書換えは行いません。[URLカードの仕様とrollback](docs/study-bookmarks.md)。
+
+「自分が未レビューの他人の座学だけ」で、自分の内容version別・元資料／練習回別の確認待ちを探せます。開くだけでは済みにならず、コメントか明示LGTMで確認済みにします。[本人状態・移行・取消・rollback](docs/personal-study-review.md)、[ADR 0005](docs/adr/0005-personal-content-review.md)。

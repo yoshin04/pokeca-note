@@ -47,6 +47,9 @@ for (const width of [375, 1440]) {
       localStorage.setItem("pokeca-demo-v1", JSON.stringify(state));
     });
     await page.reload();
+    await page
+      .getByRole("button", { name: "すべての座学を見る", exact: true })
+      .click();
     await page.getByRole("button", { name: "読む・レビュー" }).click();
     const share = page.getByRole("button", {
       name: "元資料を参加者に共有",
@@ -125,18 +128,24 @@ for (const width of [375, 1440]) {
       ),
     ).toBe(1);
     await page
-      .getByRole("button", { name: "元資料を削除", exact: true })
+      .getByRole("button", { name: "この座学を削除", exact: true })
       .click();
-    await expect(page.getByRole("status")).toContainText("削除確認");
-    expect(
-      await page.evaluate(
-        () =>
-          JSON.parse(localStorage.getItem("pokeca-demo-v1")!).documents.length,
-      ),
-    ).toBe(1);
-    await page.getByLabel("この元資料を削除する").check();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("参照共有の原本");
+    await expect(
+      dialog.getByRole("button", { name: "削除を確定" }),
+    ).toBeDisabled();
+    await dialog.getByRole("button", { name: "取消" }).click();
+    await expect(dialog).not.toBeVisible();
     await page
-      .getByRole("button", { name: "元資料を削除", exact: true })
+      .getByRole("button", { name: "この座学を削除", exact: true })
+      .click();
+    await dialog.getByLabel("削除の影響を確認しました").check();
+    await dialog.press("Enter");
+    await expect(dialog).toBeVisible();
+    await page.screenshot({ path: `test-results/delete-${width}.png` });
+    await dialog
+      .getByRole("button", { name: "削除を確定", exact: true })
       .click();
     await expect(
       page.getByRole("heading", { name: "参照共有の原本", exact: true }),

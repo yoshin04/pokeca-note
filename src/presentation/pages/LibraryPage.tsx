@@ -1,3 +1,8 @@
+import { useState } from "react";
+import { reviewTargets } from "../features/studies/reviewTargets";
+import { useRef } from "react";
+import { useServices } from "../ServicesContext";
+import { DeleteStudyControl } from "../features/studies/DeleteStudyControl";
 import { Button, Input } from "../../shared/ui/Controls";
 import { SelectControl } from "../../shared/ui/Select";
 
@@ -5,6 +10,12 @@ import type { StoredRecord } from "../../application/records/stored-record";
 import "../style.css";
 
 import { selectedType } from "../features/decks/deckViewModel";
+import {
+  dictionary,
+  UNCLASSIFIED,
+  ALL_FAMILIES,
+} from "../features/library/libraryTaxonomy";
+import { PokemonIcon } from "../features/decks/PokemonIcon";
 import { DeckDisplay } from "../features/decks/PokemonIcon";
 
 const scopeLabel: Record<string, string> = {
@@ -25,6 +36,13 @@ export function LibraryPage({
 }: {
   model: Pick<
     AppController,
+    | "user"
+    | "membershipStatus"
+    | "role"
+    | "setError"
+    | "formatFilter"
+    | "setFormatFilter"
+    | "libraryDocuments"
     | "abortSnapshot"
     | "images"
     | "rpc"
@@ -85,6 +103,25 @@ export function LibraryPage({
     chips,
     message,
   } = model;
+  const { drafts } = useServices();
+  const [unreviewedOnly, setUnreviewedOnly] = useState(false);
+  const results = useRef<HTMLParagraphElement>(null);
+  const reviewItems = (d: StoredRecord) =>
+    reviewTargets(d, model.user, model.role, rows);
+  const displayedDocuments = unreviewedOnly
+    ? visibleDocuments.filter((d) => reviewItems(d).some((r) => !r.reviewed))
+    : visibleDocuments;
+  const index = dictionary(
+    displayedDocuments,
+    rows("deck_types"),
+    rows("decks"),
+  );
+  const usedVariants =
+    dictionary(model.libraryDocuments, rows("deck_types"), rows("decks")).find(
+      (group) => group.family === fromFilter,
+    )?.variants ?? new Set<string>();
+  const familyLabel = (family: string) =>
+    family === UNCLASSIFIED ? "未分類・未設定" : family;
   return (
     <>
       {rows("study_deletions").map((d) => (
@@ -129,6 +166,84 @@ export function LibraryPage({
           ))}
         </section>
       )}
+      <label>
+        <Input
+          type="checkbox"
+          checked={unreviewedOnly}
+          onChange={(e) => setUnreviewedOnly(e.target.checked)}
+        />
+        自分が未レビューの他人の座学だけ
+      </label>
+      <p className="muted">
+        開くだけでは確認済みになりません。コメント投稿か明示的なLGTMで、その内容を確認済みにします。
+      </p>
+      <section className="study-dictionary" aria-label="使用デッキの索引">
+        <h2>使用デッキから座学を探す</h2>
+        <p className="muted">
+          自分が使うデッキの系統を選び、型や対面を絞り込めます。
+        </p>
+        {fromFilter ? (
+          <div className="dictionary-location">
+            <Button onClick={() => setFromFilter("")}>
+              ← 使用デッキの索引へ
+            </Button>
+            <h2>
+              {fromFilter === ALL_FAMILIES ? "すべて" : familyLabel(fromFilter)}
+              の座学
+            </h2>
+          </div>
+        ) : (
+          <div className="dictionary-index">
+            {index.map((group) => (
+              <Button
+                key={group.family}
+                className="dictionary-entry"
+                onClick={() => setFromFilter(group.family)}
+              >
+                {group.type && <PokemonIcon type={group.type} labels={false} />}
+                <strong>{familyLabel(group.family)}</strong>
+                <span>{group.count}件の座学</span>
+              </Button>
+            ))}
+            <Button
+              className="dictionary-entry"
+              aria-label="すべての座学を見る"
+              onClick={() => setFromFilter(ALL_FAMILIES)}
+            >
+              <strong>すべての座学</strong>
+              <span>一覧へ →</span>
+            </Button>
+          </div>
+        )}
+      </section>
+      <div className="filter-chips" aria-label="使用中の条件">
+        {chips.map((chip) => (
+          <Button
+            key={chip.label}
+            aria-label={`${chip.label}を解除`}
+            onClick={chip.clear}
+          >
+            {chip.label} ×
+          </Button>
+        ))}
+        {chips.length > 0 && (
+          <Button onClick={clearFilters}>条件をすべて解除</Button>
+        )}
+      </div>
+      <label className="format-control">
+        形式で絞り込み
+        <SelectControl
+          value={model.formatFilter}
+          onChange={(e) => {
+            model.setFormatFilter(e.target.value);
+            setEnvFilter("");
+          }}
+        >
+          <option>スタンダード</option>
+          <option>エクストラ</option>
+          <option value="">すべて</option>
+        </SelectControl>
+      </label>
       <label className="search-control">
         キーワード・タグ
         <Input
@@ -137,6 +252,62 @@ export function LibraryPage({
           placeholder="手札干渉、序盤…"
         />
       </label>
+      {fromFilter && fromFilter !== ALL_FAMILIES && (
+        <fieldset className="dictionary-variants">
+          <legend>使用デッキの型</legend>
+          <Button
+            aria-pressed={!fromVariant}
+            onClick={() => setFromVariant("")}
+          >
+            すべての型
+          </Button>
+          {[...usedVariants].map((variant) => (
+            <Button
+              key={variant}
+              aria-pressed={fromVariant === variant}
+              onClick={() => setFromVariant(variant)}
+            >
+              {variant}
+            </Button>
+          ))}
+        </fieldset>
+      )}
+      {fromFilter && (
+        <section className="dictionary-matchup" aria-label="対面の条件">
+          <h3>対面で絞り込む</h3>
+          <div className="grid">
+            <label>
+              相手系統で絞り込み
+              <SelectControl
+                value={toFilter}
+                onChange={(e) => setToFilter(e.target.value)}
+              >
+                <option value="">すべて</option>
+                {[...deckTaxonomy.keys()].sort().map((f) => (
+                  <option key={f} value={f}>
+                    {familyLabel(f)}
+                  </option>
+                ))}
+              </SelectControl>
+            </label>
+            <label>
+              相手型で絞り込み
+              <SelectControl
+                value={toVariant}
+                disabled={!toFilter}
+                onChange={(e) => setToVariant(e.target.value)}
+              >
+                <option value="">
+                  {toFilter ? "すべて" : "先に相手系統を選択"}
+                </option>
+                {[...(deckTaxonomy.get(toFilter) ?? [])].sort().map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </SelectControl>
+            </label>
+          </div>
+        </section>
+      )}
       <details className="advanced-filters">
         <summary>詳細条件</summary>
         <div className="grid">
@@ -180,109 +351,81 @@ export function LibraryPage({
               <option>検証済み</option>
             </SelectControl>
           </label>
-          {(["from", "to"] as const).map((side) => {
-            const family = side === "from" ? fromFilter : toFilter,
-              variant = side === "from" ? fromVariant : toVariant;
-            return (
-              <div key={side}>
-                <label>
-                  {side === "from"
-                    ? "使用系統で絞り込み"
-                    : "相手系統で絞り込み"}
-                  <SelectControl
-                    value={family}
-                    onChange={(e) => {
-                      if (side === "from") {
-                        setFromFilter(e.target.value);
-                        setFromVariant("");
-                      } else {
-                        setToFilter(e.target.value);
-                        setToVariant("");
-                      }
-                    }}
-                  >
-                    <option value="">すべて</option>
-                    {[...deckTaxonomy.keys()].sort().map((f) => (
-                      <option key={f}>{f}</option>
-                    ))}
-                  </SelectControl>
-                </label>
-                <label>
-                  {side === "from" ? "使用型で絞り込み" : "相手型で絞り込み"}
-                  <SelectControl
-                    value={variant}
-                    disabled={!family}
-                    onChange={(e) =>
-                      side === "from"
-                        ? setFromVariant(e.target.value)
-                        : setToVariant(e.target.value)
-                    }
-                  >
-                    <option value="">
-                      {family ? "すべて" : "先に系統を選択"}
-                    </option>
-                    {[...(deckTaxonomy.get(family) ?? [])].sort().map((v) => (
-                      <option key={v}>{v}</option>
-                    ))}
-                  </SelectControl>
-                </label>
-              </div>
-            );
-          })}
         </div>
       </details>
-      <div className="filter-chips" aria-label="使用中の条件">
-        {chips.map((chip) => (
-          <Button
-            key={chip.label}
-            aria-label={`${chip.label}を解除`}
-            onClick={chip.clear}
-          >
-            {chip.label} ×
-          </Button>
-        ))}
-        {chips.length > 0 && (
-          <Button onClick={clearFilters}>条件をすべて解除</Button>
-        )}
-      </div>
-      <p className="result-count" aria-live="polite">
-        {visibleDocuments.length}件の座学 / 閲覧可能な
-        {rows("documents").filter((d) => d.published !== false).length}件
+      <p
+        ref={results}
+        tabIndex={-1}
+        className="result-count"
+        aria-live="polite"
+      >
+        {displayedDocuments.length}件の座学 / 閲覧可能な
+        {new Set(model.libraryDocuments.map((d) => d.id)).size}件
       </p>
-      <div className="document-grid">
-        {visibleDocuments.map((r) => (
-          <article key={r.id}>
-            <small>
-              {scopeLabel[str(r, "scope")]} · {kindLabel[str(r, "kind")]}{" "}
-              {r.snapshot ? "· 旧共有資料（固定版）" : ""}
-            </small>
-            <p className="muted">{environmentBadge(r)}</p>
-            <h2>{str(r, "title")}</h2>
-            <div className="dictionary-types">
-              {(["used", "opponent"] as const).map((side) => {
-                const type = selectedType(
-                  r,
-                  side,
-                  rows("deck_types"),
-                  rows("decks"),
-                );
-                return type ? (
-                  <span key={side}>
-                    <DeckDisplay
-                      environments={rows("environments")}
-                      type={type}
-                      label={side === "used" ? "使用" : "相手"}
-                    />
-                  </span>
-                ) : null;
-              })}
-            </div>
-            <p>{str(r, "plain").slice(0, 140)}</p>
-            <Button onClick={() => open(r, true)}>読む・レビュー</Button>
-          </article>
-        ))}
-      </div>
-      {!visibleDocuments.length && rows("documents").length > 0 && (
+      {(fromFilter || query || unreviewedOnly) && (
+        <div className="document-grid">
+          {displayedDocuments.map((r) => (
+            <article key={r.id}>
+              <small>
+                {scopeLabel[str(r, "scope")]} · {kindLabel[str(r, "kind")]}{" "}
+                {r.snapshot ? "· 旧共有資料（固定版）" : ""}
+              </small>
+              <p className="muted">{environmentBadge(r)}</p>
+              <h2>{str(r, "title")}</h2>
+              <div className="dictionary-types">
+                {(["used", "opponent"] as const).map((side) => {
+                  const type = selectedType(
+                    r,
+                    side,
+                    rows("deck_types"),
+                    rows("decks"),
+                  );
+                  return type ? (
+                    <span key={side}>
+                      <DeckDisplay
+                        environments={rows("environments")}
+                        type={type}
+                        label={side === "used" ? "使用" : "相手"}
+                      />
+                    </span>
+                  ) : null;
+                })}
+              </div>
+              <p>{str(r, "plain").slice(0, 140)}</p>
+              {reviewItems(r).length > 0 && (
+                <ul aria-label="自分のレビュー状態">
+                  {reviewItems(r).map((target) => (
+                    <li key={target.practiceId ?? "base"}>
+                      {target.label}：
+                      {target.reviewed ? "自分は確認済み" : "自分は未レビュー"}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Button onClick={() => open(r, true)}>読む・レビュー</Button>
+              {r.owner === model.user &&
+                model.membershipStatus === "active" && (
+                  <DeleteStudyControl
+                    document={r}
+                    rows={rows}
+                    afterDelete={async () => {
+                      await drafts.clear(`${model.user}/${r.id}`);
+                      const draft = await drafts.read(`${model.user}/new`);
+                      if (draft?.id === r.id)
+                        await drafts.clear(`${model.user}/new`);
+                    }}
+                    onWarning={model.setError}
+                    onDeleted={async () => {
+                      await message();
+                      requestAnimationFrame(() => results.current?.focus());
+                    }}
+                  />
+                )}
+            </article>
+          ))}
+        </div>
+      )}
+      {!displayedDocuments.length && rows("documents").length > 0 && (
         <p>条件に合う座学はありません。</p>
       )}
       {!rows("documents").length && (

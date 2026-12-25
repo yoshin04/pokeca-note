@@ -37,3 +37,17 @@ it("supports Unicode and rejects repeated quotes", () => {
   expect(anchorValid(a!, "d", 1, "😀行動\n推測")).toBe(true);
   expect(makeAnchor("d", 1, "行動と行動", "行動")).toBeNull();
 });
+
+it("accepts explicit repeated quote positions and rejects malformed bounds", async () => {
+  const { makeAnchorAt } = await import("./review-anchor");
+  const a = makeAnchorAt("d", 1, "😀同じ\n同じ", 4, 6)!;
+  expect(a.quote).toBe("同じ");
+  expect(anchorValid(a, "d", 1, a.text)).toBe(true);
+  for (const [from, to] of [
+    [-1, 2],
+    [1, 99],
+    [1, 1],
+    [1.2, 3],
+  ])
+    expect(makeAnchorAt("d", 1, a.text, from, to)).toBeNull();
+});

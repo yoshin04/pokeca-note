@@ -25,7 +25,7 @@ jobs:
       - run: npm run build
       - run: npm run test:pages-build
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test tests/explicit-save.spec.ts tests/reference-sharing.spec.ts tests/practice-members.spec.ts tests/practice-member-errors.spec.ts --workers=1
+      - run: npx playwright test tests/personal-study-review.spec.ts tests/study-bookmarks.spec.ts tests/study-dictionary.spec.ts tests/explicit-save.spec.ts tests/reference-sharing.spec.ts tests/study-deletion.spec.ts tests/selected-review.spec.ts tests/security-rendering.spec.ts tests/practice-members.spec.ts tests/practice-member-errors.spec.ts --workers=1
         env:
           POKECA_TEST_SERVER: "1"
   database:

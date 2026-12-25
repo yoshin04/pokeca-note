@@ -117,5 +117,36 @@ insert into documents(title,kind,environment_id,body,plain) values('private-copy
 select lives_ok($$select share_snapshot((select id from documents where title='private-copy-fixture'),null)$$,'legacy null-target RPC still makes a private draft copy');
 select is((select count(*)::int from documents),2,'private-copy contract keeps source and one separate draft');
 select is((select count(*)::int from documents where snapshot or scope<>'private'),0,'private draft copying never creates a practice snapshot');
+
+-- Legacy independent copies retain their own image/review boundary on deletion.
+reset role;
+insert into documents(id,owner,title,kind,environment_id,body,plain,snapshot,scope,practice_id)
+values('c3000000-0000-4000-8000-000000000010','c1000000-0000-4000-8000-000000000001','legacy','video','00000000-0000-0000-0000-000000000001','{}','copy',true,'practice','c2000000-0000-4000-8000-000000000001'),
+('c3000000-0000-4000-8000-000000000011','c1000000-0000-4000-8000-000000000001','other copy','video','00000000-0000-0000-0000-000000000001','{}','copy',true,'practice','c2000000-0000-4000-8000-000000000001');
+insert into storage.objects(bucket_id,name) values('study-images','c3000000-0000-4000-8000-000000000010/image'),('study-images','c3000000-0000-4000-8000-000000000011/image');
+insert into threads(document_id,author) values('c3000000-0000-4000-8000-000000000010','c1000000-0000-4000-8000-000000000001');
+update profiles set role='admin' where id='c1000000-0000-4000-8000-000000000002';
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"c1000000-0000-4000-8000-000000000002","session_id":"c1000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+select throws_ok($$select delete_study('c3000000-0000-4000-8000-000000000010',1,'{}')$$,'P0001','forbidden','even another admin cannot delete snapshot');
+reset role;
+update profiles set status='suspended' where id='c1000000-0000-4000-8000-000000000001';
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"c1000000-0000-4000-8000-000000000001","session_id":"c1000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+select throws_ok($$select delete_study('c3000000-0000-4000-8000-000000000010',1,'{}')$$,'P0001','forbidden','suspended owner cannot delete snapshot');
+reset role;
+update profiles set status='active' where id='c1000000-0000-4000-8000-000000000001';
+set local role anon;
+select throws_ok($$select delete_study('c3000000-0000-4000-8000-000000000010',1,'{}')$$,'42501',null,'anonymous deletion RPC denied');
+set local role authenticated;
+select lives_ok($$select delete_study('c3000000-0000-4000-8000-000000000010',1,'{}')$$,'active owner deletes legacy snapshot');
+select is((select count(*)::int from documents where id='c3000000-0000-4000-8000-000000000011'),1,'other independent copy survives');
+select is((select count(*)::int from documents where title='private-copy-fixture'),2,'unrelated original and private copy survive');
+select is((select count(*)::int from threads where document_id='c3000000-0000-4000-8000-000000000010'),0,'snapshot reviews cascade');
+select lives_ok($$delete from storage.objects where name='c3000000-0000-4000-8000-000000000010/image'$$,'deleted snapshot images can be collected');
+select lives_ok($$select finish_study_deletion('c3000000-0000-4000-8000-000000000010')$$,'snapshot cleanup receipt completes');
+select is((select count(*)::int from storage.objects where name='c3000000-0000-4000-8000-000000000011/image'),1,'other copy image survives cleanup');
+select throws_ok($$insert into documents(id,title,kind,environment_id,body,plain) values('c3000000-0000-4000-8000-000000000010','resurrect','video','00000000-0000-4000-8000-000000000001','{}','')$$,'P0001','削除済みの資料IDです','completed deletion cannot be resurrected by stale draft');
+
 select * from finish();
 rollback;

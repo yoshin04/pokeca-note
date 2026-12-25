@@ -75,3 +75,30 @@ export function makeAnchor(
     text,
   };
 }
+
+/** Explicit offsets distinguish repeated identical passages. Offsets count Unicode points. */
+export function makeAnchorAt(
+  documentId: string,
+  revision: number,
+  text: string,
+  from: number,
+  to: number,
+): Anchor | null {
+  const points = Array.from(text);
+  if (
+    !Number.isInteger(from) ||
+    !Number.isInteger(to) ||
+    from < 0 ||
+    to <= from ||
+    to > points.length
+  )
+    return null;
+  return {
+    documentId,
+    revision,
+    text,
+    from,
+    to,
+    quote: points.slice(from, to).join(""),
+  };
+}

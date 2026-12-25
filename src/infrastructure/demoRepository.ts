@@ -109,6 +109,12 @@ export function createDemoRepository(
         updated = true;
       }
     }
+    for (const d of state.documents ?? []) {
+      if (d.content_version === undefined) {
+        d.content_version = 1;
+        updated = true;
+      }
+    }
     if (updated) persist(state);
     return state;
   }
@@ -219,12 +225,32 @@ export function createDemoRepository(
       fields.forEach((key) => delete metadata[key]);
       row = { ...row, metadata };
     }
+    const reviewContent = (r: Record<string, unknown>) => {
+      const metadata = { ...((r.metadata ?? {}) as Record<string, unknown>) };
+      delete metadata.tags;
+      delete metadata.status;
+      return JSON.stringify([
+        r.body,
+        r.plain,
+        metadata,
+        r.kind,
+        r.environment_id,
+      ]);
+    };
     const next = {
       ...old,
       ...row,
       id,
       owner: "demo",
       author: "demo",
+      ...(table === "documents"
+        ? {
+            content_version: old
+              ? Number(old.content_version ?? 1) +
+                (reviewContent(old) === reviewContent(row) ? 0 : 1)
+              : 1,
+          }
+        : {}),
       revision: Number(old?.revision ?? 0) + 1,
     };
     state[table] = [...rows.filter((r) => r.id !== id), next];
@@ -241,6 +267,154 @@ export function createDemoRepository(
     name: string,
     args: Record<string, unknown>,
   ): Promise<unknown> {
+    const markReview = (
+      state: Record<string, StoredRecord[]>,
+      d: StoredRecord,
+      practice: unknown,
+      method: string,
+    ) => {
+      state.study_review_states ??= [];
+      state.study_review_states = state.study_review_states.filter(
+        (r) =>
+          !(
+            r.document_id === d.id &&
+            r.user_id === "demo" &&
+            (r.practice_id ?? null) === (practice ?? null)
+          ),
+      );
+      state.study_review_states.push({
+        id: localId(),
+        document_id: d.id,
+        user_id: "demo",
+        practice_id: practice ?? null,
+        content_version: d.content_version,
+        method,
+      });
+    };
+    if (
+      [
+        "set_study_review",
+        "post_versioned_study_review",
+        "post_versioned_study_reply",
+      ].includes(name)
+    ) {
+      const state = local();
+      const thread = (state.threads ?? []).find(
+        (t) => t.id === args.target_thread,
+      );
+      const d = (state.documents ?? []).find(
+        (d) => d.id === (thread?.document_id ?? args.target),
+      );
+      const practice = thread ? thread.practice_id : args.practice;
+      const attends = (id: unknown) =>
+        (state.participants ?? []).some(
+          (p) => p.practice_id === id && p.user_id === "demo",
+        );
+      const base =
+        d &&
+        ((d.owner === "demo" && d.scope !== "practice") ||
+          d.scope === "core" ||
+          (d.scope === "practice" && attends(d.practice_id)));
+      const grant =
+        d &&
+        (state.practice_studies ?? []).some(
+          (g) =>
+            g.document_id === d.id &&
+            g.practice_id === practice &&
+            attends(practice),
+        );
+      if (
+        !d ||
+        (practice ? !grant : !base) ||
+        (name === "set_study_review" && d.owner === "demo")
+      )
+        throw Error("forbidden");
+      if (
+        !(name === "set_study_review" && args.reviewed === false) &&
+        d.content_version !== args.expected_version
+      )
+        throw Error("本文が更新されています。再読込して確認してください");
+      if (name === "set_study_review") {
+        if (args.reviewed) markReview(state, d, practice, "lgtm");
+        else
+          state.study_review_states = (state.study_review_states ?? []).filter(
+            (r) =>
+              !(
+                r.document_id === d.id &&
+                r.user_id === "demo" &&
+                (r.practice_id ?? null) === (practice ?? null)
+              ),
+          );
+      } else {
+        if (!String(args.comment_body ?? "").trim())
+          throw Error("コメントを入力してください");
+        const existing = (state.comments ?? []).find(
+          (c) => c.id === args.request_id,
+        );
+        if (
+          existing &&
+          (existing.author !== "demo" ||
+            existing.body !== args.comment_body ||
+            existing.thread_id !== (thread?.id ?? args.request_id))
+        )
+          throw Error("conflicting review request");
+        if (!existing) {
+          if (!thread)
+            (state.threads ??= []).push({
+              id: String(args.request_id),
+              document_id: d.id,
+              practice_id: practice ?? null,
+              anchor: args.quote_anchor,
+              author: "demo",
+              resolved: false,
+            });
+          (state.comments ??= []).push({
+            id: String(args.request_id),
+            thread_id: thread?.id ?? args.request_id,
+            body: args.comment_body,
+            author: "demo",
+          });
+        }
+        if (d.owner !== "demo") markReview(state, d, practice, "comment");
+      }
+      persist(state);
+      return args.request_id;
+    }
+    if (name === "post_study_review") {
+      const state = local();
+      if (!String(args.comment_body ?? "").trim())
+        throw Error("コメントを入力してください");
+      const existing = (state.comments ?? []).find(
+        (c) => c.id === args.request_id,
+      );
+      if (existing) {
+        if (existing.body !== args.comment_body)
+          throw Error("conflicting review request");
+        return existing.id;
+      }
+      state.threads = [
+        ...(state.threads ?? []),
+        {
+          id: String(args.request_id),
+          document_id: args.target,
+          practice_id: args.practice,
+          anchor: args.quote_anchor,
+          author: "demo",
+          resolved: false,
+        },
+      ];
+      state.comments = [
+        ...(state.comments ?? []),
+        {
+          id: String(args.request_id),
+          thread_id: args.request_id,
+          body: args.comment_body,
+          author: "demo",
+        },
+      ];
+      persist(state);
+      return args.request_id;
+    }
     if (name === "share_study_reference") {
       const state = local();
       const d = (state.documents ?? []).find(
