@@ -192,3 +192,40 @@ cloud専用buildのenv隔離、source/dist監査、取得済みreachable履歴54
 rollback先は直前の固定deployment [7c61136c](https://7c61136c.pokeca-note.pages.dev)（ID `7c61136c-33ed-4151-aec9-2b2e0f7ed829`、source `c616e630adddda6a1a75f0ef257e0b97d221a524`）です。静的配信だけを戻し、既存DB、削除ID墓標、本文・画像・レビューを巻き戻しません。
 
 削除PR #10はmainへマージ・配信済みで、通常座学と旧固定共有版の所有者削除を含みます。一覧からの削除UIと本文URLのブックマーク表示は後続依頼であり、今回のmain配信には含めません。実クラウド本人資料の分類分布、物理スマホ、実Google同意、任意画像資材/実LANは未検証です。
+
+
+## PR18〜23の本番反映（2026-12-25）
+
+本人の依存順merge・本番反映の承認に基づき、コメントペイン、日本語表記、明示的な「確認しました」とお知らせ、練習参加リンクと予定、短い削除確認、連続作成をPR18→19→20→21→22→23の順でmergeしました。各承認済みhead、base、両CI成功、未解決review threadなしを再照合しています。後続PRはmainへretargetし、merge-treeがレビュー済みheadのtreeと完全一致することを確認してheadを変えずにmergeしました。
+
+| PR | 固定したhead | merge commit |
+| --- | --- | --- |
+| [#18](https://github.com/yoshin04/pokeca-note/pull/18) | `3e8aa51b8754073b75f51936908be87ff00755c3` | `5c37dada4e49755894a00a7ab3e740d2629a78cb` |
+| [#19](https://github.com/yoshin04/pokeca-note/pull/19) | `530d3c700a92fdc95ade0e0c051c8b9acfe389fb` | `63757f17e158a5354e6fd38601c581c463cb9ba9` |
+| [#20](https://github.com/yoshin04/pokeca-note/pull/20) | `14b06c4ba859b80dba5a611a007e8cbfcefbf644` | `2ca0cc9aae82eef414f186620a1e84e17edb4587` |
+| [#21](https://github.com/yoshin04/pokeca-note/pull/21) | `672ce627017a2fb034ca27433feed2591b68dc40` | `e94d348ab09c53ef86c896ad6bd8d9e483906a80` |
+| [#22](https://github.com/yoshin04/pokeca-note/pull/22) | `63b99ca5c6867ad20df3757cd1da0083c6ffc327` | `3b31b6cb25304f67d60a9421b9f6a5aa7698b87c` |
+| [#23](https://github.com/yoshin04/pokeca-note/pull/23) | `305df335d07d68c92bb288b6b4b12052747176ed` | `7a6f08427a958a56cd66c04ed7f9b787dc461e7a` |
+
+機能merge点mainは `7a6f08427a958a56cd66c04ed7f9b787dc461e7a` で、treeはレビュー済みPR23 headと完全一致します。[同SHAのmain push CI](https://github.com/yoshin04/pokeca-note/actions/runs/51762904124)のsource・隔離DB/RLS/Storage両jobが成功しました。この運用記録もCI成功後にmergeし、記録を含む最終mainの同SHA push CI両job成功を待ってから既存production guardで配信します。最終SHA・CI・固定配信URL・deploy IDと公開後の検証結果は、sourceへの自己参照を避けて[PR23の本番反映記録](https://github.com/yoshin04/pokeca-note/pull/23)に記録します。
+
+### DBの適用と既存内容
+
+公開cloud設定のrefを利用可能な既存project名 `pokeca` と照合し、migration履歴は `202612250001_personal_study_review.sql` 適用済みと確認しました。今回追加適用したのは次の2件だけです。
+
+- `202612250002_explicit_lgtm_notifications.sql`
+- `202612250003_practice_join_plans.sql`
+
+2件とmigration履歴登録を同じtransactionで適用→ROLLBACKする予行に成功し、既存22表の内容fingerprintとpublic schema定義fingerprintが一致しました。その後、同じ2件を一つのrepeatable-read transactionで適用し、既存の会員・認証ユーザー・座学・コメント・確認状態・画像metadata等の22表の件数と非公開digestが変わらないことをtransaction内とcommit後に確認しました。通知・リンク・予定の捏造や過去データのbackfill、本人資料の試験投稿・削除は行っていません。digest・会員情報・SQL監査の生出力は公開リポジトリへ保存しません。
+
+新表のRLS、匿名の表権限拒否、対象RPCのauthenticated限定、通知のread_at以外の更新拒否、リンク表への直接アクセス拒否と予定表への直接書込み拒否を確認しました。匿名roleからの情報取得RPCも権限拒否を確認しています。コメント／既読から座学確認を自動更新しない意味と、本人・回別の権限を維持します。新しい表のAPI schema cacheはcommit時に再読込通知を送っています。
+
+Auth configのdry-run read-only監査では、既存production Site URLと完全一致callbackを確認しました。preview callbackやwildcardは追加せず、Auth・Google provider・会員権限・プラン・domainは変更しません。Dockerの強制停止や新しい有料サービスの作成も行いません。
+
+### 配信と検証・rollback
+
+配信は公開gitのcleanなmain、HEAD=origin/main、同SHAの最新push CI両job成功を検証する `npm run deploy:production` を使用します。guardの実装と条件は変更していません。既存の無料静的Pages project `pokeca-note` のProduction/mainへ配信し、HTML/JS/CSSのbyte・headers・callback、匿名REST/Storage拒否と、本番asset＋架空Auth/REST/Storage fixtureによるSP/PCのコメント・確認・通知・参加・削除・連続保存を検証します。実際の本人データへfixtureを送信しません。
+
+直前の既知正常rollback先は [9e25853a](https://9e25853a.pokeca-note.pages.dev)（ID `9e25853a-28f5-4655-8bd7-69cdb56c1b77`、source `22658352776736dd190a04182a08b0b0651ff7f4`）です。静的配信だけを戻し、既存・新規の確認状態、既読、通知、参加者、予定、原本共有、本文・画像を巻き戻したり削除したりしません。必要なら[通知の限定停止](../supabase/operations/pause-study-notifications.sql)または[参加リンク・予定の限定停止](../supabase/operations/pause-practice-links-plans.sql)を選び、コメント投稿による自動確認の旧仕様は復活させません。
+
+物理スマートフォンのOS選択ハンドル・OSキーボード・実支援技術・本人Google同意・実会員による一連の実操作は未検証です。公開ブラウザfixtureと隔離DBの実Auth/REST試験を、本人の実操作検証とは区別します。

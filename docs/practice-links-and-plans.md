@@ -12,8 +12,8 @@
 
 ## 検証・移行・rollback
 
-migration `202612250003_practice_join_plans.sql`で新表と限定RPCだけを追加します。既存の会員権限・本文・参照共有・コメントを書き換えず、productionには未適用です。匿名、pending、停止、別所有者、失効、期限、重複参加、role不変、本人予定RLS、他人のprivateデッキ拒否、revision、参加取消cascadeを隔離DBで検証します。
+migration `202612250003_practice_join_plans.sql`で新表と限定RPCだけを追加します。既存の会員権限・本文・参照共有・コメントを書き換えず、本人承認後に本番へ適用しました。[監査・反映記録](production-deployment.md#pr1823の本番反映2026-12-25)を参照してください。匿名、pending、停止、別所有者、失効、期限、重複参加、role不変、本人予定RLS、他人のprivateデッキ拒否、revision、参加取消cascadeを隔離DBで検証します。
 
-`tests/practice-join-plans.spec.ts`は320/375/1440pxのbrowser fixtureで発行、URL除去、明示参加、予定の下書き／提出／変更／取消、原本参照提出の一致、お知らせ、失効、座学の確認非連動を検証します。`practiceSubmission.test.ts`で別回・他人・旧コピー・予定変更を確認します。実機・本人Googleは未検証です。previewの既存バックエンドに新schemaを適用しないため、認証後操作はAuth/REST fixtureで分離して確認します。
+`tests/practice-join-plans.spec.ts`は320/375/1440pxのbrowser fixtureで発行、URL除去、明示参加、予定の下書き／提出／変更／取消、原本参照提出の一致、お知らせ、失効、座学の確認非連動を検証します。`practiceSubmission.test.ts`で別回・他人・旧コピー・予定変更を確認します。実機・本人Googleは未検証です。公開assetの認証後操作はAuth/REST fixtureで分離して確認し、実機・本人Googleでの実操作とは区別します。
 
 [ADR 0009](adr/0009-practice-links-and-plans.md)、[限定停止SQL](../supabase/operations/pause-practice-links-plans.sql)を参照してください。rollbackで参加者や提出済みの原本共有を取り消しません。新表の行を保持し、直前の静的UIへ戻せます。
