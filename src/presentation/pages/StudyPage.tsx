@@ -32,6 +32,9 @@ const str = (r: StoredRecord | undefined, k: string) => String(r?.[k] ?? "");
 import type { AppController } from "../hooks/useAppController";
 type StudyModel = Pick<
   AppController,
+  | "notificationView"
+  | "retainNotificationReply"
+  | "refreshVersion"
   | "list"
   | "shareSnapshot"
   | "deleteStudy"
@@ -302,6 +305,13 @@ function StudyContent({
           <ReviewPanel
             editor={editor}
             document={selected}
+            notificationView={
+              model.notificationView?.target.documentId === selected.id
+                ? model.notificationView
+                : undefined
+            }
+            refreshVersion={model.refreshVersion}
+            retainNotificationReply={model.retainNotificationReply}
             threads={rows("threads")}
             sharedPractices={rows("practices").filter(
               (p) =>

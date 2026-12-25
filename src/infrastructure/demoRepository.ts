@@ -202,6 +202,8 @@ export function createDemoRepository(
           return {
             id: n.id,
             documentId: String(n.document_id),
+            threadId: String(n.thread_id),
+            commentId: String(n.comment_id),
             documentTitle: String(d?.title ?? "座学"),
             practiceTitle: t?.practice_id
               ? String(practice?.title ?? "練習回")
@@ -218,15 +220,41 @@ export function createDemoRepository(
             : undefined,
       };
     };
-  const notificationStudy: StudyNotificationReader["notificationStudy"] =
-    async (id) => {
-      const row = (local().documents ?? []).find((d) => d.id === id);
-      if (!row)
-        throw Object.assign(Error("座学が見つからないか、閲覧できません。"), {
-          code: "PGRST116",
-        });
-      return row;
+  const notificationConversation: StudyNotificationReader["notificationConversation"] =
+    async (target) => {
+      const state = local();
+      const document = (state.documents ?? []).find(
+          (d) => d.id === target.documentId && d.published !== false,
+        ),
+        thread = (state.threads ?? []).find(
+          (t) =>
+            t.id === target.threadId && t.document_id === target.documentId,
+        );
+      if (!document || !thread) return { status: "unavailable" };
+      const comments = (state.comments ?? []).filter(
+        (c) => c.thread_id === target.threadId,
+      );
+      return {
+        status: "available",
+        document,
+        thread,
+        comment: comments.find((c) => c.id === target.commentId),
+        reply: comments.find((c) => c.id === target.replyId),
+      };
     };
+  const threadComments: StudyNotificationReader["threadComments"] = async ({
+    threadId,
+    before,
+  }) => {
+    const rows = (local().comments ?? [])
+      .filter((c) => c.thread_id === threadId && (!before || c.id < before))
+      .sort((a, b) => b.id.localeCompare(a.id));
+    const items = rows.slice(0, notificationPageSize);
+    return {
+      items,
+      next: rows.length > notificationPageSize ? items.at(-1)?.id : undefined,
+    };
+  };
   async function save(table: string, row: Record<string, unknown>) {
     if (table === "deck_types" && row.representative_pokemon !== undefined)
       validatePokemonChoices(row.representative_pokemon);
@@ -696,6 +724,7 @@ export function createDemoRepository(
     rpc,
     localId,
     studyNotifications,
-    notificationStudy,
+    notificationConversation,
+    threadComments,
   };
 }

@@ -1819,3 +1819,9 @@ dialog li {
     font-size: 16px;
   }
 }
+.notification-comment-target,
+.comment-thread p:focus {
+  outline: 2px solid #6256cc;
+  outline-offset: 4px;
+  background: #fff6dc;
+}

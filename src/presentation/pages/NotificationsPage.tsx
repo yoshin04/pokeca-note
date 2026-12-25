@@ -89,7 +89,13 @@ export function NotificationsPage({ model }: { model: Model }) {
               </p>
               <Button
                 onClick={() =>
-                  void run(() => model.openNotificationStudy(n.documentId))
+                  void run(async () => {
+                    try {
+                      await model.openNotificationStudy(n);
+                    } finally {
+                      notifications.reload();
+                    }
+                  })
                 }
               >
                 座学を開く
