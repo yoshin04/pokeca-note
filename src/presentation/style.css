@@ -1608,23 +1608,79 @@ dialog li {
 }
 
 /* Deck dictionary: shared controls, feature layout only. */
-.dictionary-index { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; margin-block: 16px; }
-.dictionary-entry { min-height: 128px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; white-space: normal; overflow-wrap: anywhere; }
-.dictionary-location { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.dictionary-variants { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 16px; }
-.dictionary-variants button { min-height: 44px; }
-.dictionary-variants button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: 1px; }
-@media (min-width: 1000px) { .dictionary-index { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } }
-@media (max-width: 599px) {
-  .dictionary-index { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .dictionary-entry { padding: 12px 6px; font-size: 14px; min-height: 116px; }
-  .dictionary-entry .pokemon-icon { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 96px; }
-  .dictionary-entry .pokemon-unit { width: 44px; }
-  .dictionary-entry .pokemon-unit img, .dictionary-entry .type-icon { width: 40px; height: 40px; }
+.dictionary-index {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  margin-block: 16px;
 }
-.dictionary-entry .pokemon-icon { display: flex; justify-content: center; }
-.dictionary-entry .pokemon-empty { display: none; }
-.dictionary-entry .pokemon-unit { min-height: 0; }
+.dictionary-entry {
+  min-height: 128px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.dictionary-location {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.dictionary-variants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 16px;
+}
+.dictionary-variants button {
+  min-height: 44px;
+}
+.dictionary-variants button[aria-pressed="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+@media (min-width: 1000px) {
+  .dictionary-index {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  }
+}
+@media (max-width: 599px) {
+  .dictionary-index {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .dictionary-entry {
+    padding: 12px 6px;
+    font-size: 14px;
+    min-height: 116px;
+  }
+  .dictionary-entry .pokemon-icon {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 96px;
+  }
+  .dictionary-entry .pokemon-unit {
+    width: 44px;
+  }
+  .dictionary-entry .pokemon-unit img,
+  .dictionary-entry .type-icon {
+    width: 40px;
+    height: 40px;
+  }
+}
+.dictionary-entry .pokemon-icon {
+  display: flex;
+  justify-content: center;
+}
+.dictionary-entry .pokemon-empty {
+  display: none;
+}
+.dictionary-entry .pokemon-unit {
+  min-height: 0;
+}
 
 /* The card keeps its original paragraph text as the editor content DOM. */
 .bookmark-card {
@@ -1641,18 +1697,125 @@ dialog li {
   justify-content: space-between;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: .5rem 1rem;
+  gap: 0.5rem 1rem;
   overflow-wrap: anywhere;
 }
-.bookmark-heading a { flex-shrink: 0; }
+.bookmark-heading a {
+  flex-shrink: 0;
+}
 .bookmark-card .bookmark-url {
-  margin: .5rem 0 0;
+  margin: 0.5rem 0 0;
   overflow-wrap: anywhere;
   word-break: break-word;
-  font-size: .875rem;
+  font-size: 0.875rem;
   color: #475569;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
+}
+
+/* The body stays full width below the desktop breakpoint. */
+.study-review-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  gap: 24px;
+  align-items: start;
+}
+.study-reading-body {
+  min-width: 0;
+}
+.comment-pane {
+  position: sticky;
+  top: 16px;
+  margin: 16px 0;
+  padding: 0;
+  width: 100%;
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: inherit;
+  background: var(--surface);
+}
+.comment-pane > section {
+  margin: 0;
+  border: 0;
+}
+.comment-pane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.comment-pane-header h2 {
+  margin: 0;
+}
+.comment-pane-opener,
+.comment-pane-back {
+  display: none;
+}
+.comment-thread {
+  scroll-margin-block: 24px;
+  white-space: pre-wrap;
+}
+.comment-thread.active {
+  outline: 3px solid var(--accent, #6256cc);
+}
+.comment-thread p,
+.comment-thread blockquote {
+  overflow-wrap: anywhere;
+}
+.thread-actions {
+  margin-top: 12px;
+}
+.thread-actions summary {
+  cursor: pointer;
+  padding: 8px;
+}
+::highlight(review-comments) {
+  background: #ffdc8070;
+  text-decoration: underline;
+}
+@media (max-width: 999px) {
+  .study-review-layout {
+    display: block;
+  }
+  .comment-pane-opener,
+  .comment-pane-back {
+    display: inline-block;
+  }
+  .comment-pane {
+    position: fixed;
+    inset: var(--comment-top, 0px) 0 auto;
+    top: auto;
+    bottom: max(
+      0px,
+      calc(100dvh - var(--comment-height, 100dvh) - var(--comment-top, 0px))
+    );
+    width: 100%;
+    max-width: 100%;
+    height: min(90dvh, var(--comment-height, 100dvh));
+    max-height: var(--comment-height, 100dvh);
+    margin: 0;
+    border-radius: 18px 18px 0 0;
+    overscroll-behavior: contain;
+  }
+  .comment-pane > section {
+    padding: 16px 16px max(24px, env(safe-area-inset-bottom));
+  }
+  .comment-pane::backdrop {
+    background: #0007;
+  }
+  .comment-pane-header {
+    position: sticky;
+    top: -1px;
+    background: var(--surface);
+    z-index: 2;
+    padding-block: 8px;
+  }
+  .comment-pane textarea {
+    font-size: 16px;
+  }
 }

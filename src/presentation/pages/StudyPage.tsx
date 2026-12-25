@@ -268,32 +268,69 @@ function StudyContent({
       </p>
       <Button onClick={() => setPage("studies")}>座学ライブラリへ戻る</Button>
       {page === "study-detail" && selected && (
-        <article>
-          <h2>{str(selected, "title")}</h2>
-          <p>{environmentBadge(selected)}</p>
-          <p>
-            {kindLabel[str(selected, "kind")]} ·{" "}
-            {scopeLabel[str(selected, "scope")]}
-            {rows("practice_studies").some((r) => r.document_id === selected.id)
-              ? " · 練習へ明示共有あり"
-              : ""}
-          </p>
-          <p>
-            {String((selected.metadata as Record<string, unknown>)?.tags ?? "")}
-          </p>
-          {Boolean((selected.metadata as Record<string, unknown>)?.video) && (
+        <div className="study-review-layout">
+          <article className="study-reading-body">
+            <h2>{str(selected, "title")}</h2>
+            <p>{environmentBadge(selected)}</p>
             <p>
-              動画URL：
-              {String((selected.metadata as Record<string, unknown>).video)}
+              {kindLabel[str(selected, "kind")]} ·{" "}
+              {scopeLabel[str(selected, "scope")]}
+              {rows("practice_studies").some(
+                (r) => r.document_id === selected.id,
+              )
+                ? " · 練習へ明示共有あり"
+                : ""}
             </p>
-          )}
-          <EditorContent editor={editor} aria-label="座学本文" />
-          {selected.owner === user && !selected.snapshot && (
-            <Button onClick={() => setPage("study-edit", selected.id)}>
-              この座学を編集
-            </Button>
-          )}
-        </article>
+            <p>
+              {String(
+                (selected.metadata as Record<string, unknown>)?.tags ?? "",
+              )}
+            </p>
+            {Boolean((selected.metadata as Record<string, unknown>)?.video) && (
+              <p>
+                動画URL：
+                {String((selected.metadata as Record<string, unknown>).video)}
+              </p>
+            )}
+            <EditorContent editor={editor} aria-label="座学本文" />
+            {selected.owner === user && !selected.snapshot && (
+              <Button onClick={() => setPage("study-edit", selected.id)}>
+                この座学を編集
+              </Button>
+            )}
+          </article>
+          <ReviewPanel
+            editor={editor}
+            document={selected}
+            threads={rows("threads")}
+            sharedPractices={rows("practices").filter(
+              (p) =>
+                rows("practice_studies").some(
+                  (r) =>
+                    r.document_id === selected.id && r.practice_id === p.id,
+                ) &&
+                rows("participants").some(
+                  (r) => r.practice_id === p.id && r.user_id === user,
+                ),
+            )}
+            comments={rows("comments")}
+            user={user}
+            reviewTargets={reviewTargets(selected, user, role, rows)}
+            refresh={message}
+            run={run}
+            bodyText={editorText}
+            bodyQuote={() => {
+              const selection = editor?.state.selection;
+              return selection
+                ? (editor?.state.doc.textBetween(
+                    selection.from,
+                    selection.to,
+                    "\n",
+                  ) ?? "")
+                : "";
+            }}
+          />
+        </div>
       )}
       {page === "study-edit" && (
         <Form
@@ -849,37 +886,7 @@ function StudyContent({
                 </Button>
               </section>
             ))}
-          <ReviewPanel
-            editor={editor}
-            document={selected}
-            threads={rows("threads")}
-            sharedPractices={rows("practices").filter(
-              (p) =>
-                rows("practice_studies").some(
-                  (r) =>
-                    r.document_id === selected.id && r.practice_id === p.id,
-                ) &&
-                rows("participants").some(
-                  (r) => r.practice_id === p.id && r.user_id === user,
-                ),
-            )}
-            comments={rows("comments")}
-            user={user}
-            reviewTargets={reviewTargets(selected, user, role, rows)}
-            refresh={message}
-            run={run}
-            bodyText={editorText}
-            bodyQuote={() => {
-              const selection = editor?.state.selection;
-              return selection
-                ? (editor?.state.doc.textBetween(
-                    selection.from,
-                    selection.to,
-                    "\n",
-                  ) ?? "")
-                : "";
-            }}
-          />
+
           {selected.owner === user && (
             <section>
               <h2>資料の管理</h2>

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 const base = process.env.POKECA_UI_URL || "http://127.0.0.1:5187";
-for (const width of [375, 1440])
+for (const width of [320, 375, 430, 999, 1000, 1280, 1440])
   test(`selection review preserves duplicate offsets and retries ${width}`, async ({
     page,
   }) => {
@@ -95,6 +95,29 @@ for (const width of [375, 1440])
     await expect(quote).not.toHaveValue("");
     const text = await quote.inputValue();
     const input = page.getByLabel("コメント", { exact: true });
+    const longDraft = "長文😀と改行\n".repeat(300);
+    await input.fill(longDraft);
+    if (width < 1000) {
+      await page.setViewportSize({ width, height: 420 });
+      await page
+        .getByRole("button", { name: "全体 / 選択文章へ投稿", exact: true })
+        .scrollIntoViewIfNeeded();
+      await expect(
+        page.getByRole("button", {
+          name: "全体 / 選択文章へ投稿",
+          exact: true,
+        }),
+      ).toBeInViewport();
+      await page
+        .getByRole("button", { name: "本文へ戻る", exact: true })
+        .click();
+      await page
+        .getByRole("button", { name: "コメントを開く", exact: true })
+        .click();
+      await expect(input).toHaveValue(longDraft);
+      await page.setViewportSize({ width, height: 900 });
+    }
+    await expect(input).toHaveValue(longDraft);
     await input.fill("改行と失敗後も残るコメント");
     await input.press("Enter");
     await input.dispatchEvent("keydown", {
@@ -121,9 +144,9 @@ for (const width of [375, 1440])
     await page
       .getByRole("button", { name: "全体 / 選択文章へ投稿", exact: true })
       .click();
-    await expect(page.getByRole("status")).toContainText(
-      "comment fixture failure",
-    );
+    await expect(
+      page.getByRole("status", { includeHidden: true }),
+    ).toContainText("comment fixture failure");
     await expect(input).toContainText("");
     expect(await input.inputValue()).toContain("改行と失敗後も残るコメント");
     await expect(quote).toHaveValue(text);
@@ -145,6 +168,22 @@ for (const width of [375, 1440])
           JSON.parse(localStorage.getItem("pokeca-demo-v1")!).threads.length,
       ),
     ).toBe(1);
+    const reply = page.getByRole("textbox", { name: "返信", exact: true });
+    await reply.fill("返信😀");
+    await reply.press("Enter");
+    await reply.type("次の行");
+    await page.getByRole("button", { name: "返信", exact: true }).click();
+    await expect(
+      page.getByText("返信😀\n次の行", { exact: true }),
+    ).toBeVisible();
+    await expect(reply).toHaveValue("");
+    await page.getByText("スレッドの操作", { exact: true }).click();
+    await page.getByRole("button", { name: "解決", exact: true }).click();
+    await expect(page.locator(".comment-thread small")).toContainText(
+      "解決済み",
+    );
+    await page.getByRole("button", { name: "再開", exact: true }).click();
+    await expect(page.locator(".comment-thread small")).toContainText("未解決");
     await page
       .getByRole("button", { name: "引用箇所へ移動", exact: true })
       .click();
@@ -152,6 +191,17 @@ for (const width of [375, 1440])
       .poll(() => page.evaluate(() => CSS.highlights.has("review-target")))
       .toBe(true);
     await expect(paragraph).toBeInViewport();
+    // Click the persisted body highlight to return to and focus its thread.
+    await paragraph.click({ position: { x: 16, y: 10 } });
+    await expect(page.locator(".comment-thread.active")).toBeFocused();
+    await page.screenshot({ path: `test-results/comment-pane-${width}.png` });
+    if (width < 1000) {
+      await page.goBack();
+      await expect(
+        page.getByRole("dialog", { name: "座学へのコメント" }),
+      ).not.toBeVisible();
+      await expect(page.locator("main")).not.toHaveCSS("overflow", "hidden");
+    }
     await page.screenshot({
       path: `test-results/selected-review-${width}.png`,
       fullPage: true,
@@ -164,7 +214,13 @@ for (const width of [375, 1440])
     await page.getByRole("button", { name: "この座学を編集" }).click();
     await page.locator(".tiptap").fill("本文が更新された");
     await page.getByRole("button", { name: "保存する", exact: true }).click();
-    await expect(page.getByRole("status")).toHaveText("保存しました");
+    await expect(page.getByRole("status", { includeHidden: true })).toHaveText(
+      "保存しました",
+    );
+    if (width < 1000)
+      await page
+        .getByRole("button", { name: "コメントを開く", exact: true })
+        .click();
     await expect(
       page.getByText("対象変更・要確認", { exact: false }),
     ).toBeVisible();

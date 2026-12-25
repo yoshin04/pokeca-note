@@ -95,6 +95,10 @@ for (const width of [320, 375, 1440])
     await cardA()
       .getByRole("button", { name: "読む・レビュー", exact: true })
       .click();
+    if (width < 1000)
+      await page
+        .getByRole("button", { name: "コメントを開く", exact: true })
+        .click();
     await expect(
       page.getByRole("button", {
         name: "この内容を確認しました（LGTM）",
@@ -128,9 +132,9 @@ for (const width of [320, 375, 1440])
         exact: true,
       })
       .click();
-    await expect(page.getByRole("status")).toContainText(
-      "review fixture failure",
-    );
+    await expect(
+      page.getByRole("status", { includeHidden: true }),
+    ).toContainText("review fixture failure");
     await page
       .getByRole("button", {
         name: "この内容を確認しました（LGTM）",
@@ -169,6 +173,10 @@ for (const width of [320, 375, 1440])
           ).length,
       ),
     ).toBe(2);
+    if (width < 1000)
+      await page
+        .getByRole("button", { name: "本文へ戻る", exact: true })
+        .click();
     await page
       .getByRole("button", { name: "座学ライブラリへ戻る", exact: true })
       .click();
@@ -192,6 +200,10 @@ for (const width of [320, 375, 1440])
     await cardA()
       .getByRole("button", { name: "読む・レビュー", exact: true })
       .click();
+    if (width < 1000)
+      await page
+        .getByRole("button", { name: "コメントを開く", exact: true })
+        .click();
     await page
       .getByLabel("コメント", { exact: true })
       .fill("新しい内容へのコメント");

@@ -236,10 +236,14 @@ test("real Supabase adapter saves, freezes construction, uploads, reviews and sh
   await expect(page.locator(".tiptap img")).toBeVisible();
   await page.getByRole("button", { name: "保存する", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
+  await page
+    .getByRole("button", { name: "コメントを開く", exact: true })
+    .click();
   await page.getByLabel("引用（任意・空欄なら対象全体）").fill("準備");
   await page.getByLabel("コメント", { exact: true }).fill("実DBのレビュー");
   await page.getByRole("button", { name: "全体 / 選択文章へ投稿" }).click();
   await expect(page.getByText("実DBのレビュー", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "本文へ戻る", exact: true }).click();
   await page.getByRole("button", { name: "元資料を参加者に共有" }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await page
@@ -444,13 +448,21 @@ test("real legacy conversion keeps images, old snapshot and review identity", as
   await page.getByRole("button", { name: "読む・レビュー" }).click();
   await expect(page.locator(".tiptap")).toContainText("旧独立サマリー");
   await expect(page.locator(".tiptap img")).toBeVisible();
+  await page
+    .getByRole("button", { name: "コメントを開く", exact: true })
+    .click();
   await expect(page.getByText("旧実レビュー", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "本文へ戻る", exact: true }).click();
   await page.getByRole("button", { name: "この座学を編集" }).click();
   await expect(page.locator("form[data-study-form] textarea")).toHaveCount(0);
   await expect(page.getByText("旧実レビュー", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "保存する", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
+  await page
+    .getByRole("button", { name: "コメントを開く", exact: true })
+    .click();
   await expect(page.getByText("旧実レビュー", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "本文へ戻る", exact: true }).click();
   const saved = await admin
     .from("documents")
     .select("*")

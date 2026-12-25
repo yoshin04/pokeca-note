@@ -237,9 +237,9 @@ for (const width of [320, 375, 1440])
     await page
       .getByRole("button", { name: "全体 / 選択文章へ投稿", exact: true })
       .click();
-    await expect(page.getByRole("status")).toContainText(
-      "fixture post failure",
-    );
+    await expect(
+      page.getByRole("status", { includeHidden: true }),
+    ).toContainText("fixture post failure");
     await expect(input).toHaveValue("公開buildの選択レビュー");
     await page
       .getByRole("button", { name: "全体 / 選択文章へ投稿", exact: true })

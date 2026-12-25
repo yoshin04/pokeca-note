@@ -93,6 +93,10 @@ for (const width of [375, 1440]) {
     await expect(page.locator(".tiptap")).toContainText(
       "原本編集が共有先へ反映される",
     );
+    if (width < 1000)
+      await page
+        .getByRole("button", { name: "コメントを開く", exact: true })
+        .click();
     await page
       .getByLabel("コメント", { exact: true })
       .fill("この練習回のレビュー");
@@ -113,6 +117,10 @@ for (const width of [375, 1440]) {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    if (width < 1000)
+      await page
+        .getByRole("button", { name: "本文へ戻る", exact: true })
+        .click();
     await page
       .getByRole("button", { name: "この回の共有から外す（元資料は残す）" })
       .click();
