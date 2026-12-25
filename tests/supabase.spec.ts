@@ -913,7 +913,11 @@ for (const width of [1440, 375])
       });
       await page.reload();
       await page.getByRole("button", { name: "プロフィールメニュー" }).click();
-      await expect(page.getByText("管理者", { exact: true })).toBeVisible();
+      await expect(
+        page
+          .getByRole("region", { name: "アカウント操作" })
+          .getByText("管理者", { exact: true }),
+      ).toBeVisible();
       await page
         .getByRole("button", { name: "ログアウト", exact: true })
         .click();
