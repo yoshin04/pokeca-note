@@ -117,3 +117,5 @@ domainの業務別配置と保存DTOの分離は [ADR 0003](docs/adr/0003-busine
 「自分が未レビューの他人の座学だけ」で、自分の内容version別・元資料／練習回別の確認待ちを探せます。開くだけでは済みにならず、コメントか明示LGTMで確認済みにします。[本人状態・移行・取消・rollback](docs/personal-study-review.md)、[ADR 0005](docs/adr/0005-personal-content-review.md)。
 
 本番配信はCI成功済みのcleanなmainだけを `npm run deploy:production` で配信します。未mergeはpreview専用です。[現行配信規約](docs/cloudflare-pages.md)と[開発規約](CONTRIBUTING.md)を参照してください。
+
+[座学のコメントペイン](docs/comment-pane.md)では、PCの右ペインとスマホの引用付きシート、スレッド操作、検証範囲とrollbackを説明します。
