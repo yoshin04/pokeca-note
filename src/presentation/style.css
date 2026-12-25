@@ -1846,3 +1846,14 @@ dialog li {
   color: var(--muted);
   border: 1px dashed var(--border-strong);
 }
+
+.study-save-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.study-save-actions > button {
+  flex: 1 1 14rem;
+  margin: 0;
+  white-space: normal;
+}

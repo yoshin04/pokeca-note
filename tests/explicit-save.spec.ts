@@ -82,6 +82,9 @@ for (const width of [320, 375, 1440]) {
     expect(saved).toHaveLength(1);
     expect(saved[0].plain).toContain("最初の行\n次のターンの判断を比較する");
     await page.getByRole("button", { name: "この座学を編集" }).click();
+    await expect(
+      page.getByRole("button", { name: "保存して次を書く", exact: true }),
+    ).toHaveCount(0);
     await expect(editor.locator("img")).toBeVisible();
     await title.fill("既存IDの更新");
     await title.press("Enter");

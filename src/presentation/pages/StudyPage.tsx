@@ -110,15 +110,22 @@ export function StudyPage({ model }: { model: StudyModel }) {
   return (
     <>
       {warning && <p role="alert">{warning}</p>}
-      <StudyContent model={model} recovered={recovered} />
+      <StudyContent
+        key={String(recovered?.id ?? "initial")}
+        model={model}
+        recovered={recovered}
+        onNext={setRecovered}
+      />
     </>
   );
 }
 function StudyContent({
   model,
   recovered,
+  onNext,
 }: {
   model: StudyModel;
+  onNext: (draft: Record<string, unknown>) => void;
   recovered?: Record<string, unknown>;
 }) {
   const {
@@ -177,6 +184,7 @@ function StudyContent({
   const formRef = useRef<HTMLFormElement>(null);
   const ready = useRef(false);
   const saving = useRef(false);
+  const draftWrites = useRef<Promise<void>>(Promise.resolve());
   const readers = useRef(new Set<FileReader>());
   const active = useRef(true);
   useEffect(() => {
@@ -189,6 +197,7 @@ function StudyContent({
     };
   }, []);
   const clearDraft = async () => {
+    await draftWrites.current.catch(() => {});
     await drafts.clear(draftKey);
     const newDraft = await drafts.read(`${user}/new`);
     if (newDraft?.id === draftId) await drafts.clear(`${user}/new`);
@@ -207,14 +216,19 @@ function StudyContent({
           ),
         ),
       } as Record<string, string>;
-      await drafts.write(draftKey, {
+      const payload = {
         id: draftId,
         request: request.current,
-        fields: lastFields.current,
+        fields: { ...lastFields.current },
         body: editor.getJSON(),
         usedType,
         opponentType,
-      });
+      };
+      // Keep late device writes from reviving the previous entry after "next".
+      draftWrites.current = draftWrites.current
+        .catch(() => {})
+        .then(() => drafts.write(draftKey, payload));
+      await draftWrites.current;
       setDraftWarning("");
     } catch {
       setDraftWarning(
@@ -241,15 +255,27 @@ function StudyContent({
         );
         setUsedType(recovered.usedType as StoredRecord | undefined);
         setOpponentType(recovered.opponentType as StoredRecord | undefined);
-        markDirty();
-        setDraftWarning(
-          "この端末の未保存の入力を復元しました。保存内容を確認してください。",
-        );
+        if (!recovered.continuation) {
+          markDirty();
+          setDraftWarning(
+            "この端末の未保存の入力を復元しました。保存内容を確認してください。",
+          );
+        }
       }
       ready.current = true;
     });
     return () => cancelAnimationFrame(frame);
   }, [editor]);
+  useEffect(() => {
+    if (!recovered?.continuation || pending) return;
+    const frame = requestAnimationFrame(() => {
+      const title =
+        formRef.current?.querySelector<HTMLInputElement>('[name="title"]');
+      title?.focus();
+      title?.scrollIntoView({ block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pending]);
   useEffect(() => {
     if (!editor || page !== "study-edit") return;
     const update = () => {
@@ -351,6 +377,16 @@ function StudyContent({
           onSubmit={(e) => {
             e.preventDefault();
             if (saving.current || pending || reading) return;
+            const next =
+              !selected &&
+              (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
+                "value",
+              ) === "next";
+            if (next && editor?.isEmpty) {
+              setError("本文を入力してから保存してください。");
+              editor.commands.focus();
+              return;
+            }
             const f = form(e);
             persist();
             void run(async () => {
@@ -444,6 +480,38 @@ function StudyContent({
                   /* Saved content remains on the server. */
                 }
                 if (!active.current) return;
+                if (next) {
+                  const nextDraft = {
+                    id: localId(),
+                    continuation: true,
+                    fields: {
+                      environment_id: String(f.environment_id),
+                      kind: String(f.kind),
+                      scope: "private",
+                    },
+                    body: { type: "doc", content: [{ type: "paragraph" }] },
+                    usedType,
+                    opponentType,
+                  };
+                  try {
+                    // Prepare a durable, independent draft before moving to the next entry.
+                    await drafts.write(`${user}/new`, nextDraft);
+                    if (!active.current) return;
+                    editor?.commands.clearContent();
+                    clean();
+                    setError(
+                      row.attachmentCleanupPending
+                        ? "保存しました。未使用画像の回収は未完了です。次の座学を書けます。"
+                        : "保存しました。次の座学を書けます。",
+                    );
+                    onNext(nextDraft);
+                    return;
+                  } catch {
+                    setError(
+                      "保存しました。次の下書きを準備できませんでした。座学ライブラリから新しく作成してください。",
+                    );
+                  }
+                }
                 editor?.commands.setContent(
                   row.body as Parameters<typeof editor.commands.setContent>[0],
                 );
@@ -754,16 +822,30 @@ function StudyContent({
                   ? "保存中です。画面を開いたままお待ちください。"
                   : model.error}
               </p>
-              <Button
-                type="submit"
-                aria-describedby="study-save-result"
-                disabled={pending || reading}
-                aria-busy={pending}
-              >
-                {pending
-                  ? "保存中…（画像もアップロードしています）"
-                  : "保存する"}
-              </Button>
+              <div className="study-save-actions">
+                <Button
+                  type="submit"
+                  aria-describedby="study-save-result"
+                  disabled={pending || reading}
+                  aria-busy={pending}
+                >
+                  {pending
+                    ? "保存中…（画像もアップロードしています）"
+                    : "保存する"}
+                </Button>
+                {!selected && (
+                  <Button
+                    type="submit"
+                    name="save_action"
+                    value="next"
+                    aria-describedby="study-save-result"
+                    disabled={pending || reading}
+                    aria-busy={pending}
+                  >
+                    保存して次を書く
+                  </Button>
+                )}
+              </div>
             </div>
           </fieldset>
         </Form>

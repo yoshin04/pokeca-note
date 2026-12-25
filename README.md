@@ -127,3 +127,5 @@ domainの業務別配置と保存DTOの分離は [ADR 0003](docs/adr/0003-busine
 [練習リンク・デッキ予定・座学の提出](docs/practice-links-and-plans.md)では、承認済み会員の明示参加、リンク期限と失効、本人専用の予定、参加を妨げない提出案内とrollbackを説明します。
 
 本人のスマホで試すUIは[架空データ専用デモ](docs/review-demo.md)から開けます。本番に接続せずブラウザ内だけで動き、cloud接続preview・隔離DB試験・実機未検証と区別します。
+
+新規座学は[保存して次を書く](docs/consecutive-studies.md)から、使用・対面の条件を引き継いで続けて作成できます。
