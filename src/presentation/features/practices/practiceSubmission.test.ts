@@ -3,6 +3,7 @@ import { practiceSubmission } from "./practiceSubmission";
 import type { StoredRecord } from "../../../application/records/stored-record";
 it("requires own saved original, submitted pair, and explicit grant for this practice", () => {
   const tables: Record<string, StoredRecord[]> = {
+    practices: [{ id: "p", environment_id: "e" }],
     practice_plans: [
       {
         id: "plan",
@@ -17,6 +18,7 @@ it("requires own saved original, submitted pair, and explicit grant for this pra
       {
         id: "doc",
         owner: "me",
+        environment_id: "e",
         metadata: { used_type: { id: "a" }, opponent_type: { id: "b" } },
       },
     ],

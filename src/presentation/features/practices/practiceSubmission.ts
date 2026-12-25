@@ -1,3 +1,4 @@
+import { fulfillsPracticeStudy } from "../../../domain/practices/study-submission";
 import type { StoredRecord } from "../../../application/records/stored-record";
 /** Submission means an explicit reference share of a saved, owned original for this pair. */
 export function practiceSubmission(
@@ -12,21 +13,33 @@ export function practiceSubmission(
     plan?.status === "submitted" &&
     !!plan.used_type_id &&
     !!plan.opponent_type_id;
+  const practice = rows("practices").find((p) => p.id === practiceId);
   const matched =
     !!submitted &&
+    !!practice &&
     rows("documents").some((d) => {
       const m = d.metadata as
         | { used_type?: { id?: string }; opponent_type?: { id?: string } }
         | undefined;
-      return (
-        d.owner === user &&
-        !d.snapshot &&
-        d.published !== false &&
-        m?.used_type?.id === plan.used_type_id &&
-        m?.opponent_type?.id === plan.opponent_type_id &&
-        rows("practice_studies").some(
-          (g) => g.practice_id === practiceId && g.document_id === d.id,
-        )
+      return fulfillsPracticeStudy(
+        {
+          practiceId,
+          memberId: user,
+          environmentId: String(practice.environment_id ?? ""),
+          usedDeckTypeId: String(plan.used_type_id),
+          opponentDeckTypeId: String(plan.opponent_type_id),
+        },
+        {
+          ownerId: String(d.owner),
+          environmentId: String(d.environment_id ?? ""),
+          original: !d.snapshot,
+          available: d.published !== false,
+          usedDeckTypeId: m?.used_type?.id,
+          opponentDeckTypeId: m?.opponent_type?.id,
+          sharedPracticeIds: rows("practice_studies")
+            .filter((g) => g.document_id === d.id)
+            .map((g) => String(g.practice_id)),
+        },
       );
     });
   return {
