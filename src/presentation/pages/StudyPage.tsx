@@ -1,3 +1,5 @@
+import { reviewTargets } from "../features/studies/reviewTargets";
+import { DeleteStudyControl } from "../features/studies/DeleteStudyControl";
 import { useEffect, useRef, useState } from "react";
 import { useServices } from "../ServicesContext";
 import { userMessage } from "../violationMessages";
@@ -119,7 +121,6 @@ function StudyContent({
   const {
     list,
     shareSnapshot,
-    deleteStudy,
     saveStudy,
     rpc,
     images,
@@ -163,10 +164,6 @@ function StudyContent({
   const [draftWarning, setDraftWarning] = useState("");
   const [attachmentStatus, setAttachmentStatus] = useState("");
   const [reading, setReading] = useState(false);
-  const deleteDialog = useRef<HTMLDialogElement>(null);
-  const [deleteConfirmed, setDeleteConfirmed] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState("");
   const [draftId] = useState(() =>
     String(recovered?.id ?? selected?.id ?? localId()),
   );
@@ -868,6 +865,7 @@ function StudyContent({
             )}
             comments={rows("comments")}
             user={user}
+            reviewTargets={reviewTargets(selected, user, role, rows)}
             refresh={message}
             run={run}
             bodyText={editorText}
@@ -899,142 +897,19 @@ function StudyContent({
                   新環境用の下書きに複製
                 </Button>
               )}
-              <Button
-                type="button"
+              <DeleteStudyControl
+                document={selected}
+                rows={rows}
                 disabled={pending}
-                onClick={() => {
-                  setDeleteConfirmed(false);
-                  setDeleteError("");
-                  deleteDialog.current?.showModal();
+                afterDelete={clearDraft}
+                onWarning={model.setError}
+                onDeleted={async () => {
+                  clean();
+                  setSelected(undefined);
+                  setPage("studies");
+                  await message();
                 }}
-              >
-                この座学を削除
-              </Button>
-              <dialog
-                ref={deleteDialog}
-                aria-labelledby="delete-study-title"
-                onCancel={(event) => {
-                  if (deleting) event.preventDefault();
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") event.preventDefault();
-                }}
-              >
-                <h2 id="delete-study-title">座学の削除確認</h2>
-                <p>対象：{str(selected, "title")}</p>
-                {selected.snapshot ? (
-                  <p>
-                    旧固定共有版は独立したコピーです。この固定版とそのレビュー・専用画像だけを削除します。
-                    原本・他の独立コピーとその画像は残ります。 共有先：
-                    {str(
-                      rows("practices").find(
-                        (p) => p.id === selected.practice_id,
-                      ),
-                      "title",
-                    ) || "練習回（名称を取得できません）"}
-                  </p>
-                ) : (
-                  <>
-                    <p>
-                      参照共有は同じ原本を表示しています。削除すると次の共有先からも閲覧できなくなり、
-                      この座学のレビュー・専用画像も削除されます。旧固定共有版などの独立コピーは残ります。
-                    </p>
-                    <p>
-                      共有範囲：{scopeLabel[str(selected, "scope")] || "不明"}
-                    </p>
-                    <ul>
-                      {rows("practice_studies")
-                        .filter((r) => r.document_id === selected.id)
-                        .map((r) => (
-                          <li key={String(r.practice_id)}>
-                            {str(
-                              rows("practices").find(
-                                (p) => p.id === r.practice_id,
-                              ),
-                              "title",
-                            ) || "練習回（名称を取得できません）"}
-                          </li>
-                        ))}
-                    </ul>
-                  </>
-                )}
-                <p>
-                  関連座学に保存済みの参照は開けなくなります。取り消せません。
-                </p>
-                <label>
-                  <Input
-                    type="checkbox"
-                    checked={deleteConfirmed}
-                    disabled={deleting}
-                    onChange={(event) =>
-                      setDeleteConfirmed(event.target.checked)
-                    }
-                  />
-                  削除の影響を確認しました
-                </label>
-                {deleteError && <p role="alert">{deleteError}</p>}
-                <div className="toolbar">
-                  <Button
-                    type="button"
-                    autoFocus
-                    disabled={deleting}
-                    onClick={() => deleteDialog.current?.close()}
-                  >
-                    取消
-                  </Button>
-                  <Button
-                    type="button"
-                    disabled={!deleteConfirmed || deleting}
-                    onClick={() => {
-                      if (deleting || !deleteConfirmed) return;
-                      setDeleting(true);
-                      setDeleteError("");
-                      void (async () => {
-                        try {
-                          const result = await deleteStudy({
-                            ...selected,
-                            sharedPracticeIds: rows("practice_studies")
-                              .filter((r) => r.document_id === selected.id)
-                              .map((r) => r.practice_id),
-                          });
-                          try {
-                            await clearDraft();
-                          } catch {
-                            model.setError(
-                              "座学は削除しましたが端末の下書きを消去できませんでした。端末の保存データを確認してください",
-                            );
-                          }
-                          clean();
-                          deleteDialog.current?.close();
-                          setSelected(undefined);
-                          setPage("studies");
-                          await message();
-                          if (result.cleanupPending)
-                            model.setError(
-                              "座学は削除しました。画像回収は未完了です。座学一覧から再試行できます",
-                            );
-                        } catch (error) {
-                          setDeleteError(
-                            userMessage(error) +
-                              " 削除状態を再確認して再試行してください。",
-                          );
-                        } finally {
-                          setDeleting(false);
-                        }
-                      })();
-                    }}
-                  >
-                    {deleting
-                      ? "削除中…"
-                      : deleteError
-                        ? "削除を再試行"
-                        : "削除を確定"}
-                  </Button>
-                </div>
-                <p>
-                  Enterキーでは削除しません。確定ボタンをクリックまたはタップしてください。
-                </p>
-              </dialog>
+              />
             </section>
           )}
         </>

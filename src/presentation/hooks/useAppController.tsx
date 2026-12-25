@@ -1,3 +1,4 @@
+import { BookmarkParagraph } from "../features/studies/BookmarkParagraph";
 import { userMessage } from "../violationMessages";
 import { useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -62,7 +63,11 @@ export function useAppController() {
   const authUserRef = useRef(user);
   const loadedRoute = useRef("");
   const editor = useEditor({
-    extensions: [StarterKit, PrivateImage],
+    extensions: [
+      StarterKit.configure({ paragraph: false }),
+      BookmarkParagraph,
+      PrivateImage,
+    ],
     onUpdate: ({ editor: e }) => {
       if (page === "study-edit" && e.isFocused) markDirty();
       setEditorText(e.state.doc.textBetween(0, e.state.doc.content.size, "\n"));
@@ -114,6 +119,7 @@ export function useAppController() {
       "participants",
       "threads",
       "comments",
+      "study_review_states",
       "snapshot_jobs",
       "practice_studies",
       "study_deletions",

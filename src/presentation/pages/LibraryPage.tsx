@@ -1,3 +1,8 @@
+import { useState } from "react";
+import { reviewTargets } from "../features/studies/reviewTargets";
+import { useRef } from "react";
+import { useServices } from "../ServicesContext";
+import { DeleteStudyControl } from "../features/studies/DeleteStudyControl";
 import { Button, Input } from "../../shared/ui/Controls";
 import { SelectControl } from "../../shared/ui/Select";
 
@@ -31,6 +36,10 @@ export function LibraryPage({
 }: {
   model: Pick<
     AppController,
+    | "user"
+    | "membershipStatus"
+    | "role"
+    | "setError"
     | "formatFilter"
     | "setFormatFilter"
     | "libraryDocuments"
@@ -94,7 +103,19 @@ export function LibraryPage({
     chips,
     message,
   } = model;
-  const index = dictionary(visibleDocuments, rows("deck_types"), rows("decks"));
+  const { drafts } = useServices();
+  const [unreviewedOnly, setUnreviewedOnly] = useState(false);
+  const results = useRef<HTMLParagraphElement>(null);
+  const reviewItems = (d: StoredRecord) =>
+    reviewTargets(d, model.user, model.role, rows);
+  const displayedDocuments = unreviewedOnly
+    ? visibleDocuments.filter((d) => reviewItems(d).some((r) => !r.reviewed))
+    : visibleDocuments;
+  const index = dictionary(
+    displayedDocuments,
+    rows("deck_types"),
+    rows("decks"),
+  );
   const usedVariants =
     dictionary(model.libraryDocuments, rows("deck_types"), rows("decks")).find(
       (group) => group.family === fromFilter,
@@ -145,6 +166,17 @@ export function LibraryPage({
           ))}
         </section>
       )}
+      <label>
+        <Input
+          type="checkbox"
+          checked={unreviewedOnly}
+          onChange={(e) => setUnreviewedOnly(e.target.checked)}
+        />
+        自分が未レビューの他人の座学だけ
+      </label>
+      <p className="muted">
+        開くだけでは確認済みになりません。コメント投稿か明示的なLGTMで、その内容を確認済みにします。
+      </p>
       <section className="study-dictionary" aria-label="使用デッキの索引">
         <h2>使用デッキから座学を探す</h2>
         <p className="muted">
@@ -321,13 +353,18 @@ export function LibraryPage({
           </label>
         </div>
       </details>
-      <p className="result-count" aria-live="polite">
-        {visibleDocuments.length}件の座学 / 閲覧可能な
+      <p
+        ref={results}
+        tabIndex={-1}
+        className="result-count"
+        aria-live="polite"
+      >
+        {displayedDocuments.length}件の座学 / 閲覧可能な
         {new Set(model.libraryDocuments.map((d) => d.id)).size}件
       </p>
-      {(fromFilter || query) && (
+      {(fromFilter || query || unreviewedOnly) && (
         <div className="document-grid">
-          {visibleDocuments.map((r) => (
+          {displayedDocuments.map((r) => (
             <article key={r.id}>
               <small>
                 {scopeLabel[str(r, "scope")]} · {kindLabel[str(r, "kind")]}{" "}
@@ -355,12 +392,40 @@ export function LibraryPage({
                 })}
               </div>
               <p>{str(r, "plain").slice(0, 140)}</p>
+              {reviewItems(r).length > 0 && (
+                <ul aria-label="自分のレビュー状態">
+                  {reviewItems(r).map((target) => (
+                    <li key={target.practiceId ?? "base"}>
+                      {target.label}：
+                      {target.reviewed ? "自分は確認済み" : "自分は未レビュー"}
+                    </li>
+                  ))}
+                </ul>
+              )}
               <Button onClick={() => open(r, true)}>読む・レビュー</Button>
+              {r.owner === model.user &&
+                model.membershipStatus === "active" && (
+                  <DeleteStudyControl
+                    document={r}
+                    rows={rows}
+                    afterDelete={async () => {
+                      await drafts.clear(`${model.user}/${r.id}`);
+                      const draft = await drafts.read(`${model.user}/new`);
+                      if (draft?.id === r.id)
+                        await drafts.clear(`${model.user}/new`);
+                    }}
+                    onWarning={model.setError}
+                    onDeleted={async () => {
+                      await message();
+                      requestAnimationFrame(() => results.current?.focus());
+                    }}
+                  />
+                )}
             </article>
           ))}
         </div>
       )}
-      {!visibleDocuments.length && rows("documents").length > 0 && (
+      {!displayedDocuments.length && rows("documents").length > 0 && (
         <p>条件に合う座学はありません。</p>
       )}
       {!rows("documents").length && (

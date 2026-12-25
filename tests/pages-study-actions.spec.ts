@@ -65,9 +65,19 @@ for (const width of [320, 375, 1440])
             type: "paragraph",
             content: [{ type: "text", text: "😀選択する本文と残す文章" }],
           },
+          {
+            type: "paragraph",
+            content: [
+              {
+                type: "text",
+                text: "https://example.invalid/reference?private=kept#chapter",
+              },
+            ],
+          },
         ],
       },
-      plain: "😀選択する本文と残す文章",
+      plain:
+        "😀選択する本文と残す文章\nhttps://example.invalid/reference?private=kept#chapter",
       metadata: {
         unifiedBodyVersion: 1,
         deckTypeVersion: 1,
@@ -199,7 +209,14 @@ for (const width of [320, 375, 1440])
       .locator("..")
       .getByRole("button", { name: "読む・レビュー" })
       .click();
-    const paragraph = page.locator(".tiptap p");
+    await expect(page.locator(".bookmark-card")).toHaveCount(1);
+    await expect(
+      page.getByRole("link", { name: "example.invalidを開く", exact: true }),
+    ).toHaveAttribute(
+      "href",
+      "https://example.invalid/reference?private=kept#chapter",
+    );
+    const paragraph = page.locator(".tiptap p").first();
     await paragraph.scrollIntoViewIfNeeded();
     const coords = await paragraph.evaluate((el) => {
       const r = document.createRange();
@@ -242,16 +259,29 @@ for (const width of [320, 375, 1440])
     await page
       .getByRole("button", { name: "座学ライブラリへ戻る", exact: true })
       .click();
-    await page
-      .getByText("公開fixture旧固定版", { exact: true })
-      .locator("..")
-      .getByRole("button", { name: "読む・レビュー" })
-      .click();
-    await page
+    await page.evaluate(() => {
+      location.hash = "#/my-studies";
+    });
+    await expect(
+      page.getByRole("heading", { name: "自分の座学", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "この座学を削除", exact: true }),
+    ).toHaveCount(2);
+    const oldCopy = page.getByRole("article").filter({
+      has: page.getByRole("heading", {
+        name: "公開fixture旧固定版",
+        exact: true,
+      }),
+    });
+    await oldCopy
       .getByRole("button", { name: "この座学を削除", exact: true })
       .click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("検証用の共有先");
+    await page.screenshot({
+      path: `test-results/pages-list-delete-dialog-${width}.png`,
+    });
     await dialog.getByLabel("削除の影響を確認しました").check();
     await dialog.press("Enter");
     expect(deletionAttempts).toBe(0);
@@ -262,6 +292,20 @@ for (const width of [320, 375, 1440])
       dialog.getByRole("button", { name: "削除中…", exact: true }),
     ).toBeDisabled();
     await expect(dialog).not.toBeVisible();
+    await expect(page.locator(".result-count")).toBeFocused();
+    await expect(page.locator(".result-count")).toContainText("1件の座学");
+    await page
+      .getByRole("button", { name: "← 使用デッキの索引へ", exact: true })
+      .click();
+    await expect(
+      page.getByRole("button", { name: /ドラパルト.*1件の座学/ }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: /ドラパルト.*1件の座学/ }).click();
+    await page.locator(".document-grid article").scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: `test-results/pages-list-delete-${width}.png`,
+      fullPage: true,
+    });
     expect(deletionAttempts).toBe(1);
     expect(docs.map((d) => d.title)).toEqual(["公開fixture原本"]);
     expect(
