@@ -1,6 +1,9 @@
 # HTTPS 公開記録
 
-確認日：2026-12-21。現在の配信は以下のmain版です。以降の過去配信記録とは配信SHAを区別してください。
+現行運用（2026-12-25）：未mergeはpreview専用、本番はmainの同一完全SHAで両CI成功後に `npm run deploy:production` を使用します。[現行手順](cloudflare-pages.md)を優先します。以下の「現在」「未merge」「別途承認」は各記録時点の履歴であり、現行の配信状態や手順を表しません。最新の実配信SHA・deployment ID・回帰結果は実施報告で確認します。
+
+## 過去の配信記録（2026-12-21時点）
+
 
 - スマホ/PC共通URL：**https://pokeca-note.pages.dev/#/studies**
 - Cloudflare Pages project：`pokeca-note`。既存無料の静的Direct Upload、環境`Production`、branch `main`。
