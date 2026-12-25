@@ -172,10 +172,10 @@ export function LibraryPage({
           checked={unreviewedOnly}
           onChange={(e) => setUnreviewedOnly(e.target.checked)}
         />
-        自分が未LGTMの他の人の座学だけ
+        自分が未確認の他の人の座学だけ
       </label>
       <p className="muted">
-        開くだけでは確認済みになりません。明示的なLGTMだけで、その内容を確認済みにします。コメント投稿やお知らせの既読では変わりません。
+        開くだけでは確認済みになりません。「確認しました」を押したときだけ、その内容を確認済みにします。コメント投稿やお知らせの既読では変わりません。
       </p>
       <section className="study-dictionary" aria-label="使用デッキの索引">
         <h2>使用デッキから座学を探す</h2>
@@ -397,7 +397,7 @@ export function LibraryPage({
                   {reviewItems(r).map((target) => (
                     <li key={target.practiceId ?? "base"}>
                       {target.label}：
-                      {target.reviewed ? "自分は確認済み" : "自分は未確認"}
+                      {target.reviewed ? "確認済み" : "未確認"}
                     </li>
                   ))}
                 </ul>

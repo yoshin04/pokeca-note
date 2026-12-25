@@ -31,11 +31,11 @@ export function NotificationsPage({ model }: { model: Model }) {
   return (
     <>
       <section aria-labelledby="lgtm-queue-title">
-        <h2 id="lgtm-queue-title">自分が未LGTMの座学</h2>
+        <h2 id="lgtm-queue-title">確認待ちの座学</h2>
         <p>
-          閲覧できる他の人の座学です。コメントの投稿やお知らせの既読ではLGTM済みになりません。本文が更新されたら、もう一度内容を確認してください。
+          閲覧できる他の人の座学です。コメントの投稿やお知らせの既読では確認済みになりません。本文更新後は再確認が必要です。
         </p>
-        {queue.length === 0 && <p>未LGTMの座学はありません。</p>}
+        {queue.length === 0 && <p>確認待ちの座学はありません。</p>}
         {queue.map((d) => (
           <article key={d.id}>
             <h3>{String(d.title)}</h3>

@@ -215,7 +215,7 @@ for (const width of [320, 375, 1440])
       return route.fulfill({ json: tables[table ?? ""] ?? [] });
     });
     await page.goto(base);
-    const queue = page.getByLabel("自分が未LGTMの他の人の座学だけ", {
+    const queue = page.getByLabel("自分が未確認の他の人の座学だけ", {
       exact: true,
     });
     await queue.check();
@@ -232,13 +232,13 @@ for (const width of [320, 375, 1440])
         .click();
     expect(states.filter((s) => s.user_id === user)).toHaveLength(0);
     const lgtm = page.getByRole("button", {
-      name: "この内容を確認しました（LGTM）",
+      name: "確認しました",
       exact: true,
     });
     await lgtm.dblclick();
     await expect(
       page.getByRole("button", {
-        name: "自分の確認済みを取り消す",
+        name: "確認を取り消す",
         exact: true,
       }),
     ).toBeVisible();
@@ -250,7 +250,7 @@ for (const width of [320, 375, 1440])
     await lgtm.click();
     await expect(
       page.getByRole("button", {
-        name: "自分の確認済みを取り消す",
+        name: "確認を取り消す",
         exact: true,
       }),
     ).toBeVisible();
@@ -292,7 +292,7 @@ for (const width of [320, 375, 1440])
     await lgtm.click();
     await expect(
       page.getByRole("button", {
-        name: "自分の確認済みを取り消す",
+        name: "確認を取り消す",
         exact: true,
       }),
     ).toBeVisible();
@@ -310,7 +310,7 @@ for (const width of [320, 375, 1440])
     );
     await expect(
       page.getByRole("button", {
-        name: "この内容を確認しました（LGTM）",
+        name: "確認しました",
         exact: true,
       }),
     ).toBeVisible();
@@ -323,7 +323,7 @@ for (const width of [320, 375, 1440])
       "",
     );
     await page
-      .getByRole("button", { name: "自分の確認済みを取り消す", exact: true })
+      .getByRole("button", { name: "確認を取り消す", exact: true })
       .click();
     await expect(lgtm).toBeVisible();
     expect(comments).toHaveLength(3);
