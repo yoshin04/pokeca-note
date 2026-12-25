@@ -89,7 +89,7 @@ for (const width of [320, 375, 1440])
         has: page.getByRole("heading", { name: "他人の座学A", exact: true }),
       });
     await expect(cardA().getByLabel("自分の確認状況")).toContainText(
-      "座学の原本：自分は未確認",
+      "座学の原本：未確認",
     );
     await expect(cardA()).not.toContainText("非参加の秘密の回");
     await cardA()
@@ -101,7 +101,7 @@ for (const width of [320, 375, 1440])
         .click();
     await expect(
       page.getByRole("button", {
-        name: "この内容を確認しました（LGTM）",
+        name: "確認しました",
         exact: true,
       }),
     ).toBeVisible();
@@ -128,7 +128,7 @@ for (const width of [320, 375, 1440])
     });
     await page
       .getByRole("button", {
-        name: "この内容を確認しました（LGTM）",
+        name: "確認しました",
         exact: true,
       })
       .click();
@@ -137,13 +137,13 @@ for (const width of [320, 375, 1440])
     ).toContainText("review fixture failure");
     await page
       .getByRole("button", {
-        name: "この内容を確認しました（LGTM）",
+        name: "確認しました",
         exact: true,
       })
       .dblclick();
     await expect(
       page.getByRole("button", {
-        name: "自分の確認済みを取り消す",
+        name: "確認を取り消す",
         exact: true,
       }),
     ).toBeVisible();
@@ -153,13 +153,13 @@ for (const width of [320, 375, 1440])
     );
     await page
       .getByRole("button", {
-        name: "この内容を確認しました（LGTM）",
+        name: "確認しました",
         exact: true,
       })
       .click();
     await expect(
       page.getByRole("button", {
-        name: "自分の確認済みを取り消す",
+        name: "確認を取り消す",
         exact: true,
       }),
     ).toBeVisible();
@@ -212,16 +212,28 @@ for (const width of [320, 375, 1440])
       .click();
     await expect(
       page.getByRole("button", {
-        name: "自分の確認済みを取り消す",
+        name: "確認しました",
         exact: true,
       }),
     ).toBeVisible();
     await page
-      .getByRole("button", { name: "自分の確認済みを取り消す", exact: true })
+      .getByRole("button", {
+        name: "確認しました",
+        exact: true,
+      })
       .click();
     await expect(
       page.getByRole("button", {
-        name: "この内容を確認しました（LGTM）",
+        name: "確認を取り消す",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "確認を取り消す", exact: true })
+      .click();
+    await expect(
+      page.getByRole("button", {
+        name: "確認しました",
         exact: true,
       }),
     ).toBeVisible();
@@ -242,7 +254,7 @@ for (const width of [320, 375, 1440])
     );
     await expect(
       page.getByRole("button", {
-        name: "自分の確認済みを取り消す",
+        name: "確認しました",
         exact: true,
       }),
     ).toBeVisible();
@@ -258,7 +270,7 @@ for (const width of [320, 375, 1440])
     await page.goto(base + "/#/studies/review-own");
     await expect(
       page.getByRole("button", {
-        name: "この内容を確認しました（LGTM）",
+        name: "確認しました",
         exact: true,
       }),
     ).toHaveCount(0);

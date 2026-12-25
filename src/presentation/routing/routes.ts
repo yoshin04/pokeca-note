@@ -1,4 +1,5 @@
 export const pageLabels: Record<string, string> = {
+  notifications: "お知らせ",
   studies: "座学ライブラリ",
   "my-studies": "自分の座学",
   "study-detail": "座学詳細",
@@ -50,6 +51,7 @@ export function routeHash(page: string, id = ""): string {
   return (
     (
       {
+        notifications: "#/notifications",
         studies: "#/studies",
         "my-studies": "#/my-studies",
         "deck-types": "#/deck-types",
@@ -77,7 +79,15 @@ export function parseRoute(hash: string): Route {
     }
     if (parts.at(-1) === "") parts.pop();
     if (parts.length === 1) {
-      if (["studies", "my-studies", "deck-types", "practices"].includes(base))
+      if (
+        [
+          "notifications",
+          "studies",
+          "my-studies",
+          "deck-types",
+          "practices",
+        ].includes(base)
+      )
         return { page: base, id: "" };
       if (base === "admin") return { page: "environments", id: "" };
     }

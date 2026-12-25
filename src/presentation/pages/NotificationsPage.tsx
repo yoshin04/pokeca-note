@@ -1,0 +1,130 @@
+import { useStudyNotifications } from "../features/studies/useStudyNotifications";
+import { useState } from "react";
+import type { AppController } from "../hooks/useAppController";
+import { Button } from "../../shared/ui/Controls";
+import { reviewTargets } from "../features/studies/reviewTargets";
+import { useServices } from "../ServicesContext";
+
+type Model = Pick<
+  AppController,
+  | "rows"
+  | "user"
+  | "role"
+  | "open"
+  | "run"
+  | "refresh"
+  | "refreshVersion"
+  | "openNotificationStudy"
+>;
+export function NotificationsPage({ model }: { model: Model }) {
+  const { rows, user, role, open, run, refresh } = model;
+  const { rpc } = useServices();
+  const [onlyUnread, setOnlyUnread] = useState(true);
+  const queue = rows("documents").filter((d) =>
+    reviewTargets(d, user, role, rows).some((c) => !c.reviewed),
+  );
+  const notifications = useStudyNotifications(
+    user,
+    onlyUnread,
+    model.refreshVersion,
+  );
+  return (
+    <>
+      <section aria-labelledby="lgtm-queue-title">
+        <h2 id="lgtm-queue-title">確認待ちの座学</h2>
+        <p>
+          閲覧できる他の人の座学です。コメントの投稿やお知らせの既読では確認済みになりません。本文更新後は再確認が必要です。
+        </p>
+        {queue.length === 0 && <p>確認待ちの座学はありません。</p>}
+        {queue.map((d) => (
+          <article key={d.id}>
+            <h3>{String(d.title)}</h3>
+            <p>
+              {reviewTargets(d, user, role, rows)
+                .filter((c) => !c.reviewed)
+                .map((c) => c.label)
+                .join("・")}
+            </p>
+            <Button onClick={() => open(d, true)}>座学を開く</Button>
+          </article>
+        ))}
+      </section>
+      <section aria-labelledby="comment-notifications-title">
+        <h2 id="comment-notifications-title">
+          自分の座学へのコメント・自分への返信
+        </h2>
+        <label>
+          <input
+            type="checkbox"
+            checked={onlyUnread}
+            onChange={(e) => setOnlyUnread(e.target.checked)}
+          />
+          未読のお知らせだけ
+        </label>
+        <Button onClick={notifications.reload} disabled={notifications.loading}>
+          お知らせを更新
+        </Button>
+        <p aria-live="polite">{notifications.items.length}件を表示</p>
+        {notifications.error && <p role="alert">{notifications.error}</p>}
+        {notifications.loading && (
+          <p role="status">お知らせを読み込んでいます…</p>
+        )}
+        {!notifications.loading &&
+          !notifications.error &&
+          notifications.items.length === 0 && (
+            <p>表示するお知らせはありません。</p>
+          )}
+        {notifications.items.map((n) => {
+          return (
+            <article key={n.id} id={`notification-${n.id}`}>
+              <h3>
+                {n.documentTitle}：
+                {n.kind === "reply"
+                  ? "返信が届きました"
+                  : "コメントが届きました"}
+              </h3>
+              <p>
+                {n.practiceTitle ?? "座学へのコメント"} ·{" "}
+                {n.readAt ? "既読" : "未読"}
+              </p>
+              <Button
+                onClick={() =>
+                  void run(async () => {
+                    try {
+                      await model.openNotificationStudy(n);
+                    } finally {
+                      notifications.reload();
+                    }
+                  })
+                }
+              >
+                座学を開く
+              </Button>
+              <Button
+                onClick={() =>
+                  void run(async () => {
+                    await rpc("set_study_notification_read", {
+                      target: n.id,
+                      seen: !n.readAt,
+                    });
+                    await refresh();
+                  })
+                }
+              >
+                {n.readAt ? "未読に戻す" : "既読にする"}
+              </Button>
+            </article>
+          );
+        })}
+        {notifications.next && (
+          <Button
+            disabled={notifications.loading}
+            onClick={() => void notifications.loadMore()}
+          >
+            さらにお知らせを読み込む
+          </Button>
+        )}
+      </section>
+    </>
+  );
+}

@@ -42,6 +42,7 @@ export function reviewTargets(
     reviewed: rows("study_review_states").some(
       (r) =>
         r.user_id === user &&
+        r.method === "lgtm" &&
         r.document_id === document.id &&
         (r.practice_id ?? null) === context.practiceId &&
         r.content_version === document.content_version,

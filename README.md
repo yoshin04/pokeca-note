@@ -114,10 +114,12 @@ domainの業務別配置と保存DTOの分離は [ADR 0003](docs/adr/0003-busine
 
 本文の単独URLはドメイン・URL・開く操作のカードになります。外部ページの自動取得や本文の書換えは行いません。[URLカードの仕様とrollback](docs/study-bookmarks.md)。
 
-「自分が未レビューの他人の座学だけ」で、自分の内容version別・元資料／練習回別の確認待ちを探せます。開くだけでは済みにならず、コメントか明示LGTMで確認済みにします。[本人状態・移行・取消・rollback](docs/personal-study-review.md)、[ADR 0005](docs/adr/0005-personal-content-review.md)。
+「自分が未確認の他の人の座学だけ」で、自分の内容version別・元資料／練習回別の確認待ちを探せます。開くだけでは済みにならず、「確認しました」を押したときだけ確認済みにします。[本人状態・移行・取消・rollback](docs/personal-study-review.md)、[ADR 0005](docs/adr/0005-personal-content-review.md)。
 
 本番配信はCI成功済みのcleanなmainだけを `npm run deploy:production` で配信します。未mergeはpreview専用です。[現行配信規約](docs/cloudflare-pages.md)と[開発規約](CONTRIBUTING.md)を参照してください。
 
 [座学のコメントペイン](docs/comment-pane.md)では、PCの右ペインとスマホの引用付きシート、スレッド操作、検証範囲とrollbackを説明します。
 
-[画面の日本語と用語集](docs/ui-glossary.md)に、座学・原本・回別コメント・共有解除と削除・LGTMの区別と棚卸し範囲をまとめています。
+[画面の日本語と用語集](docs/ui-glossary.md)に、座学・原本・回別コメント・共有解除と削除・座学の確認の区別と棚卸し範囲をまとめています。
+
+[明示的な座学の確認とアプリ内お知らせ](docs/study-notifications.md)では、内容版ごとの確認、自己通知を除くコメント／返信通知、既読との分離、回別RLS、移行と限定停止を説明します。

@@ -1,3 +1,4 @@
+import { NotificationsPage } from "./pages/NotificationsPage";
 import { pageLabel } from "./routing/routes";
 import { ActionPending, Button } from "../shared/ui/Controls";
 import { SelectControl } from "../shared/ui/Select";
@@ -87,6 +88,7 @@ export function App() {
           </strong>
           {user ? (
             <AccountMenu
+              onNotifications={() => setPage("notifications")}
               name={String(
                 ownProfile?.display_name ?? (demo ? "デモ" : "アカウント"),
               )}
@@ -163,6 +165,7 @@ export function App() {
             )}
             <div className="page-title-row">
               <h1 className="page-heading">{pageLabel(page)}</h1>
+              {page === "notifications" && <NotificationsPage model={model} />}
               {["studies", "my-studies"].includes(page) && (
                 <Button onClick={() => model.open()}>＋ 座学を書く</Button>
               )}

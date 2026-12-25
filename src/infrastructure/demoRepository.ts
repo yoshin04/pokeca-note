@@ -1,3 +1,7 @@
+import {
+  notificationPageSize,
+  type StudyNotificationReader,
+} from "../application/notifications/study-notifications";
 import type { Repository } from "../application/ports";
 import type { StoredRecord } from "../application/records/stored-record";
 import { pokemonChoices } from "../application/pokemonRecords";
@@ -6,7 +10,7 @@ import { typeSeeds } from "./demoSeeds";
 export function createDemoRepository(
   demo: boolean,
   configurationError: string,
-): Repository {
+): Repository & StudyNotificationReader {
   const localId = () =>
     globalThis.crypto?.randomUUID?.() ??
     "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
@@ -121,9 +125,136 @@ export function createDemoRepository(
   function persist(state: Record<string, StoredRecord[]>) {
     localStorage.setItem("pokeca-demo-v1", JSON.stringify(state));
   }
+  function notifyComment(
+    state: Record<string, StoredRecord[]>,
+    comment: StoredRecord,
+  ) {
+    const thread = (state.threads ?? []).find(
+      (t) => t.id === comment.thread_id,
+    );
+    if (!thread) return;
+    const owner = (state.documents ?? []).find(
+      (d) => d.id === thread.document_id,
+    )?.owner;
+    const recipients = new Set([
+      owner,
+      thread.author,
+      ...(state.comments ?? [])
+        .filter((c) => c.thread_id === thread.id && c.id !== comment.id)
+        .map((c) => c.author),
+    ]);
+    for (const recipient of recipients) {
+      if (
+        !recipient ||
+        recipient === comment.author ||
+        !(state.profiles ?? []).some(
+          (p) => p.id === recipient && p.status === "active",
+        )
+      )
+        continue;
+      const events = (state.study_notifications ??= []);
+      if (
+        events.some(
+          (n) => n.recipient === recipient && n.comment_id === comment.id,
+        )
+      )
+        continue;
+      events.push({
+        id: localId(),
+        recipient,
+        document_id: thread.document_id,
+        thread_id: thread.id,
+        comment_id: comment.id,
+        kind: recipient === owner ? "comment" : "reply",
+        created_at: new Date().toISOString(),
+        read_at: null,
+      });
+    }
+  }
   async function list(table: string): Promise<StoredRecord[]> {
     return local()[table] ?? [];
   }
+  const studyNotifications: StudyNotificationReader["studyNotifications"] =
+    async ({ userId, onlyUnread, before }) => {
+      const state = local();
+      const rows = (state.study_notifications ?? [])
+        .filter((n) => n.recipient === userId && (!onlyUnread || !n.read_at))
+        .filter(
+          (n) =>
+            !before ||
+            String(n.created_at) < before.createdAt ||
+            (n.created_at === before.createdAt && n.id < before.id),
+        )
+        .sort(
+          (a, b) =>
+            String(b.created_at).localeCompare(String(a.created_at)) ||
+            b.id.localeCompare(a.id),
+        );
+      const page = rows.slice(0, notificationPageSize),
+        last = page.at(-1);
+      return {
+        items: page.map((n) => {
+          const d = (state.documents ?? []).find((d) => d.id === n.document_id),
+            t = (state.threads ?? []).find((t) => t.id === n.thread_id);
+          const practice = (state.practices ?? []).find(
+            (p) => p.id === t?.practice_id,
+          );
+          return {
+            id: n.id,
+            documentId: String(n.document_id),
+            threadId: String(n.thread_id),
+            commentId: String(n.comment_id),
+            documentTitle: String(d?.title ?? "座学"),
+            practiceTitle: t?.practice_id
+              ? String(practice?.title ?? "練習回")
+              : undefined,
+            kind:
+              n.kind === "reply" ? ("reply" as const) : ("comment" as const),
+            createdAt: String(n.created_at),
+            readAt: n.read_at ? String(n.read_at) : null,
+          };
+        }),
+        next:
+          rows.length > notificationPageSize && last
+            ? { createdAt: String(last.created_at), id: last.id }
+            : undefined,
+      };
+    };
+  const notificationConversation: StudyNotificationReader["notificationConversation"] =
+    async (target) => {
+      const state = local();
+      const document = (state.documents ?? []).find(
+          (d) => d.id === target.documentId && d.published !== false,
+        ),
+        thread = (state.threads ?? []).find(
+          (t) =>
+            t.id === target.threadId && t.document_id === target.documentId,
+        );
+      if (!document || !thread) return { status: "unavailable", document };
+      const comments = (state.comments ?? []).filter(
+        (c) => c.thread_id === target.threadId,
+      );
+      return {
+        status: "available",
+        document,
+        thread,
+        comment: comments.find((c) => c.id === target.commentId),
+        reply: comments.find((c) => c.id === target.replyId),
+      };
+    };
+  const threadComments: StudyNotificationReader["threadComments"] = async ({
+    threadId,
+    before,
+  }) => {
+    const rows = (local().comments ?? [])
+      .filter((c) => c.thread_id === threadId && (!before || c.id < before))
+      .sort((a, b) => b.id.localeCompare(a.id));
+    const items = rows.slice(0, notificationPageSize);
+    return {
+      items,
+      next: rows.length > notificationPageSize ? items.at(-1)?.id : undefined,
+    };
+  };
   async function save(table: string, row: Record<string, unknown>) {
     if (table === "deck_types" && row.representative_pokemon !== undefined)
       validatePokemonChoices(row.representative_pokemon);
@@ -254,6 +385,7 @@ export function createDemoRepository(
       revision: Number(old?.revision ?? 0) + 1,
     };
     state[table] = [...rows.filter((r) => r.id !== id), next];
+    if (table === "comments" && !old) notifyComment(state, next);
     persist(state);
     return next as StoredRecord;
   }
@@ -267,6 +399,16 @@ export function createDemoRepository(
     name: string,
     args: Record<string, unknown>,
   ): Promise<unknown> {
+    if (name === "set_study_notification_read") {
+      const state = local();
+      const n = (state.study_notifications ?? []).find(
+        (n) => n.id === args.target && n.recipient === "demo",
+      );
+      if (!n) throw Error("forbidden");
+      n.read_at = args.seen ? (n.read_at ?? new Date().toISOString()) : null;
+      persist(state);
+      return;
+    }
     const markReview = (
       state: Record<string, StoredRecord[]>,
       d: StoredRecord,
@@ -374,8 +516,8 @@ export function createDemoRepository(
             body: args.comment_body,
             author: "demo",
           });
+          notifyComment(state, state.comments[state.comments.length - 1]);
         }
-        if (d.owner !== "demo") markReview(state, d, practice, "comment");
       }
       persist(state);
       return args.request_id;
@@ -412,6 +554,7 @@ export function createDemoRepository(
           author: "demo",
         },
       ];
+      notifyComment(state, state.comments[state.comments.length - 1]);
       persist(state);
       return args.request_id;
     }
@@ -574,5 +717,14 @@ export function createDemoRepository(
     } else throw Error("デモではこの管理操作を実行しません");
   }
 
-  return { list, save, remove, rpc, localId };
+  return {
+    list,
+    save,
+    remove,
+    rpc,
+    localId,
+    studyNotifications,
+    notificationConversation,
+    threadComments,
+  };
 }
