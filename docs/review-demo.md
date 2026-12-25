@@ -16,7 +16,7 @@
 
 ## cloud previewの制限と実認証の追加判断
 
-preview-18〜21はcloud接続用assetです。既存Auth allowlistにはpreview exact callbackがなく、PR20/21の新schemaも本番へ未適用なので、本人が実認証・実保存を完了できる確認用URLとしては案内しません。fixtureによる公開asset操作試験と、隔離CIの実DB/REST試験の用途です。production Site URLやschemaを変更して迂回しません。
+preview-18〜23はcloud接続用assetです。PR20/21の新schemaは本人承認後に本番へ適用済みですが、既存Auth allowlistにはpreview exact callbackがないため、本人が実認証・実保存を完了できる確認用URLとしては案内しません。fixtureによる公開asset操作試験と、隔離CIの実DB/REST試験の用途です。previewのためにproduction Site URLやcallbackを変更して迂回しません。通常の本番ログイン先は https://pokeca-note.pages.dev です。適用監査は[本番反映記録](production-deployment.md#pr1823の本番反映2026-12-25)を参照してください。
 
 実Google認証と実保存を試す場合は、専用staging backendの指定が必要です。既存の隔離stagingを使うなら、その環境だけにmigration・Google provider・完全一致callbackと専用テスト会員を設定します。新しいstagingを作る場合は、作成先・費用の許容・Google provider設定を先に決める必要があります。デモだけならその追加設定や本番への変更は不要です。
 
