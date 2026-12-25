@@ -24,6 +24,7 @@ export function useAppController() {
     demo,
     connected,
     list,
+    notificationStudy,
     save,
     rpc,
     shareSnapshot,
@@ -105,6 +106,7 @@ export function useAppController() {
       setPending(false);
     }
   };
+  const [refreshVersion, setRefreshVersion] = useState(0);
   const refresh = async () => {
     const requestedUser = authUserRef.current;
     const names = [
@@ -120,7 +122,6 @@ export function useAppController() {
       "threads",
       "comments",
       "study_review_states",
-      "study_notifications",
       "snapshot_jobs",
       "practice_studies",
       "study_deletions",
@@ -142,7 +143,23 @@ export function useAppController() {
         "認証セッションが失効しました。もう一度ログインしてください。",
       );
     }
+    if (selected?.id) {
+      const documents = rows[names.indexOf("documents")];
+      if (!documents.some((d) => d.id === selected.id)) {
+        try {
+          documents.push(await notificationStudy(selected.id));
+        } catch (error) {
+          const code =
+            error && typeof error === "object" && "code" in error
+              ? String(error.code)
+              : "";
+          if (!["PGRST116", "42501"].includes(code)) throw error;
+        }
+      }
+    }
+    if (connected && requestedUser !== authUserRef.current) return;
     setTables(Object.fromEntries(names.map((n, i) => [n, rows[i]])));
+    setRefreshVersion((v) => v + 1);
   };
   useEffect(() => {
     editor?.setEditable(
@@ -259,6 +276,19 @@ export function useAppController() {
     );
     clean();
   };
+  const openNotificationStudy = async (id: string) => {
+    const requestedUser = authUserRef.current;
+    const study = await notificationStudy(id);
+    if (requestedUser !== authUserRef.current) return;
+    setTables((previous) => ({
+      ...previous,
+      documents: [
+        ...(previous.documents ?? []).filter((d) => d.id !== study.id),
+        study,
+      ],
+    }));
+    open(study, true);
+  };
   useEffect(() => {
     if (!["study-edit", "study-detail"].includes(page)) {
       loadedRoute.current = "";
@@ -331,6 +361,8 @@ export function useAppController() {
     setEnvFilter,
     run,
     refresh,
+    refreshVersion,
+    openNotificationStudy,
     rows,
     current,
     ownProfile,

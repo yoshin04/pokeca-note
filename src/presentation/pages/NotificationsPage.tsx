@@ -1,3 +1,4 @@
+import { useStudyNotifications } from "../features/studies/useStudyNotifications";
 import { useState } from "react";
 import type { AppController } from "../hooks/useAppController";
 import { Button } from "../../shared/ui/Controls";
@@ -6,7 +7,14 @@ import { useServices } from "../ServicesContext";
 
 type Model = Pick<
   AppController,
-  "rows" | "user" | "role" | "open" | "run" | "refresh"
+  | "rows"
+  | "user"
+  | "role"
+  | "open"
+  | "run"
+  | "refresh"
+  | "refreshVersion"
+  | "openNotificationStudy"
 >;
 export function NotificationsPage({ model }: { model: Model }) {
   const { rows, user, role, open, run, refresh } = model;
@@ -15,14 +23,11 @@ export function NotificationsPage({ model }: { model: Model }) {
   const queue = rows("documents").filter((d) =>
     reviewTargets(d, user, role, rows).some((c) => !c.reviewed),
   );
-  const notifications = rows("study_notifications")
-    .filter((n) => n.recipient === user && (!onlyUnread || !n.read_at))
-    .filter(
-      (n) =>
-        rows("documents").some((d) => d.id === n.document_id) &&
-        rows("threads").some((t) => t.id === n.thread_id),
-    )
-    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  const notifications = useStudyNotifications(
+    user,
+    onlyUnread,
+    model.refreshVersion,
+  );
   return (
     <>
       <section aria-labelledby="lgtm-queue-title">
@@ -56,44 +61,63 @@ export function NotificationsPage({ model }: { model: Model }) {
           />
           未読のお知らせだけ
         </label>
-        {notifications.length === 0 && <p>表示するお知らせはありません。</p>}
-        {notifications.map((n) => {
-          const d = rows("documents").find((d) => d.id === n.document_id)!;
-          const t = rows("threads").find((t) => t.id === n.thread_id)!;
+        <Button onClick={notifications.reload} disabled={notifications.loading}>
+          お知らせを更新
+        </Button>
+        <p aria-live="polite">{notifications.items.length}件を表示</p>
+        {notifications.error && <p role="alert">{notifications.error}</p>}
+        {notifications.loading && (
+          <p role="status">お知らせを読み込んでいます…</p>
+        )}
+        {!notifications.loading &&
+          !notifications.error &&
+          notifications.items.length === 0 && (
+            <p>表示するお知らせはありません。</p>
+          )}
+        {notifications.items.map((n) => {
           return (
-            <article key={n.id}>
+            <article key={n.id} id={`notification-${n.id}`}>
               <h3>
-                {String(d.title)}：
+                {n.documentTitle}：
                 {n.kind === "reply"
                   ? "返信が届きました"
                   : "コメントが届きました"}
               </h3>
               <p>
-                {t.practice_id
-                  ? String(
-                      rows("practices").find((p) => p.id === t.practice_id)
-                        ?.title ?? "練習回",
-                    )
-                  : "座学へのコメント"}{" "}
-                · {n.read_at ? "既読" : "未読"}
+                {n.practiceTitle ?? "座学へのコメント"} ·{" "}
+                {n.readAt ? "既読" : "未読"}
               </p>
-              <Button onClick={() => open(d, true)}>座学を開く</Button>
+              <Button
+                onClick={() =>
+                  void run(() => model.openNotificationStudy(n.documentId))
+                }
+              >
+                座学を開く
+              </Button>
               <Button
                 onClick={() =>
                   void run(async () => {
                     await rpc("set_study_notification_read", {
                       target: n.id,
-                      seen: !n.read_at,
+                      seen: !n.readAt,
                     });
                     await refresh();
                   })
                 }
               >
-                {n.read_at ? "未読に戻す" : "既読にする"}
+                {n.readAt ? "未読に戻す" : "既読にする"}
               </Button>
             </article>
           );
         })}
+        {notifications.next && (
+          <Button
+            disabled={notifications.loading}
+            onClick={() => void notifications.loadMore()}
+          >
+            さらにお知らせを読み込む
+          </Button>
+        )}
       </section>
     </>
   );
