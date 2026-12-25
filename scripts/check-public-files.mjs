@@ -9,7 +9,7 @@ const errors = [];
 for (const path of files) {
   if (
     (/(^|\/)\.env(?:\.|$)/.test(path) && !path.endsWith(".example")) ||
-    /(^|\/)(?:node_modules|dist|\.local-cache|\.reference|test-results|playwright-report)(\/|$)/.test(
+    /(^|\/)(?:node_modules|dist|dist-demo|\.local-cache|\.reference|test-results|playwright-report)(\/|$)/.test(
       path,
     ) ||
     /\.(?:png|jpe?g|gif|webp|pdf|zip|dump|backup|log)$/i.test(path)
