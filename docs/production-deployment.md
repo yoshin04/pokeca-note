@@ -1,14 +1,32 @@
 # HTTPS 公開記録
 
-確認日：2026-12-20。
+確認日：2026-12-21。現在の配信は以下のmain版です。以降の過去配信記録とは配信SHAを区別してください。
 
 - スマホ/PC共通URL：**https://pokeca-note.pages.dev/#/studies**
-- Cloudflare Pages project：`pokeca-note`。静的 Direct Upload、production branch 表示は`main`。
-- 配信commit：`2405dcf0b57ad25ce9e0c0e4cf35f395224345fa`（[CI成功](https://github.com/yoshin04/pokeca-note/actions/runs/50633403475)、CLEAN確認後配信）。[PR #5](https://github.com/yoshin04/pokeca-note/pull/5)は未mergeのPR #4に積んでいます。両PRとmainはmergeしていません。後続の文書だけのcommitと配信ソースは区別します。
-- 確認済みdeployment：`c680856a-f2f2-4565-82ca-f559512b9e8e`、[固定deployment URL](https://c680856a.pokeca-note.pages.dev)。通常利用は上の安定した本番URLを使います。
+- Cloudflare Pages project：`pokeca-note`。既存無料の静的Direct Upload、環境`Production`、branch `main`。
+- merge/配信source：`64bd42f6df5eb826ee5a07a1de56c3fb39cd79e3`。本人の明示依頼により[PR #8](https://github.com/yoshin04/pokeca-note/pull/8)のhead `017b48ea5bdfe611fb5001299004a44be30bd3fc`を固定してmergeしました。[文書PR #7](https://github.com/yoshin04/pokeca-note/pull/7)は未mergeのままです。
+- mainの[CI run 50733948944](https://github.com/yoshin04/pokeca-note/actions/runs/50733948944)はsource・隔離DB/RLS/Storageの両job成功。完了を確認してから、この完全SHAのcleanな作業ツリーで作成したcloud専用監査済みbuildを配信しました。
+- deployment：`64152946-4e44-437c-b161-c72ea6fb6d30`、[固定URL](https://64152946.pokeca-note.pages.dev)。通常利用は上の安定URLを使います。文書だけの後続commit/PRは配信sourceに含みません。
 
+## 練習参加者追加のmain配信と検証
 
-## 設定と公開範囲
+管理者で練習詳細から会員名を検索し、複数選択後に「選択したN人を追加する」で確定できます。既参加・未承認・停止を区別し、追加・取消の処理中/完了/失敗と再試行を表示します。アプリへの招待・承認とは別で、非管理者作成者の既存UUID経路とRLSは維持します。[操作・認可境界](practice-members.md)を参照してください。
+
+main CIでは型・lint・依存境界・37 unit・build・公開監査・Pages設定隔離、操作/障害/参照共有/保存のbrowser13件が成功しました。隔離DBは12ファイル228 pgTAP、参照共有/会員/Auth/REST/Storage統合とSupabase browser17件が成功。独立準備が必要な画像資材2件と実LAN1件は既存どおりskipです。失効session試験は非同期削除を10秒上限で待ち、その後に最終ログイン/非公開UIを検証します。削除されなければ失敗する条件を維持しています。
+
+本番HTML/JS/CSSは監査済みdistとbyte単位で一致。CSP、nosniff、frame拒否、Referrer-Policy、root/callbackの200/no-store、assetsのimmutableを確認しました。匿名の15テーブルとprivate Storage 2bucketの一覧は空または拒否され、業務データは公開されません。schema/migration/Auth設定/実会員/本文/画像/共有参照は変更せず、Docker操作・データ削除・課金変更も行っていません。
+
+本番browser13件も成功。320/375/1440pxで名前検索・複数追加・既参加/停止/未承認・空結果・応答喪失後の再試行・連打・取消・折返し/横溢れを確認し、画面を撮影して実見しました。保存画像/共有/編集/取消とAuth/callback/会員状態の回帰を含みます。Auth/REST/Storageはブラウザ内fixtureで、本番実会員データを変更していません。画像や環境値・secret/private情報は公開差分に追加しません。
+
+本人Google同意の往復、物理スマホとOS IME、本番実会員の追加/取消は未検証です。約978KBのJS chunk警告、既発行signed URLの期限内残存、既取得内容の端末cacheは従来の制限です。
+
+## 今回のrollback
+
+直前の正常Productionは `1d2f6c38-a5f0-4d9f-bf80-4089cc85b383`（[固定URL](https://1d2f6c38.pokeca-note.pages.dev)、source `5ecfa00097717eb496bc5e89ddeaee95c6869127`）。今回mainと製品コードは同じで、Gitのmerge/試験待機修正と配信sourceの対応のみ異なります。
+
+参加者picker以前のmainへ戻す必要があれば、保持中の `688d45a7-35b2-447a-9f22-1327b513290c`（[固定URL](https://688d45a7.pokeca-note.pages.dev)、source `c27490bc4befee12157172e5cd4847fc99da2a08`）が候補です。Cloudflare Dashboardの対象project → Deploymentsから、対象を照合してRollbackします。今回はschema変更がなく、DB/Storage/会員/資料/共有参照を巻き戻したり削除したりする必要はありません。保持期間外なら対象sourceを同じ公開手順で再build/監査して配信します。
+
+## 初回公開時の設定と公開範囲
 
 Cloudflareの本人OAuthログイン後、利用可能accountが1つ、既存Pages projectが0件であることを確認し、このアプリ専用のprojectを作成しました。Wrangler 4.176.0は新規Pages作成をWorkersへ委譲したため、CLIが案内する`pages project create ... --force`で従来Pagesへ直接作成しました。これは初回作成時のみで、以後のdeployに`--force`は不要です。Workers/Functions/R2、課金変更、ドメイン購入は行っていません。
 
@@ -75,7 +93,7 @@ CI SUCCESS/CLEANの`7579ef4`を同じPagesへ配信しました。供給元のsp
 
 実スマホ本体/OS keyboard、実Google同意から戻る一連の操作、実会員による公開環境の資料操作は未検証です。自動試験のmockやローカルメール経由PKCEと区別します。外部画像源への依存と権利上の留意点、signed URLの残存時間、約955KBのJSサイズ警告は継続します。
 
-## 再配信と rollback
+## 過去配信の再配信と rollback
 
 [公開手順](cloudflare-pages.md)の空値env/公開build/監査を使い、対象project名と配信commitを明示してdeployします。Git mainへのmergeとPagesのproduction指定は別です。この公開設定修正の追加PRは自動mergeしません。
 
