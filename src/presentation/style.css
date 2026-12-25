@@ -1625,3 +1625,34 @@ dialog li {
 .dictionary-entry .pokemon-icon { display: flex; justify-content: center; }
 .dictionary-entry .pokemon-empty { display: none; }
 .dictionary-entry .pokemon-unit { min-height: 0; }
+
+/* The card keeps its original paragraph text as the editor content DOM. */
+.bookmark-card {
+  min-width: 0;
+  max-width: 100%;
+  margin: 1rem 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 1rem;
+  background: #f8fafc;
+}
+.bookmark-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  overflow-wrap: anywhere;
+}
+.bookmark-heading a { flex-shrink: 0; }
+.bookmark-card .bookmark-url {
+  margin: .5rem 0 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-size: .875rem;
+  color: #475569;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
