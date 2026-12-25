@@ -206,7 +206,9 @@ export function createDemoRepository(
             id: n.id,
             documentId: String(n.document_id),
             documentTitle: String(d?.title ?? "座学"),
-            practiceTitle: practice ? String(practice.title) : undefined,
+            practiceTitle: t?.practice_id
+              ? String(practice?.title ?? "練習回")
+              : undefined,
             kind:
               n.kind === "reply" ? ("reply" as const) : ("comment" as const),
             createdAt: String(n.created_at),
@@ -222,7 +224,10 @@ export function createDemoRepository(
   const notificationStudy: StudyNotificationReader["notificationStudy"] =
     async (id) => {
       const row = (local().documents ?? []).find((d) => d.id === id);
-      if (!row) throw Error("座学が見つからないか、閲覧できません。");
+      if (!row)
+        throw Object.assign(Error("座学が見つからないか、閲覧できません。"), {
+          code: "PGRST116",
+        });
       return row;
     };
   async function save(table: string, row: Record<string, unknown>) {

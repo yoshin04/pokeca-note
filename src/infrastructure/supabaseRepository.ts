@@ -22,7 +22,7 @@ export function createSupabaseRepository(
       let query = db
         .from("study_notifications")
         .select(
-          "id,document_id,kind,created_at,read_at,document:documents(id,title),thread:threads(practice:practices(title))",
+          "id,document_id,kind,created_at,read_at,document:documents(id,title),thread:threads(practice_id,practice:practices(title))",
         )
         .eq("recipient", userId)
         .order("created_at", { ascending: false })
@@ -50,7 +50,10 @@ export function createSupabaseRepository(
         created_at: string;
         read_at: string | null;
         document: { id: string; title: string } | null;
-        thread: { practice: { title: string } | null } | null;
+        thread: {
+          practice_id: string | null;
+          practice: { title: string } | null;
+        } | null;
       };
       const raw = (data ?? []) as unknown as Row[];
       const page = raw.slice(0, notificationPageSize),
@@ -59,7 +62,9 @@ export function createSupabaseRepository(
         id: n.id,
         documentId: n.document_id,
         documentTitle: n.document?.title ?? "座学",
-        practiceTitle: n.thread?.practice?.title,
+        practiceTitle: n.thread?.practice_id
+          ? (n.thread.practice?.title ?? "練習回")
+          : undefined,
         kind: n.kind,
         createdAt: n.created_at,
         readAt: n.read_at,
