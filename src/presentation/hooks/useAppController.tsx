@@ -121,6 +121,7 @@ export function useAppController() {
       "comments",
       "study_review_states",
       "study_notifications",
+      "practice_plans",
       "snapshot_jobs",
       "practice_studies",
       "study_deletions",

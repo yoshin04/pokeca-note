@@ -1,3 +1,4 @@
+import { practiceSubmission } from "../features/practices/practiceSubmission";
 import { useState } from "react";
 import type { AppController } from "../hooks/useAppController";
 import { Button } from "../../shared/ui/Controls";
@@ -6,7 +7,7 @@ import { useServices } from "../ServicesContext";
 
 type Model = Pick<
   AppController,
-  "rows" | "user" | "role" | "open" | "run" | "refresh"
+  "rows" | "user" | "role" | "open" | "run" | "refresh" | "setPage"
 >;
 export function NotificationsPage({ model }: { model: Model }) {
   const { rows, user, role, open, run, refresh } = model;
@@ -25,6 +26,28 @@ export function NotificationsPage({ model }: { model: Model }) {
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   return (
     <>
+      <section aria-label="練習への提出案内">
+        <h2>参加する練習への提出</h2>
+        {rows("practices")
+          .filter(
+            (p) =>
+              Date.parse(String(p.starts)) > Date.now() &&
+              rows("participants").some(
+                (r) => r.practice_id === p.id && r.user_id === user,
+              ),
+          )
+          .filter((p) => !practiceSubmission(p.id, user, rows).matched)
+          .map((p) => (
+            <article key={p.id}>
+              <h3>{String(p.title)}</h3>
+              <p>{practiceSubmission(p.id, user, rows).message}</p>
+              <p>参加とLGTMは別の状態です。未提出でも参加できます。</p>
+              <Button onClick={() => model.setPage("practice-detail", p.id)}>
+                参加予定を開く
+              </Button>
+            </article>
+          ))}
+      </section>
       <section aria-labelledby="lgtm-queue-title">
         <h2 id="lgtm-queue-title">自分が未LGTMの座学</h2>
         <p>

@@ -314,6 +314,183 @@ export function createDemoRepository(
     name: string,
     args: Record<string, unknown>,
   ): Promise<unknown> {
+    if (
+      [
+        "create_practice_join_link",
+        "list_practice_join_links",
+        "revoke_practice_join_link",
+        "practice_join_link_info",
+        "join_practice_link",
+        "save_practice_plan",
+      ].includes(name)
+    ) {
+      const state = local();
+      if (
+        !(state.profiles ?? []).some(
+          (p) => p.id === "demo" && p.status === "active",
+        )
+      )
+        throw Error("承認済みの会員でログインしてください");
+      const hash = async (token: string) =>
+        Array.from(
+          new Uint8Array(
+            await crypto.subtle.digest(
+              "SHA-256",
+              new TextEncoder().encode(token),
+            ),
+          ),
+        )
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+      const links = (state.practice_join_links ??= []);
+      if (name === "practice_join_link_info" || name === "join_practice_link") {
+        const token = String(args.token ?? "");
+        if (!/^[0-9a-f]{64}$/.test(token))
+          throw Error("練習リンクが無効・期限切れ・失効済みです");
+        const digest = await hash(token);
+        const link = links.find((l) => l.token_hash === digest);
+        const p = (state.practices ?? []).find(
+          (p) => p.id === link?.practice_id,
+        );
+        if (
+          !link ||
+          !p ||
+          link.revoked_at ||
+          Date.parse(String(link.expires_at)) <= Date.now() ||
+          Date.parse(String(p.starts)) <= Date.now()
+        )
+          throw Error("練習リンクが無効・期限切れ・失効済みです");
+        if (name === "practice_join_link_info")
+          return {
+            id: p.id,
+            title: p.title,
+            starts: p.starts,
+            environment_id: p.environment_id,
+            expires_at: link.expires_at,
+          };
+        const participants = (state.participants ??= []);
+        if (
+          !participants.some(
+            (r) => r.practice_id === p.id && r.user_id === "demo",
+          )
+        )
+          participants.push({
+            id: localId(),
+            practice_id: p.id,
+            user_id: "demo",
+          });
+        persist(state);
+        return p.id;
+      }
+      if (name === "revoke_practice_join_link") {
+        const link = links.find((l) => l.id === args.target);
+        if (
+          !link ||
+          !(state.practices ?? []).some(
+            (p) => p.id === link.practice_id && p.owner === "demo",
+          )
+        )
+          throw Error("forbidden");
+        link.revoked_at ??= new Date().toISOString();
+        persist(state);
+        return;
+      }
+      const p = (state.practices ?? []).find((p) => p.id === args.target);
+      if (!p) throw Error("forbidden");
+      if (name === "save_practice_plan") {
+        if (
+          !(state.participants ?? []).some(
+            (r) => r.practice_id === p.id && r.user_id === "demo",
+          )
+        )
+          throw Error("forbidden");
+        if (
+          !["draft", "submitted", "cancelled"].includes(
+            String(args.next_status),
+          )
+        )
+          throw Error("予定の状態を確認してください");
+        if (
+          args.next_status !== "cancelled" &&
+          Date.parse(String(p.starts)) <= Date.now()
+        )
+          throw Error("予定の提出・変更期限は練習開始までです");
+        if (
+          args.next_status === "submitted" &&
+          (!args.used_type || !args.opponent_type)
+        )
+          throw Error("使用デッキと対面デッキを選択してください");
+        if (
+          [args.used_type, args.opponent_type].some(
+            (id) =>
+              id &&
+              !(state.deck_types ?? []).some(
+                (d) => d.id === id && d.environment_id === p.environment_id,
+              ),
+          )
+        )
+          throw Error("この回の環境に合うデッキ種類を選択してください");
+        const plans = (state.practice_plans ??= []);
+        const previous = plans.find(
+          (r) => r.practice_id === p.id && r.user_id === "demo",
+        );
+        if (
+          previous &&
+          previous.used_type_id === (args.used_type ?? null) &&
+          previous.opponent_type_id === (args.opponent_type ?? null) &&
+          previous.status === args.next_status
+        )
+          return previous.id;
+        if (Number(previous?.revision ?? 0) !== args.expected_revision)
+          throw Error("予定が更新されています。再読込して確認してください");
+        const next = {
+          id: previous?.id ?? localId(),
+          practice_id: p.id,
+          user_id: "demo",
+          used_type_id: args.used_type ?? null,
+          opponent_type_id: args.opponent_type ?? null,
+          status: args.next_status,
+          revision: Number(previous?.revision ?? 0) + 1,
+        };
+        state.practice_plans = [...plans.filter((r) => r.id !== next.id), next];
+        persist(state);
+        return next.id;
+      }
+      if (p.owner !== "demo") throw Error("forbidden");
+      if (name === "list_practice_join_links")
+        return links
+          .filter((l) => l.practice_id === p.id)
+          .map(({ id, expires_at, revoked_at }) => ({
+            id,
+            expires_at,
+            revoked_at,
+          }));
+      const hours = Number(args.hours);
+      if (
+        !Number.isInteger(hours) ||
+        hours < 1 ||
+        hours > 168 ||
+        Date.parse(String(p.starts)) <= Date.now()
+      )
+        throw Error("開始前の練習と1〜168時間の期限を指定してください");
+      const token = Array.from(crypto.getRandomValues(new Uint8Array(32)))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+      const expires_at = new Date(
+        Math.min(Date.now() + hours * 3600000, Date.parse(String(p.starts))),
+      ).toISOString();
+      const link = {
+        id: localId(),
+        practice_id: p.id,
+        token_hash: await hash(token),
+        created_by: "demo",
+        expires_at,
+        revoked_at: null,
+      };
+      links.push(link);
+      persist(state);
+      return { id: link.id, token, expires_at };
+    }
     if (name === "set_study_notification_read") {
       const state = local();
       const n = (state.study_notifications ?? []).find(
@@ -619,6 +796,9 @@ export function createDemoRepository(
     } else if (name === "remove_participant") {
       const state = local();
       state.participants = (state.participants ?? []).filter(
+        (r) => !(r.practice_id === args.target && r.user_id === args.member),
+      );
+      state.practice_plans = (state.practice_plans ?? []).filter(
         (r) => !(r.practice_id === args.target && r.user_id === args.member),
       );
       persist(state);

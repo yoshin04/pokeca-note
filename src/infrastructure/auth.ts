@@ -25,6 +25,27 @@ export function createAuth(
     }
     return sessionStorage.getItem(key) ?? "";
   }
+  const practiceKey = "pokeca-pending-practice-invite";
+  function capturePracticeInvite() {
+    const url = new URL(window.location.href);
+    const token = url.searchParams.get("practiceInvite");
+    let invalid = false;
+    if (token !== null) {
+      if (/^[0-9a-f]{64}$/.test(token))
+        sessionStorage.setItem(practiceKey, token);
+      else {
+        sessionStorage.removeItem(practiceKey);
+        invalid = true;
+      }
+      url.searchParams.delete("practiceInvite");
+      history.replaceState(
+        { ...history.state },
+        "",
+        url.pathname + url.search + url.hash,
+      );
+    }
+    return invalid ? "invalid" : (sessionStorage.getItem(practiceKey) ?? "");
+  }
   function clearInvite() {
     sessionStorage.removeItem(key);
   }
@@ -141,6 +162,8 @@ export function createAuth(
   }
 
   return {
+    capturePracticeInvite,
+    clearPracticeInvite: () => sessionStorage.removeItem(practiceKey),
     captureInvite,
     clearInvite,
     finishAuthRedirect,

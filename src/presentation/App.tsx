@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { useServices } from "./ServicesContext";
+import { PracticeJoinPrompt } from "./features/practices/PracticeJoinPrompt";
 import { NotificationsPage } from "./pages/NotificationsPage";
 import { pageLabel } from "./routing/routes";
 import { ActionPending, Button } from "../shared/ui/Controls";
@@ -29,6 +32,10 @@ import { PracticesPage } from "./pages/PracticesPage";
 import { StudyPage } from "./pages/StudyPage";
 export function App() {
   const model = useAppController();
+  const { capturePracticeInvite, clearPracticeInvite } = useServices();
+  const [practiceInvite, setPracticeInvite] = useState(() =>
+    capturePracticeInvite(),
+  );
   const {
     demo,
     signOut,
@@ -113,6 +120,24 @@ export function App() {
             <small>チームの座学と練習を、ひとつに</small>
           )}
         </header>
+        {practiceInvite && practiceInvite !== "invalid" && !model.user && (
+          <aside>
+            練習リンクを受け取りました。承認済みの会員でログイン後、内容を確認して明示参加してください。未提出でも参加できます。
+          </aside>
+        )}
+        {practiceInvite === "invalid" && (
+          <aside role="alert">
+            練習リンクが無効です。発行者に確認してください。
+            <Button
+              onClick={() => {
+                clearPracticeInvite();
+                setPracticeInvite("");
+              }}
+            >
+              リンク案内を閉じる
+            </Button>
+          </aside>
+        )}
         {demo && (
           <aside className="demo-notice">
             デモ ·
@@ -150,6 +175,21 @@ export function App() {
           />
         ) : (
           <>
+            {practiceInvite && practiceInvite !== "invalid" && (
+              <PracticeJoinPrompt
+                token={practiceInvite}
+                onDismiss={() => {
+                  clearPracticeInvite();
+                  setPracticeInvite("");
+                }}
+                onJoined={async (id) => {
+                  await refresh();
+                  clearPracticeInvite();
+                  setPracticeInvite("");
+                  setPage("practice-detail", id);
+                }}
+              />
+            )}
             {inviteToken && (
               <aside>
                 このアカウントは承認済みです。招待の再受諾は不要です。

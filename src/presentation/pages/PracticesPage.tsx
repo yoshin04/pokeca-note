@@ -1,3 +1,5 @@
+import { PracticePlan } from "../features/practices/PracticePlan";
+import { PracticeLinks } from "../features/practices/PracticeLinks";
 import { PracticeMembers } from "../features/practices/PracticeMembers";
 import { Form, Button, Textarea } from "../../shared/ui/Controls";
 
@@ -215,6 +217,19 @@ export function PracticesPage({
                       Google予定へ追加
                     </a>
                   </div>
+                  {p.owner === user && <PracticeLinks practiceId={p.id} />}
+                  {rows("participants").some(
+                    (r) => r.practice_id === p.id && r.user_id === user,
+                  ) && (
+                    <PracticePlan
+                      key={`${p.id}/${user}`}
+                      practice={p}
+                      user={user}
+                      rows={rows}
+                      refresh={message}
+                      onStudies={() => setPage("my-studies")}
+                    />
+                  )}
                   <PracticeMembers
                     key={p.id}
                     practice={p}

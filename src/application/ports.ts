@@ -31,6 +31,8 @@ export interface ImageStore {
 }
 export interface Authentication {
   captureInvite(): string;
+  capturePracticeInvite(): string;
+  clearPracticeInvite(): void;
   clearInvite(): void;
   finishAuthRedirect(): Promise<void>;
   loginProblem(): Promise<string>;
