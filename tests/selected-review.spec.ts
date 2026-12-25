@@ -95,6 +95,29 @@ for (const width of [320, 375, 430, 999, 1000, 1280, 1440])
     await expect(quote).not.toHaveValue("");
     const text = await quote.inputValue();
     const input = page.getByLabel("コメント", { exact: true });
+    const longDraft = "長文😀と改行\n".repeat(300);
+    await input.fill(longDraft);
+    if (width < 1000) {
+      await page.setViewportSize({ width, height: 420 });
+      await page
+        .getByRole("button", { name: "全体 / 選択文章へ投稿", exact: true })
+        .scrollIntoViewIfNeeded();
+      await expect(
+        page.getByRole("button", {
+          name: "全体 / 選択文章へ投稿",
+          exact: true,
+        }),
+      ).toBeInViewport();
+      await page
+        .getByRole("button", { name: "本文へ戻る", exact: true })
+        .click();
+      await page
+        .getByRole("button", { name: "コメントを開く", exact: true })
+        .click();
+      await expect(input).toHaveValue(longDraft);
+      await page.setViewportSize({ width, height: 900 });
+    }
+    await expect(input).toHaveValue(longDraft);
     await input.fill("改行と失敗後も残るコメント");
     await input.press("Enter");
     await input.dispatchEvent("keydown", {
