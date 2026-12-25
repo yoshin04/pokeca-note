@@ -233,7 +233,7 @@ export function createDemoRepository(
           (t) =>
             t.id === target.threadId && t.document_id === target.documentId,
         );
-      if (!document || !thread) return { status: "unavailable" };
+      if (!document || !thread) return { status: "unavailable", document };
       const comments = (state.comments ?? []).filter(
         (c) => c.thread_id === target.threadId,
       );

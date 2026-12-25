@@ -165,7 +165,7 @@ export function useAppController() {
       setNotificationView({ target, conversation });
       const documents = rows[names.indexOf("documents")];
       if (
-        conversation.status === "available" &&
+        conversation.document &&
         !documents.some((d) => d.id === target.documentId)
       )
         documents.push(conversation.document);
