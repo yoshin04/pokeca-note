@@ -1,3 +1,4 @@
+import type { StudyNotificationReader } from "./notifications/study-notifications";
 import type { StoredRecord } from "./records/stored-record";
 export type CopyJob = {
   id: string;
@@ -54,7 +55,8 @@ export type CalendarInput =
   import("../domain/practices/practice").CalendarDisclosure & {
     title: string;
   };
-export interface AppServices extends Repository, Authentication {
+export interface AppServices
+  extends Repository, Authentication, StudyNotificationReader {
   drafts: DraftStore;
   calendar(input: CalendarInput): { ics: string; google: string };
   pokemonCatalog: PokemonCatalog;

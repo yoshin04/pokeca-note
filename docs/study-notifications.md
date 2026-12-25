@@ -13,3 +13,11 @@
 新migration `202612250002_explicit_lgtm_notifications.sql`で通知表・trigger・本人既読RPCを追加し、コメントRPCからLGTM更新を取り除きます。既存本文・コメント・会員・画像の書換えや過去通知のbackfillはありません。本番DBへの適用はしていません。隔離DB CIのRLS試験で本人／他人／別回／匿名／停止／取消、自己通知抑止、二重投稿、既読とLGTM分離、列権限、cascadeを検証します。
 
 browser fixtureは`tests/study-notifications.spec.ts`で320/375/1440pxの旧comment状態、既読／未読、コメント後の未LGTM、明示LGTM、お知らせからの座学移動を確認します。実機・本人Googleは別検証です。仕様の根拠は[ADR 0008](adr/0008-explicit-lgtm-and-notifications.md)、限定停止は[SQL](../supabase/operations/pause-study-notifications.sql)です。
+
+## 通知が1000件を超える場合（独立レビューP2修正）
+
+通知は全体一覧の無条件selectから分離し、本人の通知をサーバー側で未読条件・created_at降順／id降順に絞って50件ずつ取得します。「さらにお知らせを読み込む」は最後のcreated_atとidをcursorにするため、同じ作成時刻や読み込み途中の新着によってoffsetがずれません。PostgreSQLの時刻のmicrosecondsは丸めません。「n件を表示」は現在取得した件数であり、全件数とは表示しません。
+
+既読／未読の更新・フィルター変更・明示更新・ウィンドウへ戻った時は先頭から取得します。取得中にフィルターや本人が変わった古い応答は表示せず、既読で消えた行の分だけ古いcursorを進めることもしません。読み込み失敗は空一覧と区別して再試行できます。通知の座学名・回名は同じRLS付き問い合わせの関連データから取得し、別の全体一覧がREST上限で欠けていても通知を捨てません。通知から座学を開く時もid指定で取得し、閲覧権を再確認します。
+
+`notification-pagination-integration.spec.ts`は隔離DBの実RESTで既読1000件＋最新未読1件、120件の同時刻通知、複数ページ、新規追加、既読切替と全履歴1122件を検証します。`study-notifications.spec.ts`は架空データの画面で取得件数、複数ページ、新着後の更新、既読／未読filter切替を確認します。実機・本人Googleの確認とは異なります。

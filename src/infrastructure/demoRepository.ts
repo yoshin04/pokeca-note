@@ -1,3 +1,7 @@
+import {
+  notificationPageSize,
+  type StudyNotificationReader,
+} from "../application/notifications/study-notifications";
 import type { Repository } from "../application/ports";
 import type { StoredRecord } from "../application/records/stored-record";
 import { pokemonChoices } from "../application/pokemonRecords";
@@ -6,7 +10,7 @@ import { typeSeeds } from "./demoSeeds";
 export function createDemoRepository(
   demo: boolean,
   configurationError: string,
-): Repository {
+): Repository & StudyNotificationReader {
   const localId = () =>
     globalThis.crypto?.randomUUID?.() ??
     "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
@@ -170,6 +174,54 @@ export function createDemoRepository(
   async function list(table: string): Promise<StoredRecord[]> {
     return local()[table] ?? [];
   }
+  const studyNotifications: StudyNotificationReader["studyNotifications"] =
+    async ({ userId, onlyUnread, before }) => {
+      const state = local();
+      const rows = (state.study_notifications ?? [])
+        .filter((n) => n.recipient === userId && (!onlyUnread || !n.read_at))
+        .filter(
+          (n) =>
+            !before ||
+            String(n.created_at) < before.createdAt ||
+            (n.created_at === before.createdAt && n.id < before.id),
+        )
+        .sort(
+          (a, b) =>
+            String(b.created_at).localeCompare(String(a.created_at)) ||
+            b.id.localeCompare(a.id),
+        );
+      const page = rows.slice(0, notificationPageSize),
+        last = page.at(-1);
+      return {
+        items: page.map((n) => {
+          const d = (state.documents ?? []).find((d) => d.id === n.document_id),
+            t = (state.threads ?? []).find((t) => t.id === n.thread_id);
+          const practice = (state.practices ?? []).find(
+            (p) => p.id === t?.practice_id,
+          );
+          return {
+            id: n.id,
+            documentId: String(n.document_id),
+            documentTitle: String(d?.title ?? "座学"),
+            practiceTitle: practice ? String(practice.title) : undefined,
+            kind:
+              n.kind === "reply" ? ("reply" as const) : ("comment" as const),
+            createdAt: String(n.created_at),
+            readAt: n.read_at ? String(n.read_at) : null,
+          };
+        }),
+        next:
+          rows.length > notificationPageSize && last
+            ? { createdAt: String(last.created_at), id: last.id }
+            : undefined,
+      };
+    };
+  const notificationStudy: StudyNotificationReader["notificationStudy"] =
+    async (id) => {
+      const row = (local().documents ?? []).find((d) => d.id === id);
+      if (!row) throw Error("座学が見つからないか、閲覧できません。");
+      return row;
+    };
   async function save(table: string, row: Record<string, unknown>) {
     if (table === "deck_types" && row.representative_pokemon !== undefined)
       validatePokemonChoices(row.representative_pokemon);
@@ -812,5 +864,13 @@ export function createDemoRepository(
     } else throw Error("デモではこの管理操作を実行しません");
   }
 
-  return { list, save, remove, rpc, localId };
+  return {
+    list,
+    save,
+    remove,
+    rpc,
+    localId,
+    studyNotifications,
+    notificationStudy,
+  };
 }

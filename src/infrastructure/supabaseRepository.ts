@@ -1,14 +1,90 @@
+import {
+  notificationPageSize,
+  type StudyNotificationReader,
+  type StudyNotification,
+  type NotificationCursor,
+} from "../application/notifications/study-notifications";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Repository } from "../application/ports";
 import type { StoredRecord } from "../application/records/stored-record";
 import { validatePokemonChoices } from "../domain/decks/representative-pokemon";
-export function createSupabaseRepository(db: SupabaseClient): Repository {
+export function createSupabaseRepository(
+  db: SupabaseClient,
+): Repository & StudyNotificationReader {
   const localId = () => globalThis.crypto.randomUUID();
   async function list(table: string): Promise<StoredRecord[]> {
     const { data, error } = await db.from(table).select("*");
     if (error) throw error;
     return data as StoredRecord[];
   }
+  const studyNotifications: StudyNotificationReader["studyNotifications"] =
+    async ({ userId, onlyUnread, before }) => {
+      let query = db
+        .from("study_notifications")
+        .select(
+          "id,document_id,kind,created_at,read_at,document:documents(id,title),thread:threads(practice:practices(title))",
+        )
+        .eq("recipient", userId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false });
+      if (onlyUnread) query = query.is("read_at", null);
+      if (before) {
+        // Keep PostgreSQL microseconds intact. Restrict cursor syntax before using PostgREST's OR grammar.
+        if (
+          !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(
+            before.createdAt,
+          ) ||
+          !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(before.id)
+        )
+          throw Error("お知らせの読込位置が無効です。更新してください。");
+        query = query.or(
+          `created_at.lt.${before.createdAt},and(created_at.eq.${before.createdAt},id.lt.${before.id})`,
+        );
+      }
+      const { data, error } = await query.limit(notificationPageSize + 1);
+      if (error) throw error;
+      type Row = {
+        id: string;
+        document_id: string;
+        kind: "comment" | "reply";
+        created_at: string;
+        read_at: string | null;
+        document: { id: string; title: string } | null;
+        thread: { practice: { title: string } | null } | null;
+      };
+      const raw = (data ?? []) as unknown as Row[];
+      const page = raw.slice(0, notificationPageSize),
+        last = page.at(-1);
+      const items: StudyNotification[] = page.map((n) => ({
+        id: n.id,
+        documentId: n.document_id,
+        documentTitle: n.document?.title ?? "座学",
+        practiceTitle: n.thread?.practice?.title,
+        kind: n.kind,
+        createdAt: n.created_at,
+        readAt: n.read_at,
+      }));
+      return {
+        items,
+        next:
+          raw.length > notificationPageSize && last
+            ? ({
+                createdAt: last.created_at,
+                id: last.id,
+              } satisfies NotificationCursor)
+            : undefined,
+      };
+    };
+  const notificationStudy: StudyNotificationReader["notificationStudy"] =
+    async (id) => {
+      const { data, error } = await db
+        .from("documents")
+        .select("*")
+        .eq("id", id)
+        .single();
+      if (error) throw error;
+      return data as StoredRecord;
+    };
   async function save(table: string, row: Record<string, unknown>) {
     if (table === "deck_types" && row.representative_pokemon !== undefined)
       validatePokemonChoices(row.representative_pokemon);
@@ -65,5 +141,13 @@ export function createSupabaseRepository(db: SupabaseClient): Repository {
     return data;
   }
 
-  return { list, save, remove, rpc, localId };
+  return {
+    list,
+    save,
+    remove,
+    rpc,
+    localId,
+    studyNotifications,
+    notificationStudy,
+  };
 }

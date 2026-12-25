@@ -129,3 +129,139 @@ for (const width of [320, 375, 1440])
       fullPage: true,
     });
   });
+
+test("notification UI pages beyond read history and stays consistent across new arrivals and filters", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto(base);
+  const latest = "ffffffff-0000-4000-8000-000000000001",
+    concurrent = "ffffffff-0000-4000-8000-000000000002";
+  await page.evaluate(
+    ({ latest }) => {
+      const s = JSON.parse(localStorage.getItem("pokeca-demo-v1")!);
+      s.documents = [
+        {
+          id: "own",
+          owner: "demo",
+          title: "大量通知の座学",
+          scope: "private",
+          environment_id: s.settings[0].environment_id,
+        },
+      ];
+      s.threads = [{ id: "thread", document_id: "own", author: "other" }];
+      const event = (
+        id: string,
+        created_at: string,
+        read_at: string | null,
+      ) => ({
+        id,
+        recipient: "demo",
+        document_id: "own",
+        thread_id: "thread",
+        comment_id: id,
+        kind: "comment",
+        created_at,
+        read_at,
+      });
+      s.study_notifications = [
+        ...Array.from({ length: 1000 }, (_, i) =>
+          event(
+            `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+            "2020-01-01T00:00:00.000000Z",
+            "2020-01-02T00:00:00Z",
+          ),
+        ),
+        event(latest, "2031-01-01T00:00:00.000001Z", null),
+      ];
+      s.comments = [];
+      s.study_review_states = [];
+      localStorage.setItem("pokeca-demo-v1", JSON.stringify(s));
+    },
+    { latest },
+  );
+  await page.reload();
+  await page.getByRole("button", { name: "プロフィールメニュー" }).click();
+  await page.getByRole("button", { name: "お知らせ", exact: true }).click();
+  await expect(page.getByText("1件を表示", { exact: true })).toBeVisible();
+  await expect(page.locator(`#notification-${latest}`)).toBeVisible();
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem("pokeca-demo-v1")!);
+    s.study_notifications.push(
+      ...Array.from({ length: 120 }, (_, i) => ({
+        id: `10000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+        recipient: "demo",
+        document_id: "own",
+        thread_id: "thread",
+        comment_id: `comment-${i}`,
+        kind: "reply",
+        created_at: "2030-01-01T00:00:00.123456Z",
+        read_at: null,
+      })),
+    );
+    localStorage.setItem("pokeca-demo-v1", JSON.stringify(s));
+  });
+  await page
+    .getByRole("button", { name: "お知らせを更新", exact: true })
+    .click();
+  await expect(page.getByText("50件を表示", { exact: true })).toBeVisible();
+  await page.evaluate(
+    ({ concurrent }) => {
+      const s = JSON.parse(localStorage.getItem("pokeca-demo-v1")!);
+      s.study_notifications.push({
+        id: concurrent,
+        recipient: "demo",
+        document_id: "own",
+        thread_id: "thread",
+        comment_id: "concurrent",
+        kind: "comment",
+        created_at: "2032-01-01T00:00:00.000001Z",
+        read_at: null,
+      });
+      localStorage.setItem("pokeca-demo-v1", JSON.stringify(s));
+    },
+    { concurrent },
+  );
+  await page
+    .getByRole("button", { name: "さらにお知らせを読み込む", exact: true })
+    .dblclick();
+  await expect(page.getByText("100件を表示", { exact: true })).toBeVisible();
+  await page
+    .getByRole("button", { name: "さらにお知らせを読み込む", exact: true })
+    .click();
+  await expect(page.getByText("121件を表示", { exact: true })).toBeVisible();
+  await expect(page.locator(`#notification-${concurrent}`)).toHaveCount(0);
+  expect(
+    new Set(
+      await page
+        .locator('[id^="notification-"]')
+        .evaluateAll((elements) => elements.map((e) => e.id)),
+    ).size,
+  ).toBe(121);
+  await page
+    .getByRole("button", { name: "お知らせを更新", exact: true })
+    .click();
+  await expect(page.locator(`#notification-${concurrent}`)).toBeVisible();
+  await expect(page.getByText("50件を表示", { exact: true })).toBeVisible();
+  await page
+    .locator(`#notification-${latest}`)
+    .getByRole("button", { name: "既読にする", exact: true })
+    .click();
+  await expect(page.locator(`#notification-${latest}`)).toHaveCount(0);
+  await page.getByLabel("未読のお知らせだけ").uncheck();
+  await expect(
+    page
+      .locator(`#notification-${latest}`)
+      .getByRole("button", { name: "未読に戻す", exact: true }),
+  ).toBeVisible();
+  await page
+    .locator(`#notification-${latest}`)
+    .getByRole("button", { name: "未読に戻す", exact: true })
+    .click();
+  await page.getByLabel("未読のお知らせだけ").check();
+  await expect(
+    page
+      .locator(`#notification-${latest}`)
+      .getByRole("button", { name: "既読にする", exact: true }),
+  ).toBeVisible();
+});
