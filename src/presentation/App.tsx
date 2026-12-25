@@ -32,7 +32,12 @@ import { PracticesPage } from "./pages/PracticesPage";
 import { StudyPage } from "./pages/StudyPage";
 export function App() {
   const model = useAppController();
-  const { capturePracticeInvite, clearPracticeInvite } = useServices();
+  const {
+    capturePracticeInvite,
+    clearPracticeInvite,
+    reviewDemo,
+    rpc: demoRpc,
+  } = useServices();
   const [practiceInvite, setPracticeInvite] = useState(() =>
     capturePracticeInvite(),
   );
@@ -138,7 +143,30 @@ export function App() {
             </Button>
           </aside>
         )}
-        {demo && (
+        {reviewDemo && (
+          <aside className="demo-notice" aria-label="架空データ専用デモ">
+            <strong>操作確認用デモ：本番には接続しません</strong>
+            <p>
+              会員・座学・コメント・練習はすべて架空です。ログイン処理は行わず、保存と通知はこの端末のブラウザ内だけです。実際の資料や個人情報は入力しないでください。外部カタログ通信も停止しています。
+            </p>
+            <a href={`?practiceInvite=${"d".repeat(64)}`}>
+              架空の参加リンクを開く
+            </a>
+            <Button
+              onClick={() =>
+                void run(async () => {
+                  await demoRpc("reset_review_demo", {});
+                  clearInvite();
+                  clearPracticeInvite();
+                  location.assign(location.origin + location.pathname);
+                })
+              }
+            >
+              架空データを初期状態に戻す
+            </Button>
+          </aside>
+        )}
+        {demo && !reviewDemo && (
           <aside className="demo-notice">
             デモ ·
             この端末内のみ。架空データで操作を試せます。実データは入力しないでください。

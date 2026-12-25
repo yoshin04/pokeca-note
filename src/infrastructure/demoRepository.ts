@@ -1,3 +1,4 @@
+import { reviewDemoSeed } from "./reviewDemoSeed";
 import {
   notificationPageSize,
   type StudyNotificationReader,
@@ -10,6 +11,7 @@ import { typeSeeds } from "./demoSeeds";
 export function createDemoRepository(
   demo: boolean,
   configurationError: string,
+  reviewDemo = false,
 ): Repository & StudyNotificationReader {
   const localId = () =>
     globalThis.crypto?.randomUUID?.() ??
@@ -41,6 +43,7 @@ export function createDemoRepository(
       { id: "true", environment_id: "00000000-0000-0000-0000-000000000001" },
     ],
     profiles: [{ id: "demo", role: "admin" }],
+    ...(reviewDemo ? reviewDemoSeed() : {}),
   };
   function local(): Record<string, StoredRecord[]> {
     if (!demo)
@@ -366,6 +369,10 @@ export function createDemoRepository(
     name: string,
     args: Record<string, unknown>,
   ): Promise<unknown> {
+    if (name === "reset_review_demo" && reviewDemo) {
+      persist({ ...initial, ...reviewDemoSeed() });
+      return;
+    }
     if (
       [
         "create_practice_join_link",

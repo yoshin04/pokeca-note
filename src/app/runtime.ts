@@ -13,6 +13,7 @@ const mode = import.meta.env.VITE_DATA_MODE ?? "demo";
 if (!["demo", "supabase"].includes(mode))
   throw Error("VITE_DATA_MODEはdemoまたはsupabaseです");
 const demo = mode === "demo";
+const reviewDemo = demo && import.meta.env.VITE_REVIEW_DEMO === "1";
 const configurationError = demo
   ? ""
   : authConfiguration(
@@ -37,18 +38,21 @@ export const db =
 
 const repository = db
   ? createSupabaseRepository(db)
-  : createDemoRepository(demo, configurationError);
+  : createDemoRepository(demo, configurationError, reviewDemo);
 const images = createImages(db, repository.localId);
 export const services: AppServices = {
   drafts,
   calendar: practiceCalendar,
-  pokemonCatalog: createPokemonCatalog(import.meta.env.DEV),
+  pokemonCatalog: reviewDemo
+    ? { load: async () => [], spritePath: () => undefined }
+    : createPokemonCatalog(import.meta.env.DEV),
   ...repository,
   ...createAuth(db, demo, configurationError),
   ...createStudyUseCases(repository, images, demo),
   imageURL: images.signedURL,
   images,
   demo,
+  reviewDemo,
   connected: Boolean(db),
   configurationError,
 };

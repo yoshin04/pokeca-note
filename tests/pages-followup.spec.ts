@@ -147,6 +147,25 @@ for (const width of [320, 375, 1440])
       }
       if (route.request().method() !== "GET")
         throw Error("Unexpected fixture mutation");
+      if (path.endsWith("/study_notifications")) {
+        const query = new URL(route.request().url()).searchParams;
+        expect(query.get("recipient")).toBe(`eq.${user}`);
+        expect(query.get("order")).toBe("created_at.desc,id.desc");
+        return route.fulfill({
+          json: notifications
+            .filter((n) => query.get("read_at") !== "is.null" || !n.read_at)
+            .map((n) => ({
+              ...n,
+              document: { id: own, title: d.title },
+              thread: { practice_id: null, practice: null },
+            })),
+        });
+      }
+      if (
+        path.endsWith("/documents") &&
+        new URL(route.request().url()).searchParams.has("id")
+      )
+        return route.fulfill({ json: d });
       const tables: Record<string, unknown[]> = {
         profiles: [
           { id: user, role: "core", status: "active", display_name: "fixture" },
@@ -211,6 +230,12 @@ for (const width of [320, 375, 1440])
     await expect(
       page.getByRole("heading", { name: "他の人の座学", exact: true }),
     ).toBeVisible();
+    await page
+      .locator("#notification-notification")
+      .getByRole("button", { name: "座学を開く", exact: true })
+      .click();
+    await expect(page.locator(".tiptap")).toContainText("確認する本文");
+    await page.goto(base + "/#/notifications");
     await page.getByRole("button", { name: "既読にする", exact: true }).click();
     await expect(
       page.getByText("表示するお知らせはありません。", { exact: true }),
