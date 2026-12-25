@@ -46,7 +46,7 @@ test("stored text is escaped and dangerous link protocol is rejected", async ({
   await page
     .getByRole("button", { name: "すべての座学を見る", exact: true })
     .click();
-  await page.getByRole("button", { name: "読む・レビュー" }).click();
+  await page.getByRole("button", { name: "読む・コメント" }).click();
   await expect(page.locator(".tiptap")).toContainText(
     '<img src=x onerror="window.pokecaXss=1">',
   );

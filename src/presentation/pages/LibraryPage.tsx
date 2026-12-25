@@ -126,7 +126,7 @@ export function LibraryPage({
     <>
       {rows("study_deletions").map((d) => (
         <p key={d.id}>
-          削除済み資料の画像回収が未完了です。
+          削除済み座学の画像回収が未完了です。
           <Button
             onClick={() =>
               void run(async () => {
@@ -172,7 +172,7 @@ export function LibraryPage({
           checked={unreviewedOnly}
           onChange={(e) => setUnreviewedOnly(e.target.checked)}
         />
-        自分が未レビューの他人の座学だけ
+        自分が未確認の他の人の座学だけ
       </label>
       <p className="muted">
         開くだけでは確認済みになりません。コメント投稿か明示的なLGTMで、その内容を確認済みにします。
@@ -326,7 +326,7 @@ export function LibraryPage({
             </SelectControl>
           </label>
           <label>
-            資料の種類
+            座学の種類
             <SelectControl
               value={kindFilter}
               onChange={(e) => setKindFilter(e.target.value)}
@@ -393,16 +393,16 @@ export function LibraryPage({
               </div>
               <p>{str(r, "plain").slice(0, 140)}</p>
               {reviewItems(r).length > 0 && (
-                <ul aria-label="自分のレビュー状態">
+                <ul aria-label="自分の確認状況">
                   {reviewItems(r).map((target) => (
                     <li key={target.practiceId ?? "base"}>
                       {target.label}：
-                      {target.reviewed ? "自分は確認済み" : "自分は未レビュー"}
+                      {target.reviewed ? "自分は確認済み" : "自分は未確認"}
                     </li>
                   ))}
                 </ul>
               )}
-              <Button onClick={() => open(r, true)}>読む・レビュー</Button>
+              <Button onClick={() => open(r, true)}>読む・コメント</Button>
               {r.owner === model.user &&
                 model.membershipStatus === "active" && (
                   <DeleteStudyControl
@@ -429,7 +429,7 @@ export function LibraryPage({
         <p>条件に合う座学はありません。</p>
       )}
       {!rows("documents").length && (
-        <p>まだ資料はありません。最初の下書きを作成できます。</p>
+        <p>まだ座学はありません。最初の下書きを作成できます。</p>
       )}
     </>
   );

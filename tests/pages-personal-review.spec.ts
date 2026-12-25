@@ -221,7 +221,7 @@ for (const width of [320, 375, 1440])
       return route.fulfill({ json: tables[table ?? ""] ?? [] });
     });
     await page.goto(base);
-    const queue = page.getByLabel("自分が未レビューの他人の座学だけ", {
+    const queue = page.getByLabel("自分が未確認の他の人の座学だけ", {
       exact: true,
     });
     await queue.check();
@@ -230,7 +230,7 @@ for (const width of [320, 375, 1440])
       "非参加の秘密の回",
     );
     await page
-      .getByRole("button", { name: "読む・レビュー", exact: true })
+      .getByRole("button", { name: "読む・コメント", exact: true })
       .click();
     expect(states.filter((s) => s.user_id === user)).toHaveLength(0);
     const lgtm = page.getByRole("button", {
@@ -246,7 +246,7 @@ for (const width of [320, 375, 1440])
     ).toBeVisible();
     expect(lgtmRequests).toBe(1);
     await chooseSelect(
-      page.getByLabel("レビューの共有先", { exact: true }),
+      page.getByLabel("コメント・確認の共有先", { exact: true }),
       practice,
     );
     await lgtm.click();
@@ -274,7 +274,7 @@ for (const width of [320, 375, 1440])
     await queue.check();
     await expect(page.locator(".document-grid article")).toHaveCount(1);
     await page
-      .getByRole("button", { name: "読む・レビュー", exact: true })
+      .getByRole("button", { name: "読む・コメント", exact: true })
       .click();
     await page
       .getByLabel("コメント", { exact: true })
@@ -297,7 +297,7 @@ for (const width of [320, 375, 1440])
       page.getByText("回別の確認返信", { exact: true }),
     ).toBeVisible();
     await chooseSelect(
-      page.getByLabel("レビューの共有先", { exact: true }),
+      page.getByLabel("コメント・確認の共有先", { exact: true }),
       practice,
     );
     await expect(
@@ -311,7 +311,7 @@ for (const width of [320, 375, 1440])
       path: `test-results/pages-personal-review-${width}.png`,
     });
     await chooseSelect(
-      page.getByLabel("レビューの共有先", { exact: true }),
+      page.getByLabel("コメント・確認の共有先", { exact: true }),
       "",
     );
     await page

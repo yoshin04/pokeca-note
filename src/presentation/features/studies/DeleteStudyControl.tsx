@@ -59,7 +59,7 @@ export function DeleteStudyControl({
         <p>対象：{str(document, "title")}</p>
         {document.snapshot ? (
           <p>
-            旧固定共有版は独立したコピーです。この固定版とそのレビュー・専用画像だけを削除します。
+            旧固定共有版は独立したコピーです。この固定版とそのコメント・専用画像だけを削除します。
             原本・他の独立コピーとその画像は残ります。 共有先：
             {str(
               rows("practices").find((p) => p.id === document.practice_id),
@@ -70,7 +70,7 @@ export function DeleteStudyControl({
           <>
             <p>
               参照共有は同じ原本を表示しています。削除すると次の共有先からも閲覧できなくなり、
-              この座学のレビュー・専用画像も削除されます。旧固定共有版などの独立コピーは残ります。
+              この座学のコメント・専用画像も削除されます。旧固定共有版などの独立コピーは残ります。
             </p>
             <p>共有範囲：{scopeLabel[str(document, "scope")] || "不明"}</p>
             <ul>

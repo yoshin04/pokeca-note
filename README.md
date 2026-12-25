@@ -119,3 +119,5 @@ domainの業務別配置と保存DTOの分離は [ADR 0003](docs/adr/0003-busine
 本番配信はCI成功済みのcleanなmainだけを `npm run deploy:production` で配信します。未mergeはpreview専用です。[現行配信規約](docs/cloudflare-pages.md)と[開発規約](CONTRIBUTING.md)を参照してください。
 
 [座学のコメントペイン](docs/comment-pane.md)では、PCの右ペインとスマホの引用付きシート、スレッド操作、検証範囲とrollbackを説明します。
+
+[画面の日本語と用語集](docs/ui-glossary.md)に、座学・原本・回別コメント・共有解除と削除・LGTMの区別と棚卸し範囲をまとめています。

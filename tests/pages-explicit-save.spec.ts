@@ -198,17 +198,17 @@ for (const width of [320, 375, 1440])
     const id = docs[0].id;
     const originalBody = JSON.stringify(docs[0].body);
     await page
-      .getByRole("button", { name: "元資料を参加者に共有" })
+      .getByRole("button", { name: "座学を参加者に共有" })
       .evaluate((button: HTMLButtonElement) => {
         button.click();
         button.click();
       });
     await expect(
       page.getByRole("button", {
-        name: "この回の共有から外す（元資料は残す）",
+        name: "この回の共有を解除（原本は残す）",
       }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "元資料を参加者に共有" }).click();
+    await page.getByRole("button", { name: "座学を参加者に共有" }).click();
     await expect(page.getByRole("status")).toHaveText("保存しました");
     expect(references).toHaveLength(1);
     expect(docs).toHaveLength(1);
@@ -221,7 +221,7 @@ for (const width of [320, 375, 1440])
       page.getByRole("heading", { name: "同じ資料を更新", exact: true }),
     ).toBeVisible();
     await page.getByRole("button", { name: "練習", exact: true }).click();
-    await page.getByRole("button", { name: "詳細・参加者・資料" }).click();
+    await page.getByRole("button", { name: "詳細・参加者・座学" }).click();
     await page
       .getByRole("button", { name: "同じ資料を更新（原本・最新）" })
       .click();
@@ -230,11 +230,11 @@ for (const width of [320, 375, 1440])
     ).toBeVisible();
     await expect(page.locator(".tiptap img")).toBeVisible();
     await page
-      .getByRole("button", { name: "この回の共有から外す（元資料は残す）" })
+      .getByRole("button", { name: "この回の共有を解除（原本は残す）" })
       .click();
     await expect(
       page.getByRole("button", {
-        name: "この回の共有から外す（元資料は残す）",
+        name: "この回の共有を解除（原本は残す）",
       }),
     ).toHaveCount(0);
     expect(references).toHaveLength(0);

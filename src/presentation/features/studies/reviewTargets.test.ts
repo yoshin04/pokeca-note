@@ -36,7 +36,7 @@ it("keeps self, content version and practice visibility separate", () => {
   const rows = (n: string) =>
     (tables[n] ?? []) as { id: string; [key: string]: unknown }[];
   expect(reviewTargets(document, "me", "core", rows)).toEqual([
-    { practiceId: null, label: "元資料", reviewed: false },
+    { practiceId: null, label: "座学の原本", reviewed: false },
     { practiceId: "p", label: "P", reviewed: true },
   ]);
   expect(reviewTargets(document, "me", "guest", rows)).toEqual([

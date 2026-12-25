@@ -42,7 +42,7 @@ for (const width of [320, 375, 430, 999, 1000, 1280, 1440])
     await page
       .getByRole("button", { name: "すべての座学を見る", exact: true })
       .click();
-    await page.getByRole("button", { name: "読む・レビュー" }).click();
+    await page.getByRole("button", { name: "読む・コメント" }).click();
     const paragraph = page.locator(".tiptap p").nth(1);
     await paragraph.scrollIntoViewIfNeeded();
     // Real browser pointer selection; no editor commands or synthetic selection state.

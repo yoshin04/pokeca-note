@@ -208,7 +208,7 @@ for (const width of [375, 1440])
     const card = page.locator(".document-grid article").filter({
       has: page.getByRole("heading", { name: "履歴確認19", exact: true }),
     });
-    const read = card.getByRole("button", { name: "読む・レビュー" });
+    const read = card.getByRole("button", { name: "読む・コメント" });
     await read.scrollIntoViewIfNeeded();
     const y = await page.evaluate(() =>
       innerWidth >= 1000 ? scrollY : document.querySelector("main")!.scrollTop,

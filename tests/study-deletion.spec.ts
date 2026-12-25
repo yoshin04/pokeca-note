@@ -176,7 +176,7 @@ for (const width of [320, 375, 1440])
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("対象：一覧削除の原本");
     await expect(dialog).toContainText("参照共有の練習回");
-    await expect(dialog).toContainText("レビュー・専用画像");
+    await expect(dialog).toContainText("コメント・専用画像");
     await expect(dialog).toContainText("共有先から外す操作とは異なり");
     await page.screenshot({
       path: `test-results/library-delete-${width}.png`,
