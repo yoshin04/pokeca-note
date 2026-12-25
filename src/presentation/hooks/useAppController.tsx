@@ -128,6 +128,7 @@ export function useAppController() {
       "threads",
       "comments",
       "study_review_states",
+      "practice_plans",
       "snapshot_jobs",
       "practice_studies",
       "study_deletions",
@@ -195,7 +196,8 @@ export function useAppController() {
         setEditorText("");
         editor?.commands.clearContent();
         clean();
-        setPage("studies");
+        // Preserve the requested route on initial restoration; account changes and sign-out still leave it.
+        if (authUserRef.current || !next) setPage("studies");
       }
       authUserRef.current = next;
       setUser(next);

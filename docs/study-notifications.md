@@ -22,6 +22,7 @@ browser fixtureは`tests/study-notifications.spec.ts`で320/375/1440pxの旧comm
 
 `notification-pagination-integration.spec.ts`は隔離DBの実RESTで既読1000件＋最新未読1件、120件の同時刻通知、複数ページ、新規追加、既読切替と全履歴1122件を検証します。`study-notifications.spec.ts`は架空データの画面で取得件数、複数ページ、新着後の更新、既読／未読filter切替を確認します。実機・本人Googleの確認とは異なります。
 
+本人がスマホから試す場合は[架空データ専用デモ](review-demo.md)を使用します。cloud接続previewはexact callback未登録・新schema未適用のため実操作完成とは案内しません。新しいページング修正も、実RESTの隔離CI、架空データの画面回帰、物理端末の未検証を区別します。
 ### 通知先の会話の読み込み
 
 通知は座学・スレッド・コメントのIDを保持する。開くときと画面更新時に、現在のRLS下で原本と対象スレッド、対象コメントを直接取得する。通常一覧の1000行制限に依存せず、対象コメントへスクロール・フォーカスし、有効な引用だけ本文を強調する。返信後は対象コメントと直前の返信を再取得する。

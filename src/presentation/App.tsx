@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { useServices } from "./ServicesContext";
+import { PracticeJoinPrompt } from "./features/practices/PracticeJoinPrompt";
 import { NotificationsPage } from "./pages/NotificationsPage";
 import { pageLabel } from "./routing/routes";
 import { ActionPending, Button } from "../shared/ui/Controls";
@@ -29,6 +32,15 @@ import { PracticesPage } from "./pages/PracticesPage";
 import { StudyPage } from "./pages/StudyPage";
 export function App() {
   const model = useAppController();
+  const {
+    capturePracticeInvite,
+    clearPracticeInvite,
+    reviewDemo,
+    rpc: demoRpc,
+  } = useServices();
+  const [practiceInvite, setPracticeInvite] = useState(() =>
+    capturePracticeInvite(),
+  );
   const {
     demo,
     signOut,
@@ -113,7 +125,48 @@ export function App() {
             <small>チームの座学と練習を、ひとつに</small>
           )}
         </header>
-        {demo && (
+        {practiceInvite && practiceInvite !== "invalid" && !model.user && (
+          <aside>
+            練習リンクを受け取りました。承認済みの会員でログイン後、内容を確認して明示参加してください。未提出でも参加できます。
+          </aside>
+        )}
+        {practiceInvite === "invalid" && (
+          <aside role="alert">
+            練習リンクが無効です。発行者に確認してください。
+            <Button
+              onClick={() => {
+                clearPracticeInvite();
+                setPracticeInvite("");
+              }}
+            >
+              リンク案内を閉じる
+            </Button>
+          </aside>
+        )}
+        {reviewDemo && (
+          <aside className="demo-notice" aria-label="架空データ専用デモ">
+            <strong>操作確認用デモ：本番には接続しません</strong>
+            <p>
+              会員・座学・コメント・練習はすべて架空です。ログイン処理は行わず、保存と通知はこの端末のブラウザ内だけです。実際の資料や個人情報は入力しないでください。外部カタログ通信も停止しています。
+            </p>
+            <a href={`?practiceInvite=${"d".repeat(64)}`}>
+              架空の参加リンクを開く
+            </a>
+            <Button
+              onClick={() =>
+                void run(async () => {
+                  await demoRpc("reset_review_demo", {});
+                  clearInvite();
+                  clearPracticeInvite();
+                  location.assign(location.origin + location.pathname);
+                })
+              }
+            >
+              架空データを初期状態に戻す
+            </Button>
+          </aside>
+        )}
+        {demo && !reviewDemo && (
           <aside className="demo-notice">
             デモ ·
             この端末内のみ。架空データで操作を試せます。実データは入力しないでください。
@@ -150,6 +203,21 @@ export function App() {
           />
         ) : (
           <>
+            {practiceInvite && practiceInvite !== "invalid" && (
+              <PracticeJoinPrompt
+                token={practiceInvite}
+                onDismiss={() => {
+                  clearPracticeInvite();
+                  setPracticeInvite("");
+                }}
+                onJoined={async (id) => {
+                  await refresh();
+                  clearPracticeInvite();
+                  setPracticeInvite("");
+                  setPage("practice-detail", id);
+                }}
+              />
+            )}
             {inviteToken && (
               <aside>
                 このアカウントは承認済みです。招待の再受諾は不要です。

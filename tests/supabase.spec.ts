@@ -912,8 +912,14 @@ for (const width of [1440, 375])
         fullPage: true,
       });
       await page.reload();
+      // The restored members route starts its own directory action; wait before testing account operations.
+      await expect(page.getByRole("status")).toHaveText("完了しました");
       await page.getByRole("button", { name: "プロフィールメニュー" }).click();
-      await expect(page.getByText("管理者", { exact: true })).toBeVisible();
+      await expect(
+        page
+          .getByRole("region", { name: "アカウント操作" })
+          .getByText("管理者", { exact: true }),
+      ).toBeVisible();
       await page
         .getByRole("button", { name: "ログアウト", exact: true })
         .click();

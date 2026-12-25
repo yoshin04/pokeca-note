@@ -32,6 +32,8 @@ export interface ImageStore {
 }
 export interface Authentication {
   captureInvite(): string;
+  capturePracticeInvite(): string;
+  clearPracticeInvite(): void;
   clearInvite(): void;
   finishAuthRedirect(): Promise<void>;
   loginProblem(): Promise<string>;
@@ -59,6 +61,7 @@ export interface AppServices
   calendar(input: CalendarInput): { ics: string; google: string };
   pokemonCatalog: PokemonCatalog;
   demo: boolean;
+  reviewDemo: boolean;
   connected: boolean;
   configurationError: string;
   images: ImageStore;
