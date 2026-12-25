@@ -1825,3 +1825,24 @@ dialog li {
   outline-offset: 4px;
   background: #fff6dc;
 }
+
+/* Explicit destructive confirmation keeps a neutral escape action. */
+.delete-study-dialog {
+  background: var(--surface);
+  color: var(--ink);
+}
+.delete-study-dialog button[data-variant="danger"] {
+  background: #b42323;
+  border-color: #b42323;
+  color: #fff;
+}
+.delete-study-dialog button[data-variant="secondary"] {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
+}
+.delete-study-dialog button:disabled {
+  background: var(--subtle);
+  color: var(--muted);
+  border: 1px dashed var(--border-strong);
+}

@@ -1,14 +1,9 @@
 import { useRef, useState } from "react";
-import { Button, Input } from "../../../shared/ui/Controls";
+import { Button } from "../../../shared/ui/Controls";
 import type { StoredRecord } from "../../../application/records/stored-record";
 import { useServices } from "../../ServicesContext";
 import { userMessage } from "../../violationMessages";
 const str = (r: StoredRecord | undefined, k: string) => String(r?.[k] ?? "");
-const scopeLabel: Record<string, string> = {
-  private: "自分のみ",
-  core: "コア共通",
-  practice: "参加者限定",
-};
 export function DeleteStudyControl({
   document,
   rows,
@@ -28,7 +23,6 @@ export function DeleteStudyControl({
   const deleteDialog = useRef<HTMLDialogElement>(null);
   const lock = useRef(false);
   const cancel = useRef<HTMLButtonElement>(null);
-  const [deleteConfirmed, setDeleteConfirmed] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   return (
@@ -37,7 +31,6 @@ export function DeleteStudyControl({
         type="button"
         disabled={disabled}
         onClick={() => {
-          setDeleteConfirmed(false);
           setDeleteError("");
           deleteDialog.current?.showModal();
           cancel.current?.focus();
@@ -47,7 +40,9 @@ export function DeleteStudyControl({
       </Button>
       <dialog
         ref={deleteDialog}
+        className="delete-study-dialog"
         aria-labelledby={`delete-study-${document.id}`}
+        aria-describedby={`delete-study-impact-${document.id}`}
         onCancel={(event) => {
           if (deleting) event.preventDefault();
         }}
@@ -55,50 +50,23 @@ export function DeleteStudyControl({
           if (event.key === "Enter") event.preventDefault();
         }}
       >
-        <h2 id={`delete-study-${document.id}`}>座学の削除確認</h2>
+        <h2 id={`delete-study-${document.id}`}>この座学を削除しますか？</h2>
         <p>対象：{str(document, "title")}</p>
+        <p id={`delete-study-impact-${document.id}`}>
+          コメントや画像も削除されます。この操作は取り消せません。
+        </p>
         {document.snapshot ? (
-          <p>
-            旧固定共有版は独立したコピーです。この固定版とそのコメント・専用画像だけを削除します。
-            原本・他の独立コピーとその画像は残ります。 共有先：
-            {str(
-              rows("practices").find((p) => p.id === document.practice_id),
-              "title",
-            ) || "練習回（名称を取得できません）"}
-          </p>
+          <p>元の座学や他のコピーは残ります。</p>
         ) : (
           <>
-            <p>
-              参照共有は同じ原本を表示しています。削除すると次の共有先からも閲覧できなくなり、
-              この座学のコメント・専用画像も削除されます。旧固定共有版などの独立コピーは残ります。
-            </p>
-            <p>共有範囲：{scopeLabel[str(document, "scope")] || "不明"}</p>
-            <ul>
-              {rows("practice_studies")
-                .filter((r) => r.document_id === document.id)
-                .map((r) => (
-                  <li key={String(r.practice_id)}>
-                    {str(
-                      rows("practices").find((p) => p.id === r.practice_id),
-                      "title",
-                    ) || "練習回（名称を取得できません）"}
-                  </li>
-                ))}
-            </ul>
+            {(document.scope === "core" ||
+              document.scope === "practice" ||
+              rows("practice_studies").some(
+                (r) => r.document_id === document.id,
+              )) && <p>共有先からも見られなくなります。</p>}
+            <p>他の座学にある、この座学へのリンクも開けなくなります。</p>
           </>
         )}
-        <p>
-          共有先から外す操作とは異なり、元の座学自体を削除します。関連座学に保存済みの参照は開けなくなります。取り消せません。
-        </p>
-        <label>
-          <Input
-            type="checkbox"
-            checked={deleteConfirmed}
-            disabled={deleting}
-            onChange={(event) => setDeleteConfirmed(event.target.checked)}
-          />
-          削除の影響を確認しました
-        </label>
         {deleteError && <p role="alert">{deleteError}</p>}
         <div className="toolbar">
           <Button
@@ -108,13 +76,15 @@ export function DeleteStudyControl({
             disabled={deleting}
             onClick={() => deleteDialog.current?.close()}
           >
-            取消
+            キャンセル
           </Button>
           <Button
             type="button"
-            disabled={!deleteConfirmed || deleting}
+            variant="danger"
+            disabled={deleting}
+            aria-busy={deleting || undefined}
             onClick={() => {
-              if (lock.current || !deleteConfirmed) return;
+              if (lock.current) return;
               lock.current = true;
               setDeleting(true);
               setDeleteError("");
@@ -151,12 +121,9 @@ export function DeleteStudyControl({
               })();
             }}
           >
-            {deleting ? "削除中…" : deleteError ? "削除を再試行" : "削除を確定"}
+            {deleting ? "削除中…" : "確定"}
           </Button>
         </div>
-        <p>
-          Enterキーでは削除しません。確定ボタンをクリックまたはタップしてください。
-        </p>
       </dialog>
     </>
   );
