@@ -76,7 +76,7 @@ for (const width of [320, 375, 1440])
       localStorage.setItem("pokeca-demo-v1", JSON.stringify(s));
     });
     await page.reload();
-    const queue = page.getByLabel("自分が未確認の他の人の座学だけ", {
+    const queue = page.getByLabel("自分が未LGTMの他の人の座学だけ", {
       exact: true,
     });
     await queue.check();
@@ -212,10 +212,24 @@ for (const width of [320, 375, 1440])
       .click();
     await expect(
       page.getByRole("button", {
+        name: "この内容を確認しました（LGTM）",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", {
+        name: "この内容を確認しました（LGTM）",
+        exact: true,
+      })
+      .click();
+    await expect(
+      page.getByRole("button", {
         name: "自分の確認済みを取り消す",
         exact: true,
       }),
     ).toBeVisible();
+    // Explicit confirmation and cancellation are distinct intentional actions beyond the duplicate-click guard.
+    await page.waitForTimeout(750);
     await page
       .getByRole("button", { name: "自分の確認済みを取り消す", exact: true })
       .click();
@@ -242,7 +256,7 @@ for (const width of [320, 375, 1440])
     );
     await expect(
       page.getByRole("button", {
-        name: "自分の確認済みを取り消す",
+        name: "この内容を確認しました（LGTM）",
         exact: true,
       }),
     ).toBeVisible();

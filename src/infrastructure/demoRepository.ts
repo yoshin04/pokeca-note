@@ -121,6 +121,52 @@ export function createDemoRepository(
   function persist(state: Record<string, StoredRecord[]>) {
     localStorage.setItem("pokeca-demo-v1", JSON.stringify(state));
   }
+  function notifyComment(
+    state: Record<string, StoredRecord[]>,
+    comment: StoredRecord,
+  ) {
+    const thread = (state.threads ?? []).find(
+      (t) => t.id === comment.thread_id,
+    );
+    if (!thread) return;
+    const owner = (state.documents ?? []).find(
+      (d) => d.id === thread.document_id,
+    )?.owner;
+    const recipients = new Set([
+      owner,
+      thread.author,
+      ...(state.comments ?? [])
+        .filter((c) => c.thread_id === thread.id && c.id !== comment.id)
+        .map((c) => c.author),
+    ]);
+    for (const recipient of recipients) {
+      if (
+        !recipient ||
+        recipient === comment.author ||
+        !(state.profiles ?? []).some(
+          (p) => p.id === recipient && p.status === "active",
+        )
+      )
+        continue;
+      const events = (state.study_notifications ??= []);
+      if (
+        events.some(
+          (n) => n.recipient === recipient && n.comment_id === comment.id,
+        )
+      )
+        continue;
+      events.push({
+        id: localId(),
+        recipient,
+        document_id: thread.document_id,
+        thread_id: thread.id,
+        comment_id: comment.id,
+        kind: recipient === owner ? "comment" : "reply",
+        created_at: new Date().toISOString(),
+        read_at: null,
+      });
+    }
+  }
   async function list(table: string): Promise<StoredRecord[]> {
     return local()[table] ?? [];
   }
@@ -254,6 +300,7 @@ export function createDemoRepository(
       revision: Number(old?.revision ?? 0) + 1,
     };
     state[table] = [...rows.filter((r) => r.id !== id), next];
+    if (table === "comments" && !old) notifyComment(state, next);
     persist(state);
     return next as StoredRecord;
   }
@@ -267,6 +314,16 @@ export function createDemoRepository(
     name: string,
     args: Record<string, unknown>,
   ): Promise<unknown> {
+    if (name === "set_study_notification_read") {
+      const state = local();
+      const n = (state.study_notifications ?? []).find(
+        (n) => n.id === args.target && n.recipient === "demo",
+      );
+      if (!n) throw Error("forbidden");
+      n.read_at = args.seen ? (n.read_at ?? new Date().toISOString()) : null;
+      persist(state);
+      return;
+    }
     const markReview = (
       state: Record<string, StoredRecord[]>,
       d: StoredRecord,
@@ -374,8 +431,8 @@ export function createDemoRepository(
             body: args.comment_body,
             author: "demo",
           });
+          notifyComment(state, state.comments[state.comments.length - 1]);
         }
-        if (d.owner !== "demo") markReview(state, d, practice, "comment");
       }
       persist(state);
       return args.request_id;
@@ -412,6 +469,7 @@ export function createDemoRepository(
           author: "demo",
         },
       ];
+      notifyComment(state, state.comments[state.comments.length - 1]);
       persist(state);
       return args.request_id;
     }

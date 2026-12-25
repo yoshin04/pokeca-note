@@ -180,12 +180,6 @@ for (const width of [320, 375, 1440])
           author: user,
           body: q.comment_body,
         });
-        mark(
-          reply
-            ? threads.find((t) => t.id === q.target_thread)!.practice_id
-            : q.practice,
-          "comment",
-        );
         return route.fulfill({ json: q.request_id });
       }
       if (method !== "GET") throw Error("Unexpected fixture mutation " + path);
@@ -221,7 +215,7 @@ for (const width of [320, 375, 1440])
       return route.fulfill({ json: tables[table ?? ""] ?? [] });
     });
     await page.goto(base);
-    const queue = page.getByLabel("自分が未確認の他の人の座学だけ", {
+    const queue = page.getByLabel("自分が未LGTMの他の人の座学だけ", {
       exact: true,
     });
     await queue.check();
@@ -294,6 +288,8 @@ for (const width of [320, 375, 1440])
     await page
       .getByRole("button", { name: "全体 / 選択文章へ投稿", exact: true })
       .click();
+    await expect(lgtm).toBeVisible();
+    await lgtm.click();
     await expect(
       page.getByRole("button", {
         name: "自分の確認済みを取り消す",
@@ -314,7 +310,7 @@ for (const width of [320, 375, 1440])
     );
     await expect(
       page.getByRole("button", {
-        name: "自分の確認済みを取り消す",
+        name: "この内容を確認しました（LGTM）",
         exact: true,
       }),
     ).toBeVisible();
@@ -334,8 +330,8 @@ for (const width of [320, 375, 1440])
     expect(states.filter((s) => s.user_id === user)).toEqual([
       expect.objectContaining({
         practice_id: practice,
-        content_version: 2,
-        method: "comment",
+        content_version: 1,
+        method: "lgtm",
       }),
     ]);
     expect(

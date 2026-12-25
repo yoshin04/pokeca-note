@@ -120,6 +120,7 @@ export function useAppController() {
       "threads",
       "comments",
       "study_review_states",
+      "study_notifications",
       "snapshot_jobs",
       "practice_studies",
       "study_deletions",

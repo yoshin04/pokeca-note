@@ -4,11 +4,13 @@ import { Button } from "../../../shared/ui/Controls";
 export function AccountMenu({
   name,
   status,
+  onNotifications,
   onRefresh,
   onSignOut,
 }: {
   name: string;
   status: string;
+  onNotifications: () => void;
   onRefresh: () => void;
   onSignOut?: () => void;
 }) {
@@ -91,6 +93,14 @@ export function AccountMenu({
         >
           <strong className="account-name">{name || "アカウント"}</strong>
           <p className="muted">{status}</p>
+          <Button
+            onClick={() => {
+              close();
+              onNotifications();
+            }}
+          >
+            お知らせ
+          </Button>
           <Button
             onClick={() => {
               close();

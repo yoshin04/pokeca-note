@@ -121,3 +121,5 @@ domainの業務別配置と保存DTOの分離は [ADR 0003](docs/adr/0003-busine
 [座学のコメントペイン](docs/comment-pane.md)では、PCの右ペインとスマホの引用付きシート、スレッド操作、検証範囲とrollbackを説明します。
 
 [画面の日本語と用語集](docs/ui-glossary.md)に、座学・原本・回別コメント・共有解除と削除・LGTMの区別と棚卸し範囲をまとめています。
+
+[明示LGTMとアプリ内お知らせ](docs/study-notifications.md)では、内容版ごとの確認、自己通知を除くコメント／返信通知、既読との分離、回別RLS、移行と限定停止を説明します。

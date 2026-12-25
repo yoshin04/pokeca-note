@@ -19,18 +19,26 @@ it("keeps self, content version and practice visibility separate", () => {
     ],
     study_review_states: [
       {
+        method: "lgtm",
         document_id: "d",
         user_id: "other",
         content_version: 2,
         practice_id: null,
       },
       {
+        method: "lgtm",
         document_id: "d",
         user_id: "me",
         content_version: 1,
         practice_id: null,
       },
-      { document_id: "d", user_id: "me", content_version: 2, practice_id: "p" },
+      {
+        document_id: "d",
+        user_id: "me",
+        content_version: 2,
+        practice_id: "p",
+        method: "lgtm",
+      },
     ],
   };
   const rows = (n: string) =>
