@@ -70,6 +70,10 @@ for (const width of [320, 375, 1440]) {
     await expect(page.getByRole("status")).toHaveText(
       "保存しました。次の座学を書けます。",
     );
+    await expect(page.getByRole("status")).toHaveAttribute(
+      "data-tone",
+      "success",
+    );
     await expect(page.locator('select[name="kind"]')).toHaveValue("video");
     await expect(page.locator('select[name="scope"]')).toHaveValue("private");
     const selected = page.locator(".type-picker select");
@@ -164,6 +168,7 @@ test("failed consecutive save retains content and stable ID for retry", async ({
   await expect(page.getByRole("status")).toContainText(
     "fixture final save failure",
   );
+  await expect(page.getByRole("status")).toHaveAttribute("data-tone", "error");
   await expect(title).toHaveValue("再試行する座学");
   await expect(editor).toContainText("失敗後も残す本文");
   await expect(editor.locator("img")).toBeVisible();

@@ -76,6 +76,10 @@ for (const width of [320, 375, 1440]) {
         button.click();
       });
     await expect(page.getByRole("status")).toHaveText("保存しました");
+    await expect(page.getByRole("status")).toHaveAttribute(
+      "data-tone",
+      "success",
+    );
     const saved = await page.evaluate(
       () => JSON.parse(localStorage.getItem("pokeca-demo-v1")!).documents,
     );
@@ -91,6 +95,10 @@ for (const width of [320, 375, 1440]) {
     await page.getByRole("button", { name: "保存する", exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("status")).toHaveText("保存しました");
+    await expect(page.getByRole("status")).toHaveAttribute(
+      "data-tone",
+      "success",
+    );
     await expect(
       page.getByRole("heading", { name: "既存IDの更新", exact: true }),
     ).toBeVisible();
@@ -130,6 +138,7 @@ test("failed final save retains draft and stable creation identity for retry", a
   });
   await page.getByRole("button", { name: "保存する", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("保存通信の失敗を再現");
+  await expect(page.getByRole("status")).toHaveAttribute("data-tone", "error");
   await expect(page.getByLabel("タイトル", { exact: true })).toHaveValue(
     "失敗後の再試行",
   );
@@ -157,6 +166,10 @@ test("failed final save retains draft and stable creation identity for retry", a
   await expect(page.locator(".tiptap img")).toBeVisible();
   await page.getByRole("button", { name: "保存する", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
+  await expect(page.getByRole("status")).toHaveAttribute(
+    "data-tone",
+    "success",
+  );
   const retried = await page.evaluate(
     () => JSON.parse(localStorage.getItem("pokeca-demo-v1")!).documents,
   );
