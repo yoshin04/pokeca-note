@@ -245,6 +245,9 @@ test("real Supabase adapter saves, freezes construction, uploads, reviews and sh
   await page
     .getByRole("button", { name: "座学ライブラリ", exact: true })
     .click();
+  await page
+    .getByRole("button", { name: "すべての座学を見る", exact: true })
+    .click();
   await expect(page.locator(".document-grid article")).toHaveCount(1);
   await page
     .locator(".document-grid article")
@@ -262,14 +265,16 @@ test("real Supabase adapter saves, freezes construction, uploads, reviews and sh
     .getByRole("button", { name: "座学ライブラリ", exact: true })
     .click();
   await page.getByText("詳細条件", { exact: true }).click();
-  await chooseSelect(
-    page.getByRole("combobox", { name: "使用系統で絞り込み", exact: true }),
-    "HTTPライコ",
-  );
-  await chooseSelect(
-    page.getByRole("combobox", { name: "使用型で絞り込み", exact: true }),
-    "HTTP型改",
-  );
+  if (
+    await page
+      .getByRole("button", { name: "← 使用デッキの索引へ", exact: true })
+      .isVisible()
+  )
+    await page
+      .getByRole("button", { name: "← 使用デッキの索引へ", exact: true })
+      .click();
+  await page.getByRole("button", { name: /HTTPライコ.*件の座学/ }).click();
+  await page.getByRole("button", { name: "HTTP型改", exact: true }).click();
   await chooseSelect(
     page.getByRole("combobox", { name: "相手系統で絞り込み", exact: true }),
     "ドラパルト",
@@ -578,14 +583,16 @@ test("desktop real DB type edit and both-side dictionary search", async ({
     .getByRole("button", { name: "座学ライブラリ", exact: true })
     .click();
   await page.getByText("詳細条件", { exact: true }).click();
-  await chooseSelect(
-    page.getByRole("combobox", { name: "使用系統で絞り込み", exact: true }),
-    "PC研究系統",
-  );
-  await chooseSelect(
-    page.getByRole("combobox", { name: "使用型で絞り込み", exact: true }),
-    "PC研究型改",
-  );
+  if (
+    await page
+      .getByRole("button", { name: "← 使用デッキの索引へ", exact: true })
+      .isVisible()
+  )
+    await page
+      .getByRole("button", { name: "← 使用デッキの索引へ", exact: true })
+      .click();
+  await page.getByRole("button", { name: /PC研究系統.*件の座学/ }).click();
+  await page.getByRole("button", { name: "PC研究型改", exact: true }).click();
   await chooseSelect(
     page.getByRole("combobox", { name: "相手系統で絞り込み", exact: true }),
     "タケルライコ",
@@ -1062,15 +1069,23 @@ test("expired session with revoked refresh token returns to login without cached
     stale,
   );
   await page.goto("http://127.0.0.1:5184");
+  // Login is also the initial render while asynchronous SDK recovery is pending.
+  // Require completed removal, then verify the final unauthenticated screen.
+  await expect
+    .poll(
+      () => page.evaluate(() => localStorage.getItem("sb-127-auth-token")),
+      {
+        timeout: 10000,
+        message: "revoked session must be removed after asynchronous recovery",
+      },
+    )
+    .toBeNull();
   await expect(
     page.getByRole("button", { name: "Googleでログイン", exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "＋ 座学を書く" })).toHaveCount(
     0,
   );
-  expect(
-    await page.evaluate(() => localStorage.getItem("sb-127-auth-token")),
-  ).toBeNull();
 });
 test("malformed invitation removes old pending token and sanitizes address", async ({
   page,

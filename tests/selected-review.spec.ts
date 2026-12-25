@@ -1,0 +1,174 @@
+import { test, expect } from "@playwright/test";
+const base = process.env.POKECA_UI_URL || "http://127.0.0.1:5187";
+for (const width of [375, 1440])
+  test(`selection review preserves duplicate offsets and retries ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(base);
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem("pokeca-demo-v1")!);
+      s.documents = [
+        {
+          id: "review-fixture",
+          owner: "demo",
+          revision: 1,
+          title: "選択レビュー",
+          kind: "video",
+          scope: "private",
+          environment_id: s.settings[0].environment_id,
+          body: {
+            type: "doc",
+            content: [
+              {
+                type: "paragraph",
+                content: [{ type: "text", text: "😀同じ文章とリンク" }],
+              },
+              {
+                type: "paragraph",
+                content: [{ type: "text", text: "😀同じ文章をもう一度" }],
+              },
+            ],
+          },
+          plain: "😀同じ文章とリンク\n😀同じ文章をもう一度",
+          metadata: { unifiedBodyVersion: 1, deckTypeVersion: 1 },
+        },
+      ];
+      s.threads = [];
+      s.comments = [];
+      localStorage.setItem("pokeca-demo-v1", JSON.stringify(s));
+    });
+    await page.reload();
+    await page
+      .getByRole("button", { name: "すべての座学を見る", exact: true })
+      .click();
+    await page.getByRole("button", { name: "読む・レビュー" }).click();
+    const paragraph = page.locator(".tiptap p").nth(1);
+    await paragraph.scrollIntoViewIfNeeded();
+    // Real browser pointer selection; no editor commands or synthetic selection state.
+    let coords = await paragraph.evaluate((el) => {
+      const text = el.firstChild!;
+      const r = document.createRange();
+      r.setStart(text, 0);
+      r.setEnd(text, 7);
+      const b = r.getBoundingClientRect();
+      return { x: b.left + 1, y: b.top + b.height / 2, right: b.right - 1 };
+    });
+    await page.mouse.move(coords.x, coords.y);
+    await page.mouse.down();
+    await page.mouse.move(coords.right, coords.y, { steps: 20 });
+    await page.mouse.up();
+    const action = page.getByRole("button", {
+      name: "選択範囲にコメント",
+      exact: true,
+    });
+    await expect(action).toBeVisible();
+    await page.screenshot({
+      path: `test-results/selection-action-${width}.png`,
+    });
+    await page.keyboard.press("Alt+Shift+M");
+    await expect(
+      page.getByLabel("引用（任意・空欄なら対象全体）"),
+    ).not.toHaveValue("");
+    await page
+      .getByRole("button", { name: "コメント入力を取消", exact: true })
+      .click();
+    await expect(page.getByLabel("引用（任意・空欄なら対象全体）")).toHaveValue(
+      "",
+    );
+    await paragraph.scrollIntoViewIfNeeded();
+    coords = await paragraph.evaluate((el) => {
+      el.scrollIntoView({ block: "center", behavior: "instant" });
+      const r = document.createRange();
+      r.setStart(el.firstChild!, 0);
+      r.setEnd(el.firstChild!, 7);
+      const b = r.getBoundingClientRect();
+      return { x: b.left + 1, y: b.top + b.height / 2, right: b.right - 1 };
+    });
+    await page.mouse.move(coords.x, coords.y);
+    await page.mouse.down();
+    await page.mouse.move(coords.right, coords.y, { steps: 20 });
+    await page.mouse.up();
+    await expect(action).toBeVisible();
+    await action.click();
+    const quote = page.getByLabel("引用（任意・空欄なら対象全体）");
+    await expect(quote).not.toHaveValue("");
+    const text = await quote.inputValue();
+    const input = page.getByLabel("コメント", { exact: true });
+    await input.fill("改行と失敗後も残るコメント");
+    await input.press("Enter");
+    await input.dispatchEvent("keydown", {
+      key: "Enter",
+      code: "Enter",
+      isComposing: true,
+      keyCode: 229,
+    });
+    expect(
+      await page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("pokeca-demo-v1")!).comments.length,
+      ),
+    ).toBe(0);
+    await page.evaluate(() => {
+      const original = Storage.prototype.setItem;
+      let count = 0;
+      Storage.prototype.setItem = function (k, v) {
+        if (k === "pokeca-demo-v1" && ++count === 1)
+          throw Error("comment fixture failure");
+        return original.call(this, k, v);
+      };
+    });
+    await page
+      .getByRole("button", { name: "全体 / 選択文章へ投稿", exact: true })
+      .click();
+    await expect(page.getByRole("status")).toContainText(
+      "comment fixture failure",
+    );
+    await expect(input).toContainText("");
+    expect(await input.inputValue()).toContain("改行と失敗後も残るコメント");
+    await expect(quote).toHaveValue(text);
+    await page
+      .getByRole("button", { name: "全体 / 選択文章へ投稿", exact: true })
+      .click();
+    await expect(
+      page.getByText("改行と失敗後も残るコメント", { exact: true }),
+    ).toBeVisible();
+    const anchor = await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem("pokeca-demo-v1")!).threads[0].anchor,
+    );
+    expect(anchor.from).toBeGreaterThan(8);
+    expect(anchor.quote).toBe(text);
+    expect(
+      await page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("pokeca-demo-v1")!).threads.length,
+      ),
+    ).toBe(1);
+    await page
+      .getByRole("button", { name: "引用箇所へ移動", exact: true })
+      .click();
+    await expect
+      .poll(() => page.evaluate(() => CSS.highlights.has("review-target")))
+      .toBe(true);
+    await expect(paragraph).toBeInViewport();
+    await page.screenshot({
+      path: `test-results/selected-review-${width}.png`,
+      fullPage: true,
+    });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.getByRole("button", { name: "この座学を編集" }).click();
+    await page.locator(".tiptap").fill("本文が更新された");
+    await page.getByRole("button", { name: "保存する", exact: true }).click();
+    await expect(page.getByRole("status")).toHaveText("保存しました");
+    await expect(
+      page.getByText("対象変更・要確認", { exact: false }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "引用箇所へ移動" }),
+    ).toHaveCount(0);
+  });

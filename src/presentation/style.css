@@ -1508,7 +1508,120 @@ select[aria-invalid="true"] {
 }
 
 /* Shared action feedback remains inline and preserves the editing viewport. */
-button[aria-busy="true"] { cursor: progress; }
-button:active { transform: translateY(1px); }
-button[aria-pressed="true"] { outline: 2px solid var(--accent, #245b47); outline-offset: 1px; }
-.notice[data-tone="pending"] { border-color: #6b7280; color: inherit; }
+button[aria-busy="true"] {
+  cursor: progress;
+}
+button:active {
+  transform: translateY(1px);
+}
+button[aria-pressed="true"] {
+  outline: 2px solid var(--accent, #245b47);
+  outline-offset: 1px;
+}
+.notice[data-tone="pending"] {
+  border-color: #6b7280;
+  color: inherit;
+}
+
+.practice-members {
+  min-width: 0;
+}
+.practice-member-options {
+  max-height: 23rem;
+  overflow-y: auto;
+  margin-block: 0.75rem;
+}
+.practice-member-option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  margin-block: 0.4rem;
+  border: 1px solid #bac7df;
+  border-radius: 0.6rem;
+  min-height: 52px;
+  cursor: pointer;
+}
+.practice-member-option input {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  margin: 0;
+}
+.practice-member-option span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.practice-member-option small {
+  display: block;
+}
+.practice-member-option:has(input:checked) {
+  background: #edf3ff;
+  border-color: #203d78;
+}
+.practice-member-option:has(input:disabled) {
+  background: #f2f3f6;
+  cursor: default;
+}
+.practice-member-current {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.practice-member-current span {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Native modal traps focus and restores it to the opener on cancellation. */
+dialog {
+  max-width: min(38rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  border: 1px solid #888;
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+dialog p,
+dialog li {
+  overflow-wrap: anywhere;
+}
+
+.selection-toolbar {
+  position: fixed;
+  z-index: 100;
+  max-width: calc(100vw - 16px);
+  padding: 4px;
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 2px 12px #0005;
+}
+::highlight(review-target) {
+  background: #ffe073;
+  color: #142448;
+}
+
+/* Deck dictionary: shared controls, feature layout only. */
+.dictionary-index { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; margin-block: 16px; }
+.dictionary-entry { min-height: 128px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; white-space: normal; overflow-wrap: anywhere; }
+.dictionary-location { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.dictionary-variants { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 16px; }
+.dictionary-variants button { min-height: 44px; }
+.dictionary-variants button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: 1px; }
+@media (min-width: 1000px) { .dictionary-index { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } }
+@media (max-width: 599px) {
+  .dictionary-index { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .dictionary-entry { padding: 12px 6px; font-size: 14px; min-height: 116px; }
+  .dictionary-entry .pokemon-icon { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 96px; }
+  .dictionary-entry .pokemon-unit { width: 44px; }
+  .dictionary-entry .pokemon-unit img, .dictionary-entry .type-icon { width: 40px; height: 40px; }
+}
+.dictionary-entry .pokemon-icon { display: flex; justify-content: center; }
+.dictionary-entry .pokemon-empty { display: none; }
+.dictionary-entry .pokemon-unit { min-height: 0; }

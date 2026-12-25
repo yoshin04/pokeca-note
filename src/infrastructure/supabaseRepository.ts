@@ -29,6 +29,15 @@ export function createSupabaseRepository(db: SupabaseClient): Repository {
       if (error) throw error;
       return data as StoredRecord;
     }
+    if (table === "participants") {
+      // INSERT ... ON CONFLICT DO NOTHING: retain existing owner-only INSERT RLS.
+      const { error } = await db.from(table).upsert(row, {
+        onConflict: "practice_id,user_id",
+        ignoreDuplicates: true,
+      });
+      if (error) throw error;
+      return row as StoredRecord;
+    }
     const request = row.id
       ? db
           .from(table)

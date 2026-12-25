@@ -132,3 +132,20 @@ cleanなmainからcloud専用buildを実行し、静的5ファイルのdist監�
 schemaは既存pokecaのref・プロジェクト名を再照合し、既適用migrationのchecksum/RLS/Storage/review等14条件をread-onlyで再監査した。追加適用やrollbackは不要で実施していない。既存の資料・コピー・画像・会員の削除、Auth/課金設定変更、Docker停止、PC再起動は行っていない。Functions/Workers/R2/独自domainや有料プランは追加していない。
 
 直前の正常productionは[850bc0e7](https://850bc0e7.pokeca-note.pages.dev)、source `5541138841164742a97976656241dc3d9cbbdfdb`、deployment ID `850bc0e7-ee17-4e62-8df1-9ea76082740f`。保持されていればCloudflare PagesのDeploymentsからその静的配信へRollbackできる。DB/grant/回別レビュー/画像回収記録を巻き戻したり削除したりしない。実スマホ/OS IME/本人Google同意・実会員資料による一連の操作は未検証で、ブラウザfixtureおよび隔離DB試験と区別する。signed URLの期限内残存、既取得内容のcache、約973KBのchunk警告、既知のローカルDocker未復旧は継続する。
+## 所有者削除・公開診断（2026-12-24）
+
+[PR #10](https://github.com/yoshin04/pokeca-note/pull/10)のsource `641f3b0a28dc3be3d4d0b6cae267e83dffe1a608` を本番 [pokeca-note.pages.dev](https://pokeca-note.pages.dev/) へ反映。固定deploymentは [f011087c](https://f011087c.pokeca-note.pages.dev)、assetは `index-KfoVo2ak.js` / `index-7TvYf_Ww.css`。本番HTML/JS/CSSのbyteが監査済みbuildと一致。CIの型/lint/unit/buildおよび隔離DB/RLS/Storage両jobは成功。Git mainはmergeしていません。
+
+通常座学と旧固定共有版の所有者削除、確認ダイアログ、端末下書き消去、恒久削除IDガードを追加しました。[仕様と試験](study-deletion.md)、[公開診断](public-security-audit.md)を参照。クラウドの既存pokecaとの一致を確認し、migrationの適用→ROLLBACK予行で資料digest・画像/会員件数・既存RPC定義の復元を確認後、`202612240001`を適用。途中のbaseline比較で資料件数変化を検出したため実適用前に停止して最新状態を取り直し、適用前後の資料digest・画像/会員件数が一致しました。実資料の削除は試験していません。
+
+直前の正常productionは [64152946](https://64152946.pokeca-note.pages.dev)、source `64bd42f`。静的配信を戻しても削除ID墓標と回収receiptは保持してください。DB機能停止時は旧固定版削除の対象だけを狭め、既存資料や保護表をdropしません。実スマホ本体・実Google同意は未検証です。
+
+## 文章選択レビュー（2026-12-24）
+
+[PR #11](https://github.com/yoshin04/pokeca-note/pull/11)は#10上のstacked PRです。source `4ee51cc27ca88a267d7e19ab4a3743c97a9f4161` を [本番](https://pokeca-note.pages.dev/) へ反映し、固定deploymentは [6a36603d](https://6a36603d.pokeca-note.pages.dev)。assetは `index-D8J7N_tQ.js` / `index-C5t9qctr.css`、HTML/JS/CSSのbyteが監査済みdistと一致しました。途中の一度の配信はcommit metadataの指定に誤りがあり、同一assetを実SHA指定で再配信して上記へ訂正しています。その中間配信をrollback元として使わないでください。Git mainへのmergeはしていません。
+
+本文選択から近傍操作・引用付き入力・取消・失敗再試行・位置保持・引用highlight/移動へ進めます。[仕様と制約](selected-text-review.md)を参照。初回投稿RPCはsecurity invokerで既存RLSを使い、匿名実行は不可、authenticatedのみexecuteであることを本番schemaのread-only確認でも検証しました。`202612240002`は既存pokeca対象との一致を確認し、適用→ROLLBACKの予行後に適用。資料/thread/commentのdigestと画像/会員件数が適用前後で一致しています。
+
+型/lint/architecture、unit41件、全13 SQL260条件、ローカルSP/PCの削除・選択レビュー・XSS表示7件が成功。本番静的assetを使う375/1440pxの選択投稿失敗保持・再試行・引用移動・旧固定版削除・Enter抑止・削除中連打防止2件と、Auth/callback/会員状態7件の計9件も成功し、SP/PCの実スクリーンショットを目視しました。公開本人資料の作成・投稿・削除は行わず、Auth/REST/Storageはブラウザfixtureへ隔離しています。実スマホの長押しハンドル、OS IME、実Google同意、実支援技術での読み上げは未検証です。
+
+直前の機能別rollback先は削除版 [f011087c](https://f011087c.pokeca-note.pages.dev)、source `641f3b0`。Pages rollbackでもDBの投稿済みレビュー・権限・削除保護表を維持します。選択レビュー停止時は新UIの配信を戻し、投稿記録をdropしません。無料Pagesの既存projectを使用し、課金、domain、Auth provider、既存会員の権限は変更していません。
