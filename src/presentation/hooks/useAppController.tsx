@@ -119,6 +119,7 @@ export function useAppController() {
       "participants",
       "threads",
       "comments",
+      "study_review_states",
       "snapshot_jobs",
       "practice_studies",
       "study_deletions",

@@ -1,3 +1,4 @@
+import type { ReviewTarget } from "./reviewTargets";
 import { useState, useRef, useEffect, useContext } from "react";
 import type { Editor } from "@tiptap/react";
 import { SelectionToolbar } from "../../../shared/ui/SelectionToolbar";
@@ -26,6 +27,7 @@ type Props = {
   sharedPractices?: StoredRecord[];
   comments: StoredRecord[];
   user: string;
+  reviewTargets?: ReviewTarget[];
   refresh: () => Promise<void>;
   run: (fn: () => Promise<void>) => Promise<void>;
   bodyText: string;
@@ -38,6 +40,7 @@ export function ReviewPanel({
   sharedPractices = [],
   comments,
   user,
+  reviewTargets = [],
   refresh,
   run,
   bodyText,
@@ -45,6 +48,27 @@ export function ReviewPanel({
 }: Props) {
   const { save, rpc, localId } = useServices();
   const pending = useContext(ActionPending);
+  const contexts =
+    d.owner === user
+      ? [
+          { practiceId: null, label: "元資料の閲覧者のみ", reviewed: false },
+          ...sharedPractices.map((p) => ({
+            practiceId: p.id,
+            label: String(p.title),
+            reviewed: false,
+          })),
+        ]
+      : reviewTargets;
+  const [practiceContext, setPracticeContext] = useState(
+    contexts[0]?.practiceId ?? "",
+  );
+  const context = contexts.find(
+    (c) => (c.practiceId ?? "") === practiceContext,
+  );
+  const reviewActions = useRef(new Map<string, number>());
+  const replies = useRef(
+    new Map<string, { fingerprint: string; id: string }>(),
+  );
 
   const [quote, setQuote] = useState(""),
     [resolved, setResolved] = useState("all");
@@ -157,6 +181,57 @@ export function ReviewPanel({
         </SelectionToolbar>
       )}
       <h2>レビュー</h2>
+      {contexts.length > 0 && (
+        <label>
+          レビューの共有先
+          <SelectControl
+            disabled={pending}
+            value={practiceContext}
+            onChange={(e) => setPracticeContext(e.target.value)}
+          >
+            {contexts.map((c) => (
+              <option key={c.practiceId ?? "base"} value={c.practiceId ?? ""}>
+                {c.practiceId ? `${c.label}の参加者` : c.label}
+              </option>
+            ))}
+          </SelectControl>
+        </label>
+      )}
+      {d.owner !== user && context && typeof d.content_version === "number" && (
+        <div className="personal-review-state">
+          <p aria-live="polite">
+            {context.label}：
+            {context.reviewed
+              ? "自分はこの内容を確認済み"
+              : "自分は未レビュー（内容更新後は再確認が必要です）"}
+          </p>
+          <p className="muted">
+            開くだけでは確認済みになりません。コメント投稿かLGTMで、表示中の内容を確認済みにします。
+          </p>
+          <Button
+            disabled={pending}
+            onClick={() => {
+              const key = `${practiceContext}/${d.content_version}`;
+              if (Date.now() - (reviewActions.current.get(key) ?? 0) < 700)
+                return;
+              void run(async () => {
+                await rpc("set_study_review", {
+                  target: d.id,
+                  practice: practiceContext || null,
+                  expected_version: d.content_version,
+                  reviewed: !context.reviewed,
+                });
+                reviewActions.current.set(key, Date.now());
+                await refresh();
+              });
+            }}
+          >
+            {context.reviewed
+              ? "自分の確認済みを取り消す"
+              : "この内容を確認しました（LGTM）"}
+          </Button>
+        </div>
+      )}
       <p>
         本文全体または文章へコメントできます。旧ターンのレビューは元の関連を保持します。文章を選択して「選択を引用」を押すか、引用欄に対象の文章を入力してください。保存前の変更にはコメントできません。
       </p>
@@ -204,19 +279,28 @@ export function ReviewPanel({
               );
             const fingerprint = JSON.stringify([
               d.id,
-              f.get("practice_id"),
+              practiceContext,
+              d.content_version,
               anchor,
               f.get("body"),
             ]);
             if (pendingRequest.current?.fingerprint !== fingerprint)
               pendingRequest.current = { fingerprint, id: localId() };
-            await rpc("post_study_review", {
-              target: d.id,
-              practice: f.get("practice_id") || null,
-              quote_anchor: anchor,
-              comment_body: f.get("body"),
-              request_id: pendingRequest.current.id,
-            });
+            await rpc(
+              typeof d.content_version === "number"
+                ? "post_versioned_study_review"
+                : "post_study_review",
+              {
+                target: d.id,
+                practice: practiceContext || null,
+                ...(typeof d.content_version === "number"
+                  ? { expected_version: d.content_version }
+                  : {}),
+                quote_anchor: anchor,
+                comment_body: f.get("body"),
+                request_id: pendingRequest.current.id,
+              },
+            );
             pendingRequest.current = null;
             setQuote("");
             setCaptured(null);
@@ -225,29 +309,6 @@ export function ReviewPanel({
           });
         }}
       >
-        {sharedPractices.length > 0 && (
-          <label>
-            レビューの共有先
-            <SelectControl
-              disabled={pending}
-              name="practice_id"
-              defaultValue={
-                d.owner === user || d.scope === "core"
-                  ? ""
-                  : sharedPractices[0]?.id
-              }
-            >
-              {(d.owner === user || d.scope === "core") && (
-                <option value="">元資料の閲覧者のみ</option>
-              )}
-              {sharedPractices.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {String(p.title)}の参加者
-                </option>
-              ))}
-            </SelectControl>
-          </label>
-        )}
         <label>
           引用（任意・空欄なら対象全体）
           <Textarea
@@ -372,10 +433,31 @@ export function ReviewPanel({
                   e.preventDefault();
                   const f = new FormData(e.currentTarget);
                   void run(async () => {
-                    await save("comments", {
-                      thread_id: t.id,
-                      body: f.get("body"),
-                    });
+                    if (typeof d.content_version === "number") {
+                      const fingerprint = JSON.stringify([
+                        t.id,
+                        f.get("body"),
+                        d.content_version,
+                      ]);
+                      if (
+                        replies.current.get(t.id)?.fingerprint !== fingerprint
+                      )
+                        replies.current.set(t.id, {
+                          fingerprint,
+                          id: localId(),
+                        });
+                      await rpc("post_versioned_study_reply", {
+                        target_thread: t.id,
+                        comment_body: f.get("body"),
+                        request_id: replies.current.get(t.id)!.id,
+                        expected_version: d.content_version,
+                      });
+                      replies.current.delete(t.id);
+                    } else
+                      await save("comments", {
+                        thread_id: t.id,
+                        body: f.get("body"),
+                      });
                     await refresh();
                   });
                 }}

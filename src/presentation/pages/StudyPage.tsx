@@ -1,3 +1,4 @@
+import { reviewTargets } from "../features/studies/reviewTargets";
 import { DeleteStudyControl } from "../features/studies/DeleteStudyControl";
 import { useEffect, useRef, useState } from "react";
 import { useServices } from "../ServicesContext";
@@ -864,6 +865,7 @@ function StudyContent({
             )}
             comments={rows("comments")}
             user={user}
+            reviewTargets={reviewTargets(selected, user, role, rows)}
             refresh={message}
             run={run}
             bodyText={editorText}

@@ -113,3 +113,5 @@ domainの業務別配置と保存DTOの分離は [ADR 0003](docs/adr/0003-busine
 座学一覧では投稿主のカードからも、詳細と同じ影響確認を経て座学を削除できます。共有解除とは異なる原本削除です。権限・旧固定版・画像回収・rollbackは[座学の削除](docs/study-deletion.md)を参照してください。
 
 本文の単独URLはドメイン・URL・開く操作のカードになります。外部ページの自動取得や本文の書換えは行いません。[URLカードの仕様とrollback](docs/study-bookmarks.md)。
+
+「自分が未レビューの他人の座学だけ」で、自分の内容version別・元資料／練習回別の確認待ちを探せます。開くだけでは済みにならず、コメントか明示LGTMで確認済みにします。[本人状態・移行・取消・rollback](docs/personal-study-review.md)、[ADR 0005](docs/adr/0005-personal-content-review.md)。
