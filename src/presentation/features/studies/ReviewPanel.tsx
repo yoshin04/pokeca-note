@@ -286,8 +286,28 @@ export function ReviewPanel({
       behavior: "smooth",
     });
   };
+  const notificationFocus = notificationView
+    ? [
+        notificationView.target.documentId,
+        notificationView.target.threadId,
+        notificationView.target.commentId,
+        conversation?.status,
+        conversation?.status === "available"
+          ? (conversation.comment?.id ?? "deleted")
+          : "",
+        conversation?.status === "available" ? conversation.reply?.id : "",
+      ].join("/")
+    : "";
+  const focusedNotification = useRef("");
   useEffect(() => {
-    if (!notificationView) return;
+    // A refresh may commit its conversation before ActionPending settles. Wait
+    // for enabled controls and the final dialog DOM before moving focus once.
+    if (!notificationView) {
+      focusedNotification.current = "";
+      return;
+    }
+    if (pending || !editor || focusedNotification.current === notificationFocus)
+      return;
     pane.open();
     setResolved("all");
     setActiveThread(notificationView.target.threadId);
@@ -299,7 +319,9 @@ export function ReviewPanel({
         if (!active) return;
         const id =
           conversation?.status === "available"
-            ? `comment-${conversation.reply?.id ?? conversation.comment?.id ?? ""}`
+            ? conversation.comment
+              ? `comment-${conversation.reply?.id ?? conversation.comment.id}`
+              : "notification-comment-deleted"
             : "notification-unavailable";
         const target =
           document.getElementById(id) ??
@@ -308,17 +330,15 @@ export function ReviewPanel({
           );
         target?.scrollIntoView({ block: "center" });
         target?.focus({ preventScroll: true });
+        if (target && document.activeElement === target)
+          focusedNotification.current = notificationFocus;
       }),
     );
     return () => {
       active = false;
       cancelAnimationFrame(frame);
     };
-  }, [
-    notificationView?.target.commentId,
-    conversation?.status,
-    conversation?.status === "available" ? conversation.reply?.id : undefined,
-  ]);
+  }, [notificationFocus, pending, editor]);
   return (
     <>
       <Button className="comment-pane-opener" onClick={pane.open}>
@@ -639,7 +659,12 @@ export function ReviewPanel({
                       </p>
                       {conversation?.status === "available" &&
                         !conversation.comment && (
-                          <p role="note" aria-live="polite">
+                          <p
+                            id="notification-comment-deleted"
+                            tabIndex={-1}
+                            role="note"
+                            aria-live="polite"
+                          >
                             通知のコメントは削除されています。現在読める会話を表示します。
                           </p>
                         )}
