@@ -153,6 +153,7 @@ test("real REST notification pages survive 1000 read rows, ties, new arrivals an
         cwd: process.cwd(),
         env: {
           ...env,
+          POKECA_PUBLIC_BUILD: "1",
           VITE_DATA_MODE: "supabase",
           VITE_SUPABASE_URL: status.API_URL,
           VITE_SUPABASE_ANON_KEY: status.ANON_KEY,
@@ -331,6 +332,13 @@ test("real REST notification pages survive 1000 read rows, ties, new arrivals an
     ).toBeVisible();
     await expect(targetComment).toHaveCount(0);
     await checked(admin.from("threads").delete().eq("id", threadId));
+    const removedThread = await repository.notificationConversation({
+      documentId,
+      threadId,
+      commentId: latestComment,
+    });
+    expect(removedThread.status).toBe("unavailable");
+    expect(removedThread.document?.id).toBe(documentId);
     await browser
       .getByRole("button", { name: "この会話を更新", exact: true })
       .click();
@@ -341,18 +349,16 @@ test("real REST notification pages survive 1000 read rows, ties, new arrivals an
     ).toBeFocused();
     // One shared original, two round-specific conversations: membership in A never grants B.
     await checked(
-      admin
-        .from("practices")
-        .insert(
-          [practiceA, practiceB].map((id) => ({
-            id,
-            owner: ids[1],
-            title: "Context fixture",
-            starts: "2035-01-01",
-            ends: "2035-01-02",
-            environment_id: "00000000-0000-0000-0000-000000000001",
-          })),
-        ),
+      admin.from("practices").insert(
+        [practiceA, practiceB].map((id) => ({
+          id,
+          owner: ids[1],
+          title: "Context fixture",
+          starts: "2035-01-01",
+          ends: "2035-01-02",
+          environment_id: "00000000-0000-0000-0000-000000000001",
+        })),
+      ),
     );
     await checked(
       admin.from("participants").insert([
@@ -362,38 +368,34 @@ test("real REST notification pages survive 1000 read rows, ties, new arrivals an
       ]),
     );
     await checked(
-      admin
-        .from("documents")
-        .insert({
-          id: sharedDocument,
-          owner: ids[1],
-          title: "Shared context",
-          kind: "video",
-          scope: "private",
-          environment_id: "00000000-0000-0000-0000-000000000001",
-          body: {
-            type: "doc",
-            content: [
-              {
-                type: "paragraph",
-                content: [{ type: "text", text: "shared body" }],
-              },
-            ],
-          },
-          plain: "shared body",
-          metadata: { unifiedBodyVersion: 1, deckTypeVersion: 1 },
-        }),
+      admin.from("documents").insert({
+        id: sharedDocument,
+        owner: ids[1],
+        title: "Shared context",
+        kind: "video",
+        scope: "private",
+        environment_id: "00000000-0000-0000-0000-000000000001",
+        body: {
+          type: "doc",
+          content: [
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: "shared body" }],
+            },
+          ],
+        },
+        plain: "shared body",
+        metadata: { unifiedBodyVersion: 1, deckTypeVersion: 1 },
+      }),
     );
     await checked(
-      admin
-        .from("practice_studies")
-        .insert(
-          [practiceA, practiceB].map((practice_id) => ({
-            practice_id,
-            document_id: sharedDocument,
-            shared_by: ids[1],
-          })),
-        ),
+      admin.from("practice_studies").insert(
+        [practiceA, practiceB].map((practice_id) => ({
+          practice_id,
+          document_id: sharedDocument,
+          shared_by: ids[1],
+        })),
+      ),
     );
     const threadA = randomUUID(),
       threadB = randomUUID(),
@@ -416,13 +418,11 @@ test("real REST notification pages survive 1000 read rows, ties, new arrivals an
       ]),
     );
     await checked(
-      admin
-        .from("comments")
-        .insert({
-          thread_id: threadA,
-          author: ids[0],
-          body: "recipient participates",
-        }),
+      admin.from("comments").insert({
+        thread_id: threadA,
+        author: ids[0],
+        body: "recipient participates",
+      }),
     );
     await checked(
       admin.from("comments").insert([

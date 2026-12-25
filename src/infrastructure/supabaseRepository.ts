@@ -101,7 +101,11 @@ export function createSupabaseRepository(
       ]);
       if (document.error) throw document.error;
       if (thread.error) throw thread.error;
-      if (!document.data || !thread.data) return { status: "unavailable" };
+      if (!document.data || !thread.data)
+        return {
+          status: "unavailable",
+          document: document.data ? (document.data as StoredRecord) : undefined,
+        };
       const { data, error } = await db
         .from("comments")
         .select("*")

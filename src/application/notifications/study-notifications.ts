@@ -28,7 +28,7 @@ export type NotificationConversation =
       comment?: StoredRecord;
       reply?: StoredRecord;
     }
-  | { status: "unavailable" };
+  | { status: "unavailable"; document?: StoredRecord };
 export type NotificationView = {
   target: NotificationTarget;
   conversation: NotificationConversation;
