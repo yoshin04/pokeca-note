@@ -86,7 +86,7 @@ for (const size of [
     await page
       .getByRole("button", { name: "座学ライブラリ", exact: true })
       .click();
-    await page.getByRole("button", { name: "読む・レビュー" }).click();
+    await page.getByRole("button", { name: "読む・コメント" }).click();
     await page.getByRole("button", { name: "この座学を編集" }).click();
     await expect(
       page

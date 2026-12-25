@@ -165,7 +165,7 @@ export function PracticesPage({
               )}
               {page === "practices" && (
                 <Button onClick={() => setPage("practice-detail", p.id)}>
-                  詳細・参加者・資料
+                  詳細・参加者・座学
                 </Button>
               )}
               {page === "practice-detail" && (
@@ -243,7 +243,7 @@ export function PracticesPage({
                   >
                     非公開の振り返りを書く
                   </Button>
-                  <h3>共有資料</h3>
+                  <h3>この回で共有された座学</h3>
                   {rows("documents")
                     .filter(
                       (d) =>

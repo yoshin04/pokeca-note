@@ -50,9 +50,9 @@ for (const width of [375, 1440]) {
     await page
       .getByRole("button", { name: "すべての座学を見る", exact: true })
       .click();
-    await page.getByRole("button", { name: "読む・レビュー" }).click();
+    await page.getByRole("button", { name: "読む・コメント" }).click();
     const share = page.getByRole("button", {
-      name: "元資料を参加者に共有",
+      name: "座学を参加者に共有",
       exact: true,
     });
     await share.evaluate((b) => {
@@ -62,7 +62,7 @@ for (const width of [375, 1440]) {
     });
     await expect(
       page.getByRole("button", {
-        name: "この回の共有から外す（元資料は残す）",
+        name: "この回の共有を解除（原本は残す）",
       }),
     ).toBeVisible();
     await share.click();
@@ -86,7 +86,7 @@ for (const width of [375, 1440]) {
     await page.getByRole("button", { name: "保存する", exact: true }).click();
     await expect(page.getByRole("status")).toHaveText("保存しました");
     await page.getByRole("button", { name: "練習", exact: true }).click();
-    await page.getByRole("button", { name: "詳細・参加者・資料" }).click();
+    await page.getByRole("button", { name: "詳細・参加者・座学" }).click();
     await page
       .getByRole("button", { name: "参照共有の原本（原本・最新）" })
       .click();
@@ -100,7 +100,7 @@ for (const width of [375, 1440]) {
     await page
       .getByLabel("コメント", { exact: true })
       .fill("この練習回のレビュー");
-    await page.getByRole("combobox", { name: "レビューの共有先" }).click();
+    await page.getByRole("combobox", { name: "コメント・確認の共有先" }).click();
     await page
       .getByRole("option", { name: "終了済みの練習の参加者", exact: true })
       .click();
@@ -122,11 +122,11 @@ for (const width of [375, 1440]) {
         .getByRole("button", { name: "本文へ戻る", exact: true })
         .click();
     await page
-      .getByRole("button", { name: "この回の共有から外す（元資料は残す）" })
+      .getByRole("button", { name: "この回の共有を解除（原本は残す）" })
       .click();
     await expect(
       page.getByRole("button", {
-        name: "この回の共有から外す（元資料は残す）",
+        name: "この回の共有を解除（原本は残す）",
       }),
     ).toHaveCount(0);
     expect(

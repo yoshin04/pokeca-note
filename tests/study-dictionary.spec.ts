@@ -93,7 +93,7 @@ for (const width of [320, 375, 1440])
       "資料のない系統",
     );
     await expect(
-      page.getByRole("button", { name: "読む・レビュー" }),
+      page.getByRole("button", { name: "読む・コメント" }),
     ).toHaveCount(0);
     await page.screenshot({
       path: `test-results/dictionary-index-${width}.png`,
@@ -122,7 +122,7 @@ for (const width of [320, 375, 1440])
     await expect(page.locator(".document-grid article")).toHaveCount(1);
     await page.reload();
     await expect(page.locator(".document-grid article")).toHaveCount(1);
-    await page.getByRole("button", { name: "読む・レビュー" }).click();
+    await page.getByRole("button", { name: "読む・コメント" }).click();
     await page
       .getByRole("button", { name: "座学ライブラリへ戻る", exact: true })
       .click();

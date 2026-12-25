@@ -65,7 +65,7 @@ export function ReviewPanel({
   const contexts =
     d.owner === user
       ? [
-          { practiceId: null, label: "元資料の閲覧者のみ", reviewed: false },
+          { practiceId: null, label: "座学の閲覧者のみ", reviewed: false },
           ...sharedPractices.map((p) => ({
             practiceId: p.id,
             label: String(p.title),
@@ -273,7 +273,7 @@ export function ReviewPanel({
 
           {contexts.length > 0 && (
             <label>
-              レビューの共有先
+              コメント・確認の共有先
               <SelectControl
                 disabled={pending}
                 value={practiceContext}
@@ -298,7 +298,7 @@ export function ReviewPanel({
                   {context.label}：
                   {context.reviewed
                     ? "自分はこの内容を確認済み"
-                    : "自分は未レビュー（内容更新後は再確認が必要です）"}
+                    : "自分は未確認（内容更新後は再確認が必要です）"}
                 </p>
                 <p className="muted">
                   開くだけでは確認済みになりません。コメント投稿かLGTMで、表示中の内容を確認済みにします。
@@ -331,7 +331,7 @@ export function ReviewPanel({
               </div>
             )}
           <p>
-            本文全体または文章へコメントできます。旧ターンのレビューは元の関連を保持します。文章を選択して「選択を引用」を押すか、引用欄に対象の文章を入力してください。保存前の変更にはコメントできません。
+            本文全体または文章へコメントできます。旧ターンのコメントは元の関連を保持します。文章を選択して「選択を引用」を押すか、引用欄に対象の文章を入力してください。保存前の変更にはコメントできません。
           </p>
           <Button
             type="button"
@@ -493,14 +493,14 @@ export function ReviewPanel({
                 >
                   <p>
                     {t.practice_id
-                      ? `${String(sharedPractices.find((p) => p.id === t.practice_id)?.title ?? "練習回")}のレビュー`
-                      : "元資料のレビュー"}
+                      ? `${String(sharedPractices.find((p) => p.id === t.practice_id)?.title ?? "練習回")}でのコメント`
+                      : "座学へのコメント"}
                   </p>
                   <small>
                     {t.resolved ? "解決済み" : "未解決"} ·{" "}
                     {t.scene_id
                       ? `ゲーム${context?.game}・${context?.player}視点・${context?.turn}ターン`
-                      : "資料本文・全体"}
+                      : "座学の本文・全体"}
                   </small>
                   {!boundary && (
                     <p role="note">

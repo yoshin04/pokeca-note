@@ -23,7 +23,7 @@ export function reviewTargets(
   )
     contexts.push({
       practiceId: null,
-      label: document.snapshot ? "旧固定版" : "元資料",
+      label: document.snapshot ? "旧固定版" : "座学の原本",
     });
   if (!document.snapshot)
     for (const grant of rows("practice_studies").filter(

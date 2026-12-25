@@ -145,7 +145,7 @@ test("failed final save retains draft and stable creation identity for retry", a
     .getByRole("button", { name: "すべての座学を見る", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "読む・レビュー", exact: true })
+    .getByRole("button", { name: "読む・コメント", exact: true })
     .click();
   await page
     .getByRole("button", { name: "この座学を編集", exact: true })

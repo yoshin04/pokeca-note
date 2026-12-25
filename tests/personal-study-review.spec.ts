@@ -76,7 +76,7 @@ for (const width of [320, 375, 1440])
       localStorage.setItem("pokeca-demo-v1", JSON.stringify(s));
     });
     await page.reload();
-    const queue = page.getByLabel("自分が未レビューの他人の座学だけ", {
+    const queue = page.getByLabel("自分が未確認の他の人の座学だけ", {
       exact: true,
     });
     await queue.check();
@@ -88,12 +88,12 @@ for (const width of [320, 375, 1440])
       page.getByRole("article").filter({
         has: page.getByRole("heading", { name: "他人の座学A", exact: true }),
       });
-    await expect(cardA().getByLabel("自分のレビュー状態")).toContainText(
-      "元資料：自分は未レビュー",
+    await expect(cardA().getByLabel("自分の確認状況")).toContainText(
+      "座学の原本：自分は未確認",
     );
     await expect(cardA()).not.toContainText("非参加の秘密の回");
     await cardA()
-      .getByRole("button", { name: "読む・レビュー", exact: true })
+      .getByRole("button", { name: "読む・コメント", exact: true })
       .click();
     if (width < 1000)
       await page
@@ -148,7 +148,7 @@ for (const width of [320, 375, 1440])
       }),
     ).toBeVisible();
     await chooseSelect(
-      page.getByLabel("レビューの共有先", { exact: true }),
+      page.getByLabel("コメント・確認の共有先", { exact: true }),
       "review-p",
     );
     await page
@@ -198,7 +198,7 @@ for (const width of [320, 375, 1440])
     await queue.check();
     await expect(page.locator(".document-grid article")).toHaveCount(2);
     await cardA()
-      .getByRole("button", { name: "読む・レビュー", exact: true })
+      .getByRole("button", { name: "読む・コメント", exact: true })
       .click();
     if (width < 1000)
       await page
@@ -237,7 +237,7 @@ for (const width of [320, 375, 1440])
       page.getByText("回別の確認返信", { exact: true }),
     ).toBeVisible();
     await chooseSelect(
-      page.getByLabel("レビューの共有先", { exact: true }),
+      page.getByLabel("コメント・確認の共有先", { exact: true }),
       "review-p",
     );
     await expect(

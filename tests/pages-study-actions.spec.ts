@@ -207,7 +207,7 @@ for (const width of [320, 375, 1440])
     await page
       .getByText("公開fixture原本", { exact: true })
       .locator("..")
-      .getByRole("button", { name: "読む・レビュー" })
+      .getByRole("button", { name: "読む・コメント" })
       .click();
     await expect(page.locator(".bookmark-card")).toHaveCount(1);
     await expect(

@@ -146,7 +146,7 @@ for (const width of [320, 375, 1440]) {
       });
       await page.goto(base);
       await page.getByRole("button", { name: "練習", exact: true }).click();
-      await page.getByRole("button", { name: "詳細・参加者・資料" }).click();
+      await page.getByRole("button", { name: "詳細・参加者・座学" }).click();
       await page.getByRole("checkbox", { name: /山田 あおい/ }).check();
       await page.getByRole("checkbox", { name: /山田 はるか/ }).check();
       const add = page.getByRole("button", { name: "選択した2人を追加する" });
@@ -212,7 +212,7 @@ for (const width of [320, 375, 1440]) {
       );
       await page.goto(`${base}/#/practices`);
       await page.reload();
-      await page.getByRole("button", { name: "詳細・参加者・資料" }).click();
+      await page.getByRole("button", { name: "詳細・参加者・座学" }).click();
     }
     await expect(
       page.getByRole("checkbox", { name: /参加済み会員/ }),

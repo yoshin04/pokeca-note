@@ -46,8 +46,8 @@ test("mobile demo creates, searches, reviews, reference-shares, and changes envi
   await page
     .getByRole("button", { name: "座学ライブラリ", exact: true })
     .click();
-  await page.getByRole("button", { name: "読む・レビュー" }).click();
-  await page.getByRole("button", { name: "元資料を参加者に共有" }).click();
+  await page.getByRole("button", { name: "読む・コメント" }).click();
+  await page.getByRole("button", { name: "座学を参加者に共有" }).click();
   await page
     .getByRole("button", { name: "座学ライブラリ", exact: true })
     .click();
@@ -187,7 +187,7 @@ test("mobile constructions, scene anchor boundary, reference deletion and cancel
   await expect(
     page.getByText("対象変更・要確認：準備", { exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "元資料を参加者に共有" }).click();
+  await page.getByRole("button", { name: "座学を参加者に共有" }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await page.getByLabel("この元資料を削除する").check();
   await page.getByRole("button", { name: "元資料を削除", exact: true }).click();
@@ -203,7 +203,7 @@ test("mobile constructions, scene anchor boundary, reference deletion and cancel
     fullPage: true,
   });
   await page.getByRole("button", { name: "練習", exact: true }).click();
-  await page.getByRole("button", { name: "詳細・参加者・資料" }).click();
+  await page.getByRole("button", { name: "詳細・参加者・座学" }).click();
   await page.getByRole("button", { name: "参加を取り消す" }).click();
   await expect(
     page.getByRole("button", { name: "参加を取り消す" }),
@@ -314,7 +314,7 @@ test("legacy body merges once, preserves old reviews and supports standard/extra
   ).toBeVisible();
   await page.getByLabel("キーワード・タグ").fill("ゲーム2");
   await expect(page.getByRole("heading", { name: "過去の研究" })).toBeVisible();
-  await page.getByRole("button", { name: "読む・レビュー" }).click();
+  await page.getByRole("button", { name: "読む・コメント" }).click();
   await expect(page.locator("form[data-study-form] textarea")).toHaveCount(0);
   await expect(page.locator(".tiptap")).toContainText("旧独立項目の嫌な動き");
   await expect(page.locator(".tiptap")).toContainText(
@@ -344,7 +344,7 @@ test("legacy body merges once, preserves old reviews and supports standard/extra
     .click();
   await page.getByLabel("キーワード・タグ").fill("旧対応の記録");
   await expect(page.getByRole("heading", { name: "過去の研究" })).toBeVisible();
-  await page.getByRole("button", { name: "読む・レビュー" }).click();
+  await page.getByRole("button", { name: "読む・コメント" }).click();
   await expect(
     page.locator(".tiptap").getByRole("heading", { name: "旧項目からの記録" }),
   ).toHaveCount(1);
@@ -412,7 +412,7 @@ test("practice theme preserves multiple lines and remains outside calendar expor
   expect(
     await page.locator(".practice-theme").evaluate((e) => e.textContent),
   ).toBe(edited);
-  await page.getByRole("button", { name: "詳細・参加者・資料" }).click();
+  await page.getByRole("button", { name: "詳細・参加者・座学" }).click();
   const href = decodeURIComponent(
     (await page
       .getByRole("link", { name: "Google予定へ追加" })

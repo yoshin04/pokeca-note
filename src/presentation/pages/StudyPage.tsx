@@ -596,7 +596,7 @@ function StudyContent({
               </p>
               {selected && hasLegacy(selected) && (
                 <p className="notice">
-                  旧項目とターン記録を本文末尾へ表示しています。保存時に統合し、元データと既存レビューは保持します。追従できない引用は変更済みとして扱います。
+                  旧項目とターン記録を本文末尾へ表示しています。保存時に統合し、元データと既存コメントは保持します。追従できない引用は変更済みとして扱います。
                 </p>
               )}
               <div className="toolbar">
@@ -762,7 +762,7 @@ function StudyContent({
         <>
           {selected.owner === user && !selected.snapshot && (
             <section>
-              <h2>練習回へ元資料を共有</h2>
+              <h2>練習回へ座学を共有</h2>
               <Form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -787,9 +787,9 @@ function StudyContent({
                     ))}
                 </SelectControl>
                 <p>
-                  元資料の本文・添付画像と、この回のレビューを参加者が閲覧できます。今後保存する編集も反映されます。
+                  座学の原本の本文・添付画像と、この回でのコメントを参加者が閲覧できます。今後保存する編集も反映されます。
                 </p>
-                <Button type="submit">元資料を参加者に共有</Button>
+                <Button type="submit">座学を参加者に共有</Button>
               </Form>
               {rows("practice_studies")
                 .filter((r) => r.document_id === selected.id)
@@ -810,7 +810,7 @@ function StudyContent({
                         })
                       }
                     >
-                      この回の共有から外す（元資料は残す）
+                      この回の共有を解除（原本は残す）
                     </Button>
                   </p>
                 ))}
@@ -889,7 +889,7 @@ function StudyContent({
 
           {selected.owner === user && (
             <section>
-              <h2>資料の管理</h2>
+              <h2>座学の管理</h2>
               {!selected.snapshot && (
                 <Button
                   onClick={() =>
