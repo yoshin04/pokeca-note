@@ -1,5 +1,13 @@
 # Cloudflare Pages 公開とスマホ認証
 
+## 現行の配信規約（2026-12-25）
+
+未mergeのPRはpreview専用です。本番はmainへのmerge後、同じ完全SHAのpush CIでsource・隔離DBの両jobが成功してから配信します。過去の未merge配信の記録は履歴であり、現行手順には使いません。
+
+本番は公開Gitのrootで `npm run deploy:production` を実行します。固定origin、root、main、未追跡を含むclean、HEAD=origin/main、同SHAの最新push CIと両jobを検証し、公開監査・cloud専用build・dist秘密監査後に再照合して、既存無料project `pokeca-note` のProduction/mainへ完全SHA付きで配信します。任意のbranch/project/SHA上書きは受け付けません。`build:pages` 単独はpreview/隔離試験にも使用でき、本番配信の承認にはなりません。
+
+previewは監査済みdistを `npx wrangler@4.176.0 pages deploy dist --project-name pokeca-note --branch preview-<PR番号> --commit-hash <完全SHA>` で配信します。main指定は禁止です。preview用Auth wildcardや本番設定は追加しません。
+
 ## 対象と現在地
 
 既存 main の初期実装を基に、静的 React/Vite を無料 Pages に Direct Upload します。既存の専用 Supabase を使い、DB・Google provider・メンバー・RLS・private Storage は維持します。新しいバックエンドや課金機能は作りません。本番URLは https://pokeca-note.pages.dev/ です。本人ログインと単一account/既存project確認後に専用projectを作成し、HTTPS配信と限定callback設定を確認しました。[公開記録](production-deployment.md)を参照してください。
@@ -21,7 +29,7 @@ npx wrangler@4.176.0 pages project list
 npx wrangler@4.176.0 pages project create <NEW_PROJECT> --production-branch main --force
 ```
 
-Direct Upload project は後から Git integration に切替できないため、当面は監査済みのローカル成果物を明示 deploy します。GitHub PR の merge は別途本人判断です。
+Direct Upload project は後から Git integration に切替できないため、当面は監査済みのローカル成果物を明示 deploy します。GitHub PR の merge は本人承認範囲で行い、本番配信前に完了します。
 
 ## 空値 env と公開ビルド
 
@@ -49,11 +57,10 @@ npm run build:pages
 `build:pages` は Vite の env ファイル読込を無効化し、継承した `VITE_*` を除去して必要な公開 URL/key と `VITE_DATA_MODE=supabase` だけを渡します。public フォルダの自動コピーと source map は無効です。出力は HTML/JS/CSS と配信設定だけに制限し、秘密パターン・画像・env・dump・map の非同梱を検査します。監査はパターン検査であり、公開するソースと成果物に私的資料や実メンバー情報が入っていないかも別途確認します。接続失敗からデモへの fallback はありません。
 
 ```sh
-# git status が clean で、対象 commit と dist の監査が一致する状態で実行
-npx wrangler@4.176.0 pages deploy dist --project-name <NEW_PROJECT> --branch main --commit-hash <DEPLOY_COMMIT>
+npm run deploy:production
 ```
 
-`--branch main` は Pages の production 配信先の指定です。feature branch の commit を配信する場合も Git main を merge する操作ではありません。ビルドはローカルで行い、Pages へソースや env ファイルを渡しません。`_headers` で CSP・nosniff・frame 拒否・Referrer-Policy と callback の no-store、標準SPA fallbackで `/auth/callback` のパスとクエリを保ちます。`/index.html` へのrewriteはcanonical 308を起こすため設定しません。
+`--branch main` を手動でfeature commitへ付ける旧手順は廃止しました。ビルドはローカルで行い、Pages へソースや env ファイルを渡しません。`_headers` で CSP・nosniff・frame 拒否・Referrer-Policy と callback の no-store、標準SPA fallbackで `/auth/callback` のパスとクエリを保ちます。`/index.html` へのrewriteはcanonical 308を起こすため設定しません。
 
 ## 公開 URL 確定後の Supabase / Google
 
