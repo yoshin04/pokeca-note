@@ -232,6 +232,10 @@ for (const width of [320, 375, 1440])
     await page
       .getByRole("button", { name: "読む・レビュー", exact: true })
       .click();
+    if (width < 1000)
+      await page
+        .getByRole("button", { name: "コメントを開く", exact: true })
+        .click();
     expect(states.filter((s) => s.user_id === user)).toHaveLength(0);
     const lgtm = page.getByRole("button", {
       name: "この内容を確認しました（LGTM）",
@@ -256,6 +260,10 @@ for (const width of [320, 375, 1440])
         exact: true,
       }),
     ).toBeVisible();
+    if (width < 1000)
+      await page
+        .getByRole("button", { name: "本文へ戻る", exact: true })
+        .click();
     await page
       .getByRole("button", { name: "座学ライブラリへ戻る", exact: true })
       .click();
@@ -276,6 +284,10 @@ for (const width of [320, 375, 1440])
     await page
       .getByRole("button", { name: "読む・レビュー", exact: true })
       .click();
+    if (width < 1000)
+      await page
+        .getByRole("button", { name: "コメントを開く", exact: true })
+        .click();
     await page
       .getByLabel("コメント", { exact: true })
       .fill("新版の確認コメント");
