@@ -1,5 +1,7 @@
 # 公開準備の検証記録
 
+配信運用は[現行手順](cloudflare-pages.md)を優先します。未mergeはpreview専用、本番はCI成功済みmainのみです。以下の配信・承認状況は各検証時点の履歴です。
+
 確認日：2026-12-19。初期実装を統合した main を基点に、公開用ビルド・ヘッダー/アカウント・SP入力を検証しました。
 
 - TypeScript、ESLint、unit 24件、依存境界2件と50 production modulesの循環検査、cloud env検査が成功。

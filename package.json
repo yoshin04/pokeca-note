@@ -22,7 +22,7 @@
     "test:architecture": "node --test scripts/architecture-rules.test.mjs && node scripts/check-module-graph.mjs",
     "build:pages": "node scripts/build-pages.mjs",
     "audit:pages": "node scripts/check-pages-dist.mjs",
-    "test:pages-build": "node --test scripts/pages-build.test.mjs",
+    "test:pages-build": "node --test scripts/pages-build.test.mjs && node --test scripts/deploy-pages.test.mjs",
     "deploy:production": "node scripts/deploy-pages.mjs"
   },
   "keywords": [],
