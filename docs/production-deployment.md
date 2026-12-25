@@ -167,3 +167,25 @@ schemaは既存pokecaのref・プロジェクト名を再照合し、既適用mi
 型/lint/architecture、unit41件、全13 SQL260条件、ローカルSP/PCの削除・選択レビュー・XSS表示7件が成功。本番静的assetを使う375/1440pxの選択投稿失敗保持・再試行・引用移動・旧固定版削除・Enter抑止・削除中連打防止2件と、Auth/callback/会員状態7件の計9件も成功し、SP/PCの実スクリーンショットを目視しました。公開本人資料の作成・投稿・削除は行わず、Auth/REST/Storageはブラウザfixtureへ隔離しています。実スマホの長押しハンドル、OS IME、実Google同意、実支援技術での読み上げは未検証です。
 
 直前の機能別rollback先は削除版 [f011087c](https://f011087c.pokeca-note.pages.dev)、source `641f3b0`。Pages rollbackでもDBの投稿済みレビュー・権限・削除保護表を維持します。選択レビュー停止時は新UIの配信を戻し、投稿記録をdropしません。無料Pagesの既存projectを使用し、課金、domain、Auth provider、既存会員の権限は変更していません。
+
+## 削除・選択レビュー・座学辞書のmain配信（2026-12-25）
+
+本人のマージ・デプロイ承認に基づき、PR #10 → #11 → #12を依存順にマージしました。各head/base、成功した全checks、未解決review threadなしを再確認し、head SHAを固定してmergeしました。#11/#12は前段merge後にbaseをmainへ変更してmainを取り込み、内容が従前headと一致することと、新headのCI両job成功を確認しています。未マージの文書PR #7/#9は変更・マージしていません。
+
+| PR | merge commit |
+| --- | --- |
+| [#10 所有者削除・公開診断](https://github.com/yoshin04/pokeca-note/pull/10) | `25084844c142de769c36cef9b5dd3898644d1468` |
+| [#11 選択文章レビュー](https://github.com/yoshin04/pokeca-note/pull/11) | `379d6cd1851d35d0cd9f462ddac0d3d994db6df3` |
+| [#12 使用デッキの座学辞書](https://github.com/yoshin04/pokeca-note/pull/12) | `eef7536d39411da24ca509635fffb39c6c8db7e9` |
+
+最終main・配信sourceは `eef7536d39411da24ca509635fffb39c6c8db7e9`。[main CI](https://github.com/yoshin04/pokeca-note/actions/runs/51615210003)の型/lint/unit/buildと隔離DB/RLS/Storageの両jobが成功しました。unit47件、辞書を含むbrowser21件、SQL13ファイル260条件、参照共有/Storage/会員HTTP統合、実DB browser17件が成功。任意の画像資材2件と実LAN1件は環境がなくskipです。
+
+既存の無料静的Pages projectへProduction/mainとして配信しました。本番は [pokeca-note.pages.dev](https://pokeca-note.pages.dev)、固定deploymentは [23770ee0](https://23770ee0.pokeca-note.pages.dev)、deployment IDは `23770ee0-32b6-4c55-aad2-c816d3b47561` です。公開JSは `index-3o0LPrCL.js`、CSSは `index-CcaaGfZi.css`。本番と固定版のHTML/JS/CSSが監査済みdistとbyte単位で一致し、CSP・nosniff・frame拒否・cache設定、callbackの200/path/query保持とno-storeを確認しました。Pagesのproduction branch指定は `main` で、配信メタデータのcommitも上記全SHAです。
+
+本番URLでAuth/REST/Storageを架空fixtureへ隔離し、320/375/1440pxで使用系統索引→型→相手系統、履歴、旧固定版の所有者削除、本文選択レビューの失敗再試行と引用位置保持を確認しました。Auth gate/callbackを含め公開後10件が成功しています。本番の本人資料・会員に試験の投稿・削除を行っていません。匿名の資料/デッキ種類/練習/profiles/threads/comments/参照共有と本文画像一覧でも行・物件が露出しないことを確認しました。
+
+cloud専用buildのenv隔離、source/dist監査、取得済みreachable履歴549 blobsの秘密パターン監査（一致0）を実施しました。これはheuristic検査であり、未知の秘密が存在しない証明ではありません。クラウドDBはread-onlyで、削除・レビューmigration記録、削除表/RPC、レビューRPCのsecurity invoker、匿名RPC実行拒否を確認しました。既適用の `202612240001` / `202612240002` を再適用せず、schema/資料/画像/コメント/会員/Auth設定は変更していません。Dockerの強制停止、課金・プラン・ドメイン・Workers/Functions/R2の変更はありません。
+
+rollback先は直前の固定deployment [7c61136c](https://7c61136c.pokeca-note.pages.dev)（ID `7c61136c-33ed-4151-aec9-2b2e0f7ed829`、source `c616e630adddda6a1a75f0ef257e0b97d221a524`）です。静的配信だけを戻し、既存DB、削除ID墓標、本文・画像・レビューを巻き戻しません。
+
+削除PR #10はmainへマージ・配信済みで、通常座学と旧固定共有版の所有者削除を含みます。一覧からの削除UIと本文URLのブックマーク表示は後続依頼であり、今回のmain配信には含めません。実クラウド本人資料の分類分布、物理スマホ、実Google同意、任意画像資材/実LANは未検証です。
