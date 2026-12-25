@@ -228,8 +228,6 @@ for (const width of [320, 375, 1440])
         exact: true,
       }),
     ).toBeVisible();
-    // Explicit confirmation and cancellation are distinct intentional actions beyond the duplicate-click guard.
-    await page.waitForTimeout(750);
     await page
       .getByRole("button", { name: "自分の確認済みを取り消す", exact: true })
       .click();

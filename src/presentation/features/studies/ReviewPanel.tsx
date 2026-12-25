@@ -79,7 +79,6 @@ export function ReviewPanel({
   const context = contexts.find(
     (c) => (c.practiceId ?? "") === practiceContext,
   );
-  const reviewActions = useRef(new Map<string, number>());
   const replies = useRef(
     new Map<string, { fingerprint: string; id: string }>(),
   );
@@ -305,13 +304,12 @@ export function ReviewPanel({
                 </p>
                 <Button
                   disabled={pending}
-                  onClick={() => {
-                    const key = `${practiceContext}/${d.content_version}`;
-                    if (
-                      Date.now() - (reviewActions.current.get(key) ?? 0) <
-                      700
-                    )
-                      return;
+                  onKeyDown={(event) => {
+                    if (event.repeat && ["Enter", " "].includes(event.key))
+                      event.preventDefault();
+                  }}
+                  onClick={(event) => {
+                    if (event.detail > 1) return;
                     void run(async () => {
                       await rpc("set_study_review", {
                         target: d.id,
@@ -319,7 +317,6 @@ export function ReviewPanel({
                         expected_version: d.content_version,
                         reviewed: !context.reviewed,
                       });
-                      reviewActions.current.set(key, Date.now());
                       await refresh();
                     });
                   }}
