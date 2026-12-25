@@ -342,6 +342,16 @@ test("real REST notification pages survive 1000 read rows, ties, new arrivals an
     await browser
       .getByRole("button", { name: "この会話を更新", exact: true })
       .click();
+    await expect
+      .poll(() =>
+        browser.evaluate(() => ({
+          active: document.activeElement?.id || document.activeElement?.tagName,
+          dialogOpen: document
+            .querySelector('dialog[aria-label="座学へのコメント"]')
+            ?.hasAttribute("open"),
+        })),
+      )
+      .toEqual({ active: "notification-unavailable", dialogOpen: true });
     await expect(
       browser.getByRole("alert").filter({
         hasText: "通知先の会話が削除されたか、閲覧できなくなりました。",

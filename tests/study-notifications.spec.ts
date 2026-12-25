@@ -397,6 +397,7 @@ test("notification opens its exact comment beyond the global comments limit and 
     ),
   ).toBeVisible();
   await expect(comment).toHaveCount(0);
+  await expect(page.locator("#notification-comment-deleted")).toBeFocused();
   await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem("pokeca-demo-v1")!);
     s.threads = [];
