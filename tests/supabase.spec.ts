@@ -912,6 +912,8 @@ for (const width of [1440, 375])
         fullPage: true,
       });
       await page.reload();
+      // The restored members route starts its own directory action; wait before testing account operations.
+      await expect(page.getByRole("status")).toHaveText("完了しました");
       await page.getByRole("button", { name: "プロフィールメニュー" }).click();
       await expect(
         page
