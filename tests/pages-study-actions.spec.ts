@@ -278,16 +278,13 @@ for (const width of [320, 375, 1440])
       .getByRole("button", { name: "この座学を削除", exact: true })
       .click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog).toContainText("検証用の共有先");
+    await expect(dialog).toContainText("元の座学や他のコピーは残ります。");
     await page.screenshot({
       path: `test-results/pages-list-delete-dialog-${width}.png`,
     });
-    await dialog.getByLabel("削除の影響を確認しました").check();
     await dialog.press("Enter");
     expect(deletionAttempts).toBe(0);
-    await dialog
-      .getByRole("button", { name: "削除を確定", exact: true })
-      .click();
+    await dialog.getByRole("button", { name: "確定", exact: true }).click();
     await expect(
       dialog.getByRole("button", { name: "削除中…", exact: true }),
     ).toBeDisabled();

@@ -100,7 +100,9 @@ for (const width of [375, 1440]) {
     await page
       .getByLabel("コメント", { exact: true })
       .fill("この練習回のレビュー");
-    await page.getByRole("combobox", { name: "コメント・確認の共有先" }).click();
+    await page
+      .getByRole("combobox", { name: "コメント・確認の共有先" })
+      .click();
     await page
       .getByRole("option", { name: "終了済みの練習の参加者", exact: true })
       .click();
@@ -140,21 +142,16 @@ for (const width of [375, 1440]) {
       .click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("参照共有の原本");
-    await expect(
-      dialog.getByRole("button", { name: "削除を確定" }),
-    ).toBeDisabled();
-    await dialog.getByRole("button", { name: "取消" }).click();
+    await expect(dialog.getByRole("button", { name: "確定" })).toBeEnabled();
+    await dialog.getByRole("button", { name: "キャンセル" }).click();
     await expect(dialog).not.toBeVisible();
     await page
       .getByRole("button", { name: "この座学を削除", exact: true })
       .click();
-    await dialog.getByLabel("削除の影響を確認しました").check();
     await dialog.press("Enter");
     await expect(dialog).toBeVisible();
     await page.screenshot({ path: `test-results/delete-${width}.png` });
-    await dialog
-      .getByRole("button", { name: "削除を確定", exact: true })
-      .click();
+    await dialog.getByRole("button", { name: "確定", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: "参照共有の原本", exact: true }),
     ).toHaveCount(0);
