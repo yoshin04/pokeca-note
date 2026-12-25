@@ -181,6 +181,7 @@ export function App() {
                 ? "pending"
                 : error === "完了しました" ||
                     error === "保存しました" ||
+                    error === "保存しました。次の座学を書けます。" ||
                     error === "最新の閲覧権限と資料を取得しました"
                   ? "success"
                   : "error"
