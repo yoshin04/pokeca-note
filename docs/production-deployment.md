@@ -115,6 +115,25 @@ cloudは既存の明示対象pokecaをref・プロジェクト名・schema履歴
 
 ローカルDockerは本人承認の通常再起動・quit・対象を照合したSIGTERM一回後もbackendが残り復旧不能だった。強制kill/prune/reset/他project削除はせず、pokeca専用データ整理も未実施。source/env/OAuth設定/本番鍵は保持し、local Auth/sessionを初期化していない。PC/LANの実DB利用再開はDocker復旧が必要。検証は隔離CIで完了し、cloudを試験用DBには使っていない。
 
+## main統合後の配信（2026-12-21）
+
+本人の「マージしてデプロイ」承認後、各PRの最新head・成功checks・未解決reviewなし・競合なし・baseを再照合し、次の順でheadを固定してmergeした。前段のmerge後に次PRのbaseをmainへ変更し、残る差分とCIを再確認した。branchは削除していない。
+
+| PR | merge commit |
+| --- | --- |
+| [#4 レギュレーション・メガ](https://github.com/yoshin04/pokeca-note/pull/4) | `bddd286d28b98655a4e1fab42b04122380c6ff8a` |
+| [#5 明示保存・保存前画像](https://github.com/yoshin04/pokeca-note/pull/5) | `ae539274219dfd0d063631c46b380560c34eb3b8` |
+| [#6 原本参照共有](https://github.com/yoshin04/pokeca-note/pull/6) | `c27490bc4befee12157172e5cd4847fc99da2a08` |
+
+最終main `c27490bc4befee12157172e5cd4847fc99da2a08` の[push CI](https://github.com/yoshin04/pokeca-note/actions/runs/50730015566)は両job成功。unit37件、型/lint/依存境界/build/公開source・設定隔離、明示保存と参照共有のbrowser7件、DB11ファイル220 assertions、Auth/REST/Storage統合、実DB browser17件が成功した。任意のローカル画像資材2件と実LAN1件はskip。mainのtreeはmerge前の検証済みPR #6 headとも一致した。
+
+cleanなmainからcloud専用buildを実行し、静的5ファイルのdist監査後に既存無料PagesへDirect Uploadした。CLIへ渡した配信commitは上記の最終main全SHAで、CloudflareのProduction/mainのsource表示とも一致した。本番は[https://pokeca-note.pages.dev/](https://pokeca-note.pages.dev/)、固定deploymentは[688d45a7](https://688d45a7.pokeca-note.pages.dev)、deployment IDは `688d45a7-35b2-447a-9f22-1327b513290c`。
+
+配信後の公開HTML/JS/CSSはmainからの監査済みdistとbyte一致した。assetは `index-0poUyu-e.js` / `index-DSHyWamR.css`。CSP・nosniff・root/callbackのno-store、`/auth/callback` の200とパス保持を確認した。本番browser12件で320/375/1440pxの画像初回保存→参照共有→同じ原本の再編集→共有解除、Auth/callback/会員表示、実CSV/PNGのメガ候補・画像・保存再編集を確認し、SP/PCの撮影画面を実見した。Auth/REST/Storageは架空fixtureへ隔離し、本人資料へ試験データを書いていない。実クラウド匿名23条件（17テーブル・4RPC・2Storage一覧）は空または拒否だった。
+
+schemaは既存pokecaのref・プロジェクト名を再照合し、既適用migrationのchecksum/RLS/Storage/review等14条件をread-onlyで再監査した。追加適用やrollbackは不要で実施していない。既存の資料・コピー・画像・会員の削除、Auth/課金設定変更、Docker停止、PC再起動は行っていない。Functions/Workers/R2/独自domainや有料プランは追加していない。
+
+直前の正常productionは[850bc0e7](https://850bc0e7.pokeca-note.pages.dev)、source `5541138841164742a97976656241dc3d9cbbdfdb`、deployment ID `850bc0e7-ee17-4e62-8df1-9ea76082740f`。保持されていればCloudflare PagesのDeploymentsからその静的配信へRollbackできる。DB/grant/回別レビュー/画像回収記録を巻き戻したり削除したりしない。実スマホ/OS IME/本人Google同意・実会員資料による一連の操作は未検証で、ブラウザfixtureおよび隔離DB試験と区別する。signed URLの期限内残存、既取得内容のcache、約973KBのchunk警告、既知のローカルDocker未復旧は継続する。
 ## 所有者削除・公開診断（2026-12-24）
 
 [PR #10](https://github.com/yoshin04/pokeca-note/pull/10)のsource `641f3b0a28dc3be3d4d0b6cae267e83dffe1a608` を本番 [pokeca-note.pages.dev](https://pokeca-note.pages.dev/) へ反映。固定deploymentは [f011087c](https://f011087c.pokeca-note.pages.dev)、assetは `index-KfoVo2ak.js` / `index-7TvYf_Ww.css`。本番HTML/JS/CSSのbyteが監査済みbuildと一致。CIの型/lint/unit/buildおよび隔離DB/RLS/Storage両jobは成功。Git mainはmergeしていません。
