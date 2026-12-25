@@ -22,7 +22,7 @@ export function createSupabaseRepository(
       let query = db
         .from("study_notifications")
         .select(
-          "id,document_id,kind,created_at,read_at,document:documents(id,title),thread:threads(practice_id,practice:practices(title))",
+          "id,document_id,thread_id,comment_id,kind,created_at,read_at,document:documents(id,title),thread:threads(practice_id,practice:practices(title))",
         )
         .eq("recipient", userId)
         .order("created_at", { ascending: false })
@@ -46,6 +46,8 @@ export function createSupabaseRepository(
       type Row = {
         id: string;
         document_id: string;
+        thread_id: string;
+        comment_id: string;
         kind: "comment" | "reply";
         created_at: string;
         read_at: string | null;
@@ -61,6 +63,8 @@ export function createSupabaseRepository(
       const items: StudyNotification[] = page.map((n) => ({
         id: n.id,
         documentId: n.document_id,
+        threadId: n.thread_id,
+        commentId: n.comment_id,
         documentTitle: n.document?.title ?? "座学",
         practiceTitle: n.thread?.practice_id
           ? (n.thread.practice?.title ?? "練習回")
@@ -80,16 +84,65 @@ export function createSupabaseRepository(
             : undefined,
       };
     };
-  const notificationStudy: StudyNotificationReader["notificationStudy"] =
-    async (id) => {
+  const notificationConversation: StudyNotificationReader["notificationConversation"] =
+    async (target) => {
+      const [document, thread] = await Promise.all([
+        db
+          .from("documents")
+          .select("*")
+          .eq("id", target.documentId)
+          .maybeSingle(),
+        db
+          .from("threads")
+          .select("*")
+          .eq("id", target.threadId)
+          .eq("document_id", target.documentId)
+          .maybeSingle(),
+      ]);
+      if (document.error) throw document.error;
+      if (thread.error) throw thread.error;
+      if (!document.data || !thread.data) return { status: "unavailable" };
       const { data, error } = await db
-        .from("documents")
+        .from("comments")
         .select("*")
-        .eq("id", id)
-        .single();
+        .eq("thread_id", target.threadId)
+        .in("id", [
+          target.commentId,
+          ...(target.replyId ? [target.replyId] : []),
+        ]);
       if (error) throw error;
-      return data as StoredRecord;
+      const comments = (data ?? []) as StoredRecord[];
+      return {
+        status: "available",
+        document: document.data as StoredRecord,
+        thread: thread.data as StoredRecord,
+        comment: comments.find((c) => c.id === target.commentId),
+        reply: comments.find((c) => c.id === target.replyId),
+      };
     };
+  const threadComments: StudyNotificationReader["threadComments"] = async ({
+    threadId,
+    before,
+  }) => {
+    let query = db
+      .from("comments")
+      .select("*")
+      .eq("thread_id", threadId)
+      .order("id", { ascending: false });
+    if (before) {
+      if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(before))
+        throw Error("会話の読込位置が無効です。更新してください。");
+      query = query.lt("id", before);
+    }
+    const { data, error } = await query.limit(notificationPageSize + 1);
+    if (error) throw error;
+    const raw = (data ?? []) as StoredRecord[],
+      items = raw.slice(0, notificationPageSize);
+    return {
+      items,
+      next: raw.length > notificationPageSize ? items.at(-1)?.id : undefined,
+    };
+  };
   async function save(table: string, row: Record<string, unknown>) {
     if (table === "deck_types" && row.representative_pokemon !== undefined)
       validatePokemonChoices(row.representative_pokemon);
@@ -153,6 +206,7 @@ export function createSupabaseRepository(
     rpc,
     localId,
     studyNotifications,
-    notificationStudy,
+    notificationConversation,
+    threadComments,
   };
 }

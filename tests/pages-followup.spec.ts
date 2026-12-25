@@ -222,6 +222,11 @@ for (const width of [320, 375, 1440])
         practice_plans: plans,
         practice_studies: grants,
       };
+      if (
+        path.endsWith("/threads") &&
+        new URL(route.request().url()).searchParams.has("id")
+      )
+        return route.fulfill({ json: tables.threads[0] });
       return route.fulfill({
         json: tables[path.split("/").at(-1) ?? ""] ?? [],
       });
@@ -235,6 +240,8 @@ for (const width of [320, 375, 1440])
       .getByRole("button", { name: "座学を開く", exact: true })
       .click();
     await expect(page.locator(".tiptap")).toContainText("確認する本文");
+    await expect(page.locator("#comment-comment")).toBeFocused();
+    await expect(page.locator("#comment-comment")).toHaveText("届いたコメント");
     await page.goto(base + "/#/notifications");
     await page.getByRole("button", { name: "既読にする", exact: true }).click();
     await expect(

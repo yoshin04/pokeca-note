@@ -1,12 +1,16 @@
 import { test, expect } from "@playwright/test";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { setTimeout as delay } from "node:timers/promises";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { createSupabaseRepository } from "../src/infrastructure/supabaseRepository";
 import type { StudyNotification } from "../src/application/notifications/study-notifications";
 
-test("real REST notification pages survive 1000 read rows, ties, new arrivals and read changes", async () => {
+test("real REST notification pages survive 1000 read rows, ties, new arrivals and read changes", async ({
+  page: browser,
+}) => {
+  test.setTimeout(120000);
   const status = JSON.parse(
     process.env.POKECA_LOCAL_STATUS_FILE
       ? readFileSync(process.env.POKECA_LOCAL_STATUS_FILE, "utf8")
@@ -21,6 +25,10 @@ test("real REST notification pages survive 1000 read rows, ties, new arrivals an
   const options = { auth: { persistSession: false, autoRefreshToken: false } };
   const admin = createClient(status.API_URL, status.SERVICE_ROLE_KEY, options);
   const ids: string[] = [];
+  let server: ChildProcess | undefined;
+  const sharedDocument = randomUUID(),
+    practiceA = randomUUID(),
+    practiceB = randomUUID();
   const documentId = randomUUID(),
     threadId = randomUUID();
   const checked = async <T>(
@@ -60,14 +68,33 @@ test("real REST notification pages survive 1000 read rows, ties, new arrivals an
         kind: "video",
         scope: "private",
         environment_id: "00000000-0000-0000-0000-000000000001",
-        body: {},
-        plain: "fixture",
+        body: {
+          type: "doc",
+          content: [
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: "Quote fixture" }],
+            },
+          ],
+        },
+        plain: "Quote fixture",
+        metadata: { unifiedBodyVersion: 1, deckTypeVersion: 1 },
       }),
     );
     await checked(
-      admin
-        .from("threads")
-        .insert({ id: threadId, document_id: documentId, author: ids[1] }),
+      admin.from("threads").insert({
+        id: threadId,
+        document_id: documentId,
+        author: ids[1],
+        anchor: {
+          documentId,
+          revision: 1,
+          from: 0,
+          to: 13,
+          text: "Quote fixture",
+          quote: "Quote fixture",
+        },
+      }),
     );
     await checked(
       admin.from("comments").insert(
@@ -107,6 +134,79 @@ test("real REST notification pages survive 1000 read rows, ties, new arrivals an
     expect(page.items[0].documentTitle).toBe("Pagination fixture");
     expect(page.next).toBeUndefined();
     const latestId = page.items[0].id;
+    // Start only our own local app; never connect this regression to a cloud project.
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(([key]) => !key.startsWith("VITE_")),
+    );
+    server = spawn(
+      "node",
+      [
+        "node_modules/vite/bin/vite.js",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "5197",
+        "--strictPort",
+        "--bypass-lock",
+      ],
+      {
+        cwd: process.cwd(),
+        env: {
+          ...env,
+          VITE_DATA_MODE: "supabase",
+          VITE_SUPABASE_URL: status.API_URL,
+          VITE_SUPABASE_ANON_KEY: status.ANON_KEY,
+        },
+        stdio: "ignore",
+      },
+    );
+    let ready = false;
+    for (let attempt = 0; attempt < 100; attempt++) {
+      try {
+        if ((await fetch("http://127.0.0.1:5197")).ok) {
+          ready = true;
+          break;
+        }
+      } catch {
+        /* only our local server */
+      }
+      await delay(100);
+    }
+    expect(ready).toBe(true);
+    await browser.setViewportSize({ width: 375, height: 900 });
+    await browser.addInitScript(
+      ({ key, session }) => localStorage.setItem(key, JSON.stringify(session)),
+      {
+        key: `sb-${new URL(status.API_URL).hostname.split(".")[0]}-auth-token`,
+        session: login.data.session,
+      },
+    );
+    await browser.goto("http://127.0.0.1:5197");
+    await browser.getByRole("button", { name: "プロフィールメニュー" }).click();
+    await browser
+      .getByRole("button", { name: "お知らせ", exact: true })
+      .click();
+    await browser
+      .locator(`#notification-${latestId}`)
+      .getByRole("button", { name: "座学を開く", exact: true })
+      .click();
+    const targetComment = browser.locator(`#comment-${latestComment}`);
+    await expect(targetComment).toHaveText("latest unread");
+    await expect(targetComment).toBeFocused();
+    await expect(targetComment).toBeInViewport();
+    await expect
+      .poll(() => browser.evaluate(() => CSS.highlights.has("review-target")))
+      .toBe(true);
+    await checked(
+      admin.from("threads").update({ resolved: true }).eq("id", threadId),
+    );
+    await browser
+      .getByRole("button", { name: "この会話を更新", exact: true })
+      .click();
+    await expect(targetComment).toBeVisible();
+    await expect(
+      browser.getByText("この会話は解決済みです。", { exact: false }),
+    ).toBeVisible();
     const comments = Array.from({ length: 120 }, () => ({
       id: randomUUID(),
       thread_id: threadId,
@@ -200,8 +300,207 @@ test("real REST notification pages survive 1000 read rows, ties, new arrivals an
         })
       ).items[0].id,
     ).toBe(seen);
+    await browser
+      .getByRole("button", { name: "この会話を更新", exact: true })
+      .click();
+    await expect(targetComment).toBeVisible();
+    const firstComments = await repository.threadComments({ threadId });
+    expect(firstComments.items).toHaveLength(50);
+    const cursor = firstComments.next!;
+    await checked(admin.from("comments").delete().eq("id", cursor));
+    const following = await repository.threadComments({
+      threadId,
+      before: cursor,
+    });
+    expect(following.items).toHaveLength(50);
+    expect(following.items.every((c) => c.id < cursor)).toBe(true);
+    expect(
+      following.items.some((c) =>
+        firstComments.items.some((old) => old.id === c.id),
+      ),
+    ).toBe(false);
+    await checked(admin.from("comments").delete().eq("id", latestComment));
+    await browser
+      .getByRole("button", { name: "この会話を更新", exact: true })
+      .click();
+    await expect(
+      browser.getByText(
+        "通知のコメントは削除されています。現在読める会話を表示します。",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(targetComment).toHaveCount(0);
+    await checked(admin.from("threads").delete().eq("id", threadId));
+    await browser
+      .getByRole("button", { name: "この会話を更新", exact: true })
+      .click();
+    await expect(
+      browser.getByRole("alert").filter({
+        hasText: "通知先の会話が削除されたか、閲覧できなくなりました。",
+      }),
+    ).toBeFocused();
+    // One shared original, two round-specific conversations: membership in A never grants B.
+    await checked(
+      admin
+        .from("practices")
+        .insert(
+          [practiceA, practiceB].map((id) => ({
+            id,
+            owner: ids[1],
+            title: "Context fixture",
+            starts: "2035-01-01",
+            ends: "2035-01-02",
+            environment_id: "00000000-0000-0000-0000-000000000001",
+          })),
+        ),
+    );
+    await checked(
+      admin.from("participants").insert([
+        { practice_id: practiceA, user_id: ids[0] },
+        { practice_id: practiceA, user_id: ids[1] },
+        { practice_id: practiceB, user_id: ids[1] },
+      ]),
+    );
+    await checked(
+      admin
+        .from("documents")
+        .insert({
+          id: sharedDocument,
+          owner: ids[1],
+          title: "Shared context",
+          kind: "video",
+          scope: "private",
+          environment_id: "00000000-0000-0000-0000-000000000001",
+          body: {
+            type: "doc",
+            content: [
+              {
+                type: "paragraph",
+                content: [{ type: "text", text: "shared body" }],
+              },
+            ],
+          },
+          plain: "shared body",
+          metadata: { unifiedBodyVersion: 1, deckTypeVersion: 1 },
+        }),
+    );
+    await checked(
+      admin
+        .from("practice_studies")
+        .insert(
+          [practiceA, practiceB].map((practice_id) => ({
+            practice_id,
+            document_id: sharedDocument,
+            shared_by: ids[1],
+          })),
+        ),
+    );
+    const threadA = randomUUID(),
+      threadB = randomUUID(),
+      commentA = randomUUID(),
+      commentB = randomUUID();
+    await checked(
+      admin.from("threads").insert([
+        {
+          id: threadA,
+          document_id: sharedDocument,
+          practice_id: practiceA,
+          author: ids[0],
+        },
+        {
+          id: threadB,
+          document_id: sharedDocument,
+          practice_id: practiceB,
+          author: ids[1],
+        },
+      ]),
+    );
+    await checked(
+      admin
+        .from("comments")
+        .insert({
+          thread_id: threadA,
+          author: ids[0],
+          body: "recipient participates",
+        }),
+    );
+    await checked(
+      admin.from("comments").insert([
+        {
+          id: commentA,
+          thread_id: threadA,
+          author: ids[1],
+          body: "visible round A reply",
+        },
+        {
+          id: commentB,
+          thread_id: threadB,
+          author: ids[1],
+          body: "secret round B reply",
+        },
+      ]),
+    );
+    const targetA = {
+      documentId: sharedDocument,
+      threadId: threadA,
+      commentId: commentA,
+    };
+    const targetB = {
+      documentId: sharedDocument,
+      threadId: threadB,
+      commentId: commentB,
+    };
+    expect((await repository.notificationConversation(targetA)).status).toBe(
+      "available",
+    );
+    expect((await repository.notificationConversation(targetB)).status).toBe(
+      "unavailable",
+    );
+    expect(
+      (await repository.threadComments({ threadId: threadB })).items,
+    ).toHaveLength(0);
+    const noticeA = await checked(
+      member
+        .from("study_notifications")
+        .select("id")
+        .eq("comment_id", commentA)
+        .single(),
+    );
+    await browser.goto("http://127.0.0.1:5197");
+    await browser.getByRole("button", { name: "プロフィールメニュー" }).click();
+    await browser
+      .getByRole("button", { name: "お知らせ", exact: true })
+      .click();
+    await browser
+      .locator(`#notification-${noticeA.id}`)
+      .getByRole("button", { name: "座学を開く", exact: true })
+      .click();
+    await expect(browser.locator(`#comment-${commentA}`)).toBeVisible();
+    await expect(
+      browser.getByText("secret round B reply", { exact: true }),
+    ).toHaveCount(0);
+    await checked(
+      admin
+        .from("practice_studies")
+        .delete()
+        .eq("document_id", sharedDocument)
+        .eq("practice_id", practiceA),
+    );
+    await browser
+      .getByRole("button", { name: "この会話を更新", exact: true })
+      .click();
+    await expect(browser.locator(`#comment-${commentA}`)).toHaveCount(0);
+    expect((await repository.notificationConversation(targetA)).status).toBe(
+      "unavailable",
+    );
   } finally {
-    await checked(admin.from("documents").delete().eq("id", documentId));
+    server?.kill();
+    await checked(
+      admin.from("documents").delete().in("id", [documentId, sharedDocument]),
+    );
+    await checked(
+      admin.from("practices").delete().in("id", [practiceA, practiceB]),
+    );
     for (const id of ids) {
       await checked(admin.auth.admin.deleteUser(id));
     }

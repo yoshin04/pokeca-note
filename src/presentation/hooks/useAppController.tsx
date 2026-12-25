@@ -1,3 +1,7 @@
+import type {
+  NotificationTarget,
+  NotificationView,
+} from "../../application/notifications/study-notifications";
 import { BookmarkParagraph } from "../features/studies/BookmarkParagraph";
 import { userMessage } from "../violationMessages";
 import { useEditor } from "@tiptap/react";
@@ -24,7 +28,7 @@ export function useAppController() {
     demo,
     connected,
     list,
-    notificationStudy,
+    notificationConversation,
     save,
     rpc,
     shareSnapshot,
@@ -62,6 +66,8 @@ export function useAppController() {
     [adminFormat, setAdminFormat] = useState("スタンダード");
   const [deckQuery, setDeckQuery] = useState("");
   const authUserRef = useRef(user);
+  const notificationTarget = useRef<NotificationTarget | undefined>(undefined);
+  const [notificationView, setNotificationView] = useState<NotificationView>();
   const loadedRoute = useRef("");
   const editor = useEditor({
     extensions: [
@@ -144,19 +150,25 @@ export function useAppController() {
         "認証セッションが失効しました。もう一度ログインしてください。",
       );
     }
-    if (selected?.id) {
+    const target = notificationTarget.current;
+    if (
+      target &&
+      selected?.id === target.documentId &&
+      ["study-detail", "study-edit"].includes(page)
+    ) {
+      const conversation = await notificationConversation(target);
+      if (
+        notificationTarget.current !== target ||
+        (connected && requestedUser !== authUserRef.current)
+      )
+        return;
+      setNotificationView({ target, conversation });
       const documents = rows[names.indexOf("documents")];
-      if (!documents.some((d) => d.id === selected.id)) {
-        try {
-          documents.push(await notificationStudy(selected.id));
-        } catch (error) {
-          const code =
-            error && typeof error === "object" && "code" in error
-              ? String(error.code)
-              : "";
-          if (!["PGRST116", "42501"].includes(code)) throw error;
-        }
-      }
+      if (
+        conversation.status === "available" &&
+        !documents.some((d) => d.id === target.documentId)
+      )
+        documents.push(conversation.document);
     }
     if (connected && requestedUser !== authUserRef.current) return;
     setTables(Object.fromEntries(names.map((n, i) => [n, rows[i]])));
@@ -178,6 +190,8 @@ export function useAppController() {
     const unsubscribe = watchSession((next) => {
       if (authUserRef.current !== next) {
         setTables({});
+        notificationTarget.current = undefined;
+        setNotificationView(undefined);
         setSelected(undefined);
         setEditorText("");
         editor?.commands.clearContent();
@@ -262,6 +276,8 @@ export function useAppController() {
   const role =
     membershipStatus === "active" ? str(ownProfile, "role") : "guest";
   const open = (r?: StoredRecord, readOnly = false) => {
+    notificationTarget.current = undefined;
+    setNotificationView(undefined);
     if (!setPage(readOnly ? "study-detail" : "study-edit", r?.id || "new"))
       return;
     loadedRoute.current =
@@ -278,18 +294,31 @@ export function useAppController() {
     );
     clean();
   };
-  const openNotificationStudy = async (id: string) => {
+  const openNotificationStudy = async (target: NotificationTarget) => {
     const requestedUser = authUserRef.current;
-    const study = await notificationStudy(id);
+    const conversation = await notificationConversation(target);
     if (requestedUser !== authUserRef.current) return;
+    if (conversation.status !== "available")
+      throw Error(
+        "通知先が削除されたか、閲覧できません。お知らせを更新してください。",
+      );
+    open(conversation.document, true);
+    notificationTarget.current = target;
+    setNotificationView({ target, conversation });
     setTables((previous) => ({
       ...previous,
       documents: [
-        ...(previous.documents ?? []).filter((d) => d.id !== study.id),
-        study,
+        ...(previous.documents ?? []).filter((d) => d.id !== target.documentId),
+        conversation.document,
       ],
     }));
-    open(study, true);
+  };
+  const retainNotificationReply = (threadId: string, commentId: string) => {
+    if (notificationTarget.current?.threadId === threadId)
+      notificationTarget.current = {
+        ...notificationTarget.current,
+        replyId: commentId,
+      };
   };
   useEffect(() => {
     if (!["study-edit", "study-detail"].includes(page)) {
@@ -365,6 +394,8 @@ export function useAppController() {
     refresh,
     refreshVersion,
     openNotificationStudy,
+    notificationView,
+    retainNotificationReply,
     rows,
     current,
     ownProfile,

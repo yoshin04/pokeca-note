@@ -1,7 +1,9 @@
+import { useNotificationComments } from "./useNotificationComments";
+import type { NotificationView } from "../../../application/notifications/study-notifications";
 import { userMessage } from "../../violationMessages";
 import { useCommentPane } from "./useCommentPane";
 import type { ReviewTarget } from "./reviewTargets";
-import { useState, useRef, useEffect, useContext } from "react";
+import { useState, useRef, useEffect, useContext, useMemo } from "react";
 import type { Editor } from "@tiptap/react";
 import { SelectionToolbar } from "../../../shared/ui/SelectionToolbar";
 import { selectionAnchor, anchorPositions } from "./selectionAnchor";
@@ -22,6 +24,9 @@ import {
   sceneText,
 } from "../../../domain/studies/review-anchor";
 type Props = {
+  notificationView?: NotificationView;
+  refreshVersion?: number;
+  retainNotificationReply?: (thread: string, comment: string) => void;
   editor: Editor | null;
   document: StoredRecord;
   threads: StoredRecord[];
@@ -35,6 +40,9 @@ type Props = {
   bodyQuote: () => string;
 };
 export function ReviewPanel({
+  notificationView,
+  refreshVersion = 0,
+  retainNotificationReply,
   editor,
   document: d,
   threads,
@@ -48,6 +56,39 @@ export function ReviewPanel({
   bodyQuote,
 }: Props) {
   const pane = useCommentPane();
+  const conversation = notificationView?.conversation;
+  const focusedThread =
+    conversation?.status === "available" ? conversation.thread : undefined;
+  const notificationComments = useNotificationComments(
+    user,
+    focusedThread?.id,
+    refreshVersion,
+  );
+  const reviewThreads = useMemo(
+    () =>
+      notificationView
+        ? [
+            ...threads.filter((t) => t.id !== notificationView.target.threadId),
+            ...(focusedThread ? [focusedThread] : []),
+          ]
+        : threads,
+    [threads, notificationView, focusedThread],
+  );
+  const focusedComments =
+    conversation?.status === "available"
+      ? [
+          ...new Map(
+            [
+              conversation.comment,
+              ...notificationComments.items,
+              conversation.reply,
+            ]
+              .filter((c): c is StoredRecord => !!c)
+              .map((c) => [c.id, c]),
+          ).values(),
+        ]
+      : [];
+
   const [commentError, setCommentError] = useState("");
   const run = (action: () => Promise<void>) =>
     runAction(async () => {
@@ -163,7 +204,7 @@ export function ReviewPanel({
   }, [editor, d.id, d.revision, bodyText]);
   useEffect(() => {
     if (!editor) return;
-    const anchors = threads.filter(
+    const anchors = reviewThreads.filter(
       (t) =>
         t.document_id === d.id &&
         !t.scene_id &&
@@ -215,7 +256,15 @@ export function ReviewPanel({
       editor.view.dom.removeEventListener("click", activate);
       CSS.highlights?.delete("review-comments");
     };
-  }, [editor, threads, d.id, d.revision, bodyText, activeThread, pane.open]);
+  }, [
+    editor,
+    reviewThreads,
+    d.id,
+    d.revision,
+    bodyText,
+    activeThread,
+    pane.open,
+  ]);
   const showAnchor = (anchor: Anchor) => {
     if (!editor || !anchorValid(anchor, d.id, Number(d.revision), bodyText))
       return;
@@ -237,6 +286,39 @@ export function ReviewPanel({
       behavior: "smooth",
     });
   };
+  useEffect(() => {
+    if (!notificationView) return;
+    pane.open();
+    setResolved("all");
+    setActiveThread(notificationView.target.threadId);
+    if (conversation?.status === "available" && conversation.thread.anchor)
+      showAnchor(conversation.thread.anchor as Anchor);
+    let active = true;
+    const frame = requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (!active) return;
+        const id =
+          conversation?.status === "available"
+            ? `comment-${conversation.reply?.id ?? conversation.comment?.id ?? ""}`
+            : "notification-unavailable";
+        const target =
+          document.getElementById(id) ??
+          document.getElementById(
+            `comment-thread-${notificationView.target.threadId}`,
+          );
+        target?.scrollIntoView({ block: "center" });
+        target?.focus({ preventScroll: true });
+      }),
+    );
+    return () => {
+      active = false;
+      cancelAnimationFrame(frame);
+    };
+  }, [
+    notificationView?.target.commentId,
+    conversation?.status,
+    conversation?.status === "available" ? conversation.reply?.id : undefined,
+  ]);
   return (
     <>
       <Button className="comment-pane-opener" onClick={pane.open}>
@@ -263,6 +345,16 @@ export function ReviewPanel({
       >
         <section>
           {commentError && <p role="alert">{commentError}</p>}
+          {notificationView && (
+            <>
+              <Button onClick={() => void run(refresh)}>この会話を更新</Button>
+              {conversation?.status === "unavailable" && (
+                <p id="notification-unavailable" tabIndex={-1} role="alert">
+                  通知先の会話が削除されたか、閲覧できなくなりました。
+                </p>
+              )}
+            </>
+          )}
           <div className="comment-pane-header">
             <h2>コメント</h2>
             <Button className="comment-pane-back" onClick={pane.close}>
@@ -465,11 +557,12 @@ export function ReviewPanel({
               <option value="closed">解決済み</option>
             </SelectControl>
           </label>
-          {threads
+          {reviewThreads
             .filter(
               (t) =>
                 t.document_id === d.id &&
-                (resolved === "all" ||
+                (t.id === focusedThread?.id ||
+                  resolved === "all" ||
                   Boolean(t.resolved) === (resolved === "closed")),
             )
             .map((t) => {
@@ -538,11 +631,57 @@ export function ReviewPanel({
                         )}
                     </blockquote>
                   )}
-                  {comments
+                  {t.id === focusedThread?.id && (
+                    <>
+                      <p>
+                        通知のスレッドを表示しています。
+                        {t.resolved ? "この会話は解決済みです。" : ""}
+                      </p>
+                      {conversation?.status === "available" &&
+                        !conversation.comment && (
+                          <p role="note" aria-live="polite">
+                            通知のコメントは削除されています。現在読める会話を表示します。
+                          </p>
+                        )}
+                    </>
+                  )}
+                  {(t.id === focusedThread?.id ? focusedComments : comments)
                     .filter((c) => c.thread_id === t.id)
                     .map((c) => (
-                      <p key={c.id}>{String(c.body)}</p>
+                      <p
+                        key={c.id}
+                        id={`comment-${c.id}`}
+                        tabIndex={-1}
+                        className={
+                          c.id === notificationView?.target.commentId
+                            ? "notification-comment-target"
+                            : undefined
+                        }
+                      >
+                        {String(c.body)}
+                      </p>
                     ))}
+                  {t.id === focusedThread?.id && (
+                    <>
+                      <p aria-live="polite">
+                        この会話のコメント {focusedComments.length}件を表示
+                      </p>
+                      {notificationComments.loading && (
+                        <p>会話を読み込んでいます…</p>
+                      )}
+                      {notificationComments.error && (
+                        <p role="alert">{notificationComments.error}</p>
+                      )}
+                      {notificationComments.next && (
+                        <Button
+                          disabled={notificationComments.loading}
+                          onClick={() => void notificationComments.loadMore()}
+                        >
+                          この会話のほかのコメントを読み込む
+                        </Button>
+                      )}
+                    </>
+                  )}
                   <Form
                     onKeyDown={(event) => {
                       if (
@@ -555,6 +694,7 @@ export function ReviewPanel({
                       e.preventDefault();
                       const f = new FormData(e.currentTarget);
                       const replyForm = e.currentTarget;
+                      let postedReplyId: string | undefined;
                       void run(async () => {
                         if (typeof d.content_version === "number") {
                           const fingerprint = JSON.stringify([
@@ -576,12 +716,17 @@ export function ReviewPanel({
                             request_id: replies.current.get(t.id)!.id,
                             expected_version: d.content_version,
                           });
+                          postedReplyId = replies.current.get(t.id)!.id;
                           replies.current.delete(t.id);
-                        } else
-                          await save("comments", {
+                        } else {
+                          const saved = await save("comments", {
                             thread_id: t.id,
                             body: f.get("body"),
                           });
+                          postedReplyId = saved.id;
+                        }
+                        if (postedReplyId)
+                          retainNotificationReply?.(t.id, postedReplyId);
                         replyForm.reset();
                         await refresh();
                       });
