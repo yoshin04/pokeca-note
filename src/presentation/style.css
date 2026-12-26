@@ -1970,3 +1970,9 @@ dialog li {
 .visibility-badge[data-state="shared"] {
   background: var(--info-surface);
 }
+
+@media (max-width: 360px) {
+  .app-header {
+    padding-inline: 6px;
+  }
+}
