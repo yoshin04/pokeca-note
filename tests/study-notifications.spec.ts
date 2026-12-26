@@ -412,3 +412,28 @@ test("notification opens its exact comment beyond the global comments limit and 
     }),
   ).toBeFocused();
 });
+
+for (const width of [320, 375, 1440])
+  test(`notification shortcut is visible without the account menu ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(base);
+    await page
+      .getByRole("button", { name: "お知らせを開く", exact: true })
+      .click();
+    await expect(page).toHaveURL(/#\/notifications$/);
+    await expect(
+      page.getByRole("heading", { name: "確認待ちの座学", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator(".page-title-row section")).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: `test-results/notification-shortcut-${width}.png`,
+      fullPage: true,
+    });
+  });

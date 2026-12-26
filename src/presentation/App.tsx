@@ -99,28 +99,42 @@ export function App() {
             ◈ ポケカ<span>ノート</span>
           </strong>
           {user ? (
-            <AccountMenu
-              onNotifications={() => setPage("notifications")}
-              name={String(
-                ownProfile?.display_name ?? (demo ? "デモ" : "アカウント"),
+            <div className="header-actions">
+              {membershipStatus === "active" && (
+                <Button
+                  className="notification-shortcut"
+                  aria-label="お知らせを開く"
+                  title="お知らせ"
+                  aria-current={page === "notifications" ? "page" : undefined}
+                  onClick={() => setPage("notifications")}
+                >
+                  <span aria-hidden="true">🔔</span>
+                  <span className="notification-shortcut-text">お知らせ</span>
+                </Button>
               )}
-              status={
-                demo
-                  ? "デモ · この端末内のみ"
-                  : membershipStatus === "pending"
-                    ? "承認待ち"
-                    : membershipStatus === "suspended"
-                      ? "利用停止"
-                      : roleLabel[role] || "確認中"
-              }
-              onRefresh={() =>
-                void run(async () => {
-                  await refresh();
-                  setError("最新の閲覧権限と資料を取得しました");
-                })
-              }
-              onSignOut={demo ? undefined : () => void run(signOut)}
-            />
+              <AccountMenu
+                onNotifications={() => setPage("notifications")}
+                name={String(
+                  ownProfile?.display_name ?? (demo ? "デモ" : "アカウント"),
+                )}
+                status={
+                  demo
+                    ? "デモ · この端末内のみ"
+                    : membershipStatus === "pending"
+                      ? "承認待ち"
+                      : membershipStatus === "suspended"
+                        ? "利用停止"
+                        : roleLabel[role] || "確認中"
+                }
+                onRefresh={() =>
+                  void run(async () => {
+                    await refresh();
+                    setError("最新の閲覧権限と資料を取得しました");
+                  })
+                }
+                onSignOut={demo ? undefined : () => void run(signOut)}
+              />
+            </div>
           ) : (
             <small>チームの座学と練習を、ひとつに</small>
           )}
@@ -234,11 +248,11 @@ export function App() {
             )}
             <div className="page-title-row">
               <h1 className="page-heading">{pageLabel(page)}</h1>
-              {page === "notifications" && <NotificationsPage model={model} />}
               {["studies", "my-studies"].includes(page) && (
                 <Button onClick={() => model.open()}>＋ 座学を書く</Button>
               )}
             </div>
+            {page === "notifications" && <NotificationsPage model={model} />}
             {page === "practices" && (
               <>
                 <label className="format-control">
