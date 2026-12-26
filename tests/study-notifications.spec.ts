@@ -128,8 +128,8 @@ for (const width of [320, 375, 1440])
     await page.getByLabel("未読のお知らせだけ").uncheck();
     await page.getByRole("button", { name: "未読に戻す", exact: true }).click();
     await page
+      .locator('section[aria-labelledby="lgtm-queue-title"]')
       .getByRole("button", { name: "座学を開く", exact: true })
-      .first()
       .click();
     if (width < 1000)
       await page
