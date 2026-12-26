@@ -1,3 +1,4 @@
+import { revealControl } from "./reveal-control";
 import { openConversationContext } from "./conversation-context";
 import { test, expect } from "@playwright/test";
 const base = process.env.POKECA_UI_URL || "http://127.0.0.1:5187";
@@ -53,9 +54,11 @@ for (const width of [375, 1440]) {
       .click();
     await page.getByRole("button", { name: "読む・コメント" }).click();
     const share = page.getByRole("button", {
+      includeHidden: true,
       name: "座学を参加者に共有",
       exact: true,
     });
+    await revealControl(share);
     await share.evaluate((b) => {
       b.click();
       b.click();
@@ -63,6 +66,7 @@ for (const width of [375, 1440]) {
     });
     await expect(
       page.getByRole("button", {
+        includeHidden: true,
         name: "この回の共有を解除（原本は残す）",
       }),
     ).toBeVisible();
@@ -82,7 +86,12 @@ for (const width of [375, 1440]) {
           JSON.parse(localStorage.getItem("pokeca-demo-v1")!).documents.length,
       ),
     ).toBe(1);
-    await page.getByRole("button", { name: "この座学を編集" }).click();
+    await revealControl(
+      page.getByRole("button", { includeHidden: true, name: "この座学を編集" }),
+    );
+    await page
+      .getByRole("button", { includeHidden: true, name: "この座学を編集" })
+      .click();
     await page.locator(".tiptap").fill("原本編集が共有先へ反映される");
     await page.getByRole("button", { name: "保存する", exact: true }).click();
     await expect(page.getByRole("status")).toHaveText("保存しました");
@@ -102,7 +111,7 @@ for (const width of [375, 1440]) {
     await page
       .getByLabel("コメント", { exact: true })
       .fill("この練習回のレビュー");
-    await page.getByRole("button", { name: "全体 / 選択文章へ投稿" }).click();
+    await page.getByRole("button", { name: "コメントを投稿" }).click();
     await expect(
       page.getByText("この練習回のレビュー", { exact: true }),
     ).toBeVisible();
@@ -119,11 +128,21 @@ for (const width of [375, 1440]) {
       await page
         .getByRole("button", { name: "本文へ戻る", exact: true })
         .click();
+    await revealControl(
+      page.getByRole("button", {
+        includeHidden: true,
+        name: "この回の共有を解除（原本は残す）",
+      }),
+    );
     await page
-      .getByRole("button", { name: "この回の共有を解除（原本は残す）" })
+      .getByRole("button", {
+        includeHidden: true,
+        name: "この回の共有を解除（原本は残す）",
+      })
       .click();
     await expect(
       page.getByRole("button", {
+        includeHidden: true,
         name: "この回の共有を解除（原本は残す）",
       }),
     ).toHaveCount(0);
@@ -133,16 +152,38 @@ for (const width of [375, 1440]) {
           JSON.parse(localStorage.getItem("pokeca-demo-v1")!).documents.length,
       ),
     ).toBe(1);
+    await revealControl(
+      page.getByRole("button", {
+        includeHidden: true,
+        name: "この座学を削除",
+        exact: true,
+      }),
+    );
     await page
-      .getByRole("button", { name: "この座学を削除", exact: true })
+      .getByRole("button", {
+        includeHidden: true,
+        name: "この座学を削除",
+        exact: true,
+      })
       .click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("参照共有の原本");
     await expect(dialog.getByRole("button", { name: "確定" })).toBeEnabled();
     await dialog.getByRole("button", { name: "キャンセル" }).click();
     await expect(dialog).not.toBeVisible();
+    await revealControl(
+      page.getByRole("button", {
+        includeHidden: true,
+        name: "この座学を削除",
+        exact: true,
+      }),
+    );
     await page
-      .getByRole("button", { name: "この座学を削除", exact: true })
+      .getByRole("button", {
+        includeHidden: true,
+        name: "この座学を削除",
+        exact: true,
+      })
       .click();
     await dialog.press("Enter");
     await expect(dialog).toBeVisible();

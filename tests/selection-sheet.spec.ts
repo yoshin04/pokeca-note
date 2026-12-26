@@ -1,3 +1,4 @@
+import { revealControl } from "./reveal-control";
 import { expect, test } from "@playwright/test";
 import process from "node:process";
 test.skip(!process.env.POKECA_UI_URL, "Set POKECA_UI_URL to the isolated demo");
@@ -133,8 +134,19 @@ for (const width of [320, 375, 393, 430])
     await page.locator(".tiptap").fill("選択値と再編集を検証する架空の本文。");
     await page.getByRole("button", { name: "保存する", exact: true }).click();
     await expect(page.getByRole("status")).toHaveText("保存しました");
+    await revealControl(
+      page.getByRole("button", {
+        includeHidden: true,
+        name: "この座学を編集",
+        exact: true,
+      }),
+    );
     await page
-      .getByRole("button", { name: "この座学を編集", exact: true })
+      .getByRole("button", {
+        includeHidden: true,
+        name: "この座学を編集",
+        exact: true,
+      })
       .click();
     await expect(used).toContainText(longName);
     await page.getByRole("button", { name: "環境", exact: true }).click();

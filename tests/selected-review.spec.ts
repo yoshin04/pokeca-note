@@ -1,3 +1,4 @@
+import { revealControl } from "./reveal-control";
 import { test, expect } from "@playwright/test";
 const base = process.env.POKECA_UI_URL || "http://127.0.0.1:5187";
 for (const width of [320, 375, 430, 999, 1000, 1280, 1440])
@@ -70,6 +71,9 @@ for (const width of [320, 375, 430, 999, 1000, 1280, 1440])
     await expect(
       page.getByLabel("引用（任意・空欄なら対象全体）"),
     ).not.toHaveValue("");
+    await revealControl(
+      page.getByRole("button", { name: "コメント入力を取消", exact: true }),
+    );
     await page
       .getByRole("button", { name: "コメント入力を取消", exact: true })
       .click();
@@ -100,11 +104,11 @@ for (const width of [320, 375, 430, 999, 1000, 1280, 1440])
     if (width < 1000) {
       await page.setViewportSize({ width, height: 420 });
       await page
-        .getByRole("button", { name: "全体 / 選択文章へ投稿", exact: true })
+        .getByRole("button", { name: "コメントを投稿", exact: true })
         .scrollIntoViewIfNeeded();
       await expect(
         page.getByRole("button", {
-          name: "全体 / 選択文章へ投稿",
+          name: "コメントを投稿",
           exact: true,
         }),
       ).toBeInViewport();
@@ -142,7 +146,7 @@ for (const width of [320, 375, 430, 999, 1000, 1280, 1440])
       };
     });
     await page
-      .getByRole("button", { name: "全体 / 選択文章へ投稿", exact: true })
+      .getByRole("button", { name: "コメントを投稿", exact: true })
       .click();
     await expect(
       page.getByRole("status", { includeHidden: true }),
@@ -151,7 +155,7 @@ for (const width of [320, 375, 430, 999, 1000, 1280, 1440])
     expect(await input.inputValue()).toContain("改行と失敗後も残るコメント");
     await expect(quote).toHaveValue(text);
     await page
-      .getByRole("button", { name: "全体 / 選択文章へ投稿", exact: true })
+      .getByRole("button", { name: "コメントを投稿", exact: true })
       .click();
     await expect(
       page.getByText("改行と失敗後も残るコメント", { exact: true }),
@@ -168,7 +172,12 @@ for (const width of [320, 375, 430, 999, 1000, 1280, 1440])
           JSON.parse(localStorage.getItem("pokeca-demo-v1")!).threads.length,
       ),
     ).toBe(1);
-    const reply = page.getByRole("textbox", { name: "返信", exact: true });
+    const reply = page.getByRole("textbox", {
+      name: "返信",
+      exact: true,
+      includeHidden: true,
+    });
+    await revealControl(reply);
     await reply.fill("返信😀");
     await reply.press("Enter");
     await reply.type("次の行");
@@ -211,7 +220,12 @@ for (const width of [320, 375, 430, 999, 1000, 1280, 1440])
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    await page.getByRole("button", { name: "この座学を編集" }).click();
+    await revealControl(
+      page.getByRole("button", { includeHidden: true, name: "この座学を編集" }),
+    );
+    await page
+      .getByRole("button", { includeHidden: true, name: "この座学を編集" })
+      .click();
     await page.locator(".tiptap").fill("本文が更新された");
     await page.getByRole("button", { name: "保存する", exact: true }).click();
     await expect(page.getByRole("status", { includeHidden: true })).toHaveText(

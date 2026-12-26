@@ -1,3 +1,4 @@
+import { revealControl } from "./reveal-control";
 import { test, expect } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
 import { Buffer } from "node:buffer";
@@ -235,14 +236,14 @@ for (const width of [320, 375, 1440])
     const input = page.getByLabel("コメント", { exact: true });
     await input.fill("公開buildの選択レビュー");
     await page
-      .getByRole("button", { name: "全体 / 選択文章へ投稿", exact: true })
+      .getByRole("button", { name: "コメントを投稿", exact: true })
       .click();
     await expect(
       page.getByRole("status", { includeHidden: true }),
     ).toContainText("fixture post failure");
     await expect(input).toHaveValue("公開buildの選択レビュー");
     await page
-      .getByRole("button", { name: "全体 / 選択文章へ投稿", exact: true })
+      .getByRole("button", { name: "コメントを投稿", exact: true })
       .click();
     await expect(
       page.getByText("公開buildの選択レビュー", { exact: true }),
@@ -266,7 +267,11 @@ for (const width of [320, 375, 1440])
       page.getByRole("heading", { name: "自分の座学", exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "この座学を削除", exact: true }),
+      page.getByRole("button", {
+        includeHidden: true,
+        name: "この座学を削除",
+        exact: true,
+      }),
     ).toHaveCount(2);
     const oldCopy = page.getByRole("article").filter({
       has: page.getByRole("heading", {
@@ -274,8 +279,19 @@ for (const width of [320, 375, 1440])
         exact: true,
       }),
     });
+    await revealControl(
+      oldCopy.getByRole("button", {
+        includeHidden: true,
+        name: "この座学を削除",
+        exact: true,
+      }),
+    );
     await oldCopy
-      .getByRole("button", { name: "この座学を削除", exact: true })
+      .getByRole("button", {
+        includeHidden: true,
+        name: "この座学を削除",
+        exact: true,
+      })
       .click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("元の座学や他のコピーは残ります。");

@@ -127,7 +127,7 @@ for (const width of [320, 375, 1440])
         .getByLabel("コメント", { exact: true })
         .fill(`新しい${id}へのコメント`);
       await page
-        .getByRole("button", { name: "全体 / 選択文章へ投稿", exact: true })
+        .getByRole("button", { name: "コメントを投稿", exact: true })
         .click();
       await expect(
         page.getByText(`新しい${id}へのコメント`, { exact: true }),

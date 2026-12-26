@@ -1,3 +1,4 @@
+import { revealControl } from "./reveal-control";
 import { test, expect } from "@playwright/test";
 import { Buffer } from "node:buffer";
 const base = process.env.POKECA_UI_URL || "http://127.0.0.1:5187";
@@ -85,7 +86,12 @@ for (const width of [320, 375, 1440]) {
     );
     expect(saved).toHaveLength(1);
     expect(saved[0].plain).toContain("最初の行\n次のターンの判断を比較する");
-    await page.getByRole("button", { name: "この座学を編集" }).click();
+    await revealControl(
+      page.getByRole("button", { includeHidden: true, name: "この座学を編集" }),
+    );
+    await page
+      .getByRole("button", { includeHidden: true, name: "この座学を編集" })
+      .click();
     await expect(
       page.getByRole("button", { name: "保存して次を書く", exact: true }),
     ).toHaveCount(0);
@@ -159,8 +165,19 @@ test("failed final save retains draft and stable creation identity for retry", a
   await page
     .getByRole("button", { name: "読む・コメント", exact: true })
     .click();
+  await revealControl(
+    page.getByRole("button", {
+      includeHidden: true,
+      name: "この座学を編集",
+      exact: true,
+    }),
+  );
   await page
-    .getByRole("button", { name: "この座学を編集", exact: true })
+    .getByRole("button", {
+      includeHidden: true,
+      name: "この座学を編集",
+      exact: true,
+    })
     .click();
   await expect(page.locator(".tiptap")).toContainText("失敗しても本文を保持");
   await expect(page.locator(".tiptap img")).toBeVisible();

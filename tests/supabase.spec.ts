@@ -1,3 +1,4 @@
+import { revealControl } from "./reveal-control";
 import { chooseSelect, choosePokemon } from "./choose-select";
 // Existing cross-screen flows explicitly discard unsaved form edits when navigating.
 import { test, expect } from "@playwright/test";
@@ -224,7 +225,12 @@ test("real Supabase adapter saves, freezes construction, uploads, reviews and sh
 実接続の本文`);
   await page.getByRole("button", { name: "保存する", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
-  await page.getByRole("button", { name: "この座学を編集" }).click();
+  await revealControl(
+    page.getByRole("button", { includeHidden: true, name: "この座学を編集" }),
+  );
+  await page
+    .getByRole("button", { includeHidden: true, name: "この座学を編集" })
+    .click();
   await page.getByLabel("本文画像（保存前に選択できます）").setInputFiles({
     name: "pixel.png",
     mimeType: "image/png",
@@ -239,12 +245,21 @@ test("real Supabase adapter saves, freezes construction, uploads, reviews and sh
   await page
     .getByRole("button", { name: "コメントを開く", exact: true })
     .click();
+  await revealControl(page.getByLabel("引用（任意・空欄なら対象全体）"));
   await page.getByLabel("引用（任意・空欄なら対象全体）").fill("準備");
   await page.getByLabel("コメント", { exact: true }).fill("実DBのレビュー");
-  await page.getByRole("button", { name: "全体 / 選択文章へ投稿" }).click();
+  await page.getByRole("button", { name: "コメントを投稿" }).click();
   await expect(page.getByText("実DBのレビュー", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "本文へ戻る", exact: true }).click();
-  await page.getByRole("button", { name: "座学を参加者に共有" }).click();
+  await revealControl(
+    page.getByRole("button", {
+      includeHidden: true,
+      name: "座学を参加者に共有",
+    }),
+  );
+  await page
+    .getByRole("button", { includeHidden: true, name: "座学を参加者に共有" })
+    .click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await page
     .getByRole("button", { name: "座学ライブラリ", exact: true })
@@ -255,10 +270,17 @@ test("real Supabase adapter saves, freezes construction, uploads, reviews and sh
   await expect(page.locator(".document-grid article")).toHaveCount(1);
   await page
     .locator(".document-grid article")
-    .filter({ hasText: "自分のみ" })
+    .filter({
+      has: page.getByRole("heading", { name: "実接続の動画", exact: true }),
+    })
     .getByRole("button", { name: "読む・コメント" })
     .click();
-  await page.getByRole("button", { name: "この座学を編集" }).click();
+  await revealControl(
+    page.getByRole("button", { includeHidden: true, name: "この座学を編集" }),
+  );
+  await page
+    .getByRole("button", { includeHidden: true, name: "この座学を編集" })
+    .click();
   await expect(
     page
       .getByRole("combobox", { name: "相手デッキ", exact: true })
@@ -453,7 +475,12 @@ test("real legacy conversion keeps images, old snapshot and review identity", as
     .click();
   await expect(page.getByText("旧実レビュー", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "本文へ戻る", exact: true }).click();
-  await page.getByRole("button", { name: "この座学を編集" }).click();
+  await revealControl(
+    page.getByRole("button", { includeHidden: true, name: "この座学を編集" }),
+  );
+  await page
+    .getByRole("button", { includeHidden: true, name: "この座学を編集" })
+    .click();
   await expect(page.locator("form[data-study-form] textarea")).toHaveCount(0);
   await expect(page.getByText("旧実レビュー", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "保存する", exact: true }).click();
@@ -504,7 +531,15 @@ test("real legacy conversion keeps images, old snapshot and review identity", as
     .eq("id", frozen.data.id)
     .single();
   expect(unchanged.data).toEqual(frozen.data);
-  await page.getByRole("button", { name: "座学を参加者に共有" }).click();
+  await revealControl(
+    page.getByRole("button", {
+      includeHidden: true,
+      name: "座学を参加者に共有",
+    }),
+  );
+  await page
+    .getByRole("button", { includeHidden: true, name: "座学を参加者に共有" })
+    .click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   const references = await admin
     .from("practice_studies")
@@ -584,7 +619,12 @@ test("desktop real DB type edit and both-side dictionary search", async ({
     .click();
   await page.getByLabel("キーワード・タグ").fill("PC実DB対面");
   await page.getByRole("button", { name: "読む・コメント" }).click();
-  await page.getByRole("button", { name: "この座学を編集" }).click();
+  await revealControl(
+    page.getByRole("button", { includeHidden: true, name: "この座学を編集" }),
+  );
+  await page
+    .getByRole("button", { includeHidden: true, name: "この座学を編集" })
+    .click();
   await expect(
     page
       .getByRole("combobox", { name: "相手デッキ", exact: true })
@@ -1453,7 +1493,12 @@ test("first-save image failure, slow retry, duplicate activation and lost respon
         .eq("document_id", initial.data![0].id)
     ).data,
   ).toHaveLength(0);
-  await page.getByRole("button", { name: "この座学を編集" }).click();
+  await revealControl(
+    page.getByRole("button", { includeHidden: true, name: "この座学を編集" }),
+  );
+  await page
+    .getByRole("button", { includeHidden: true, name: "この座学を編集" })
+    .click();
   await page.getByLabel("タイトル", { exact: true }).fill(title + "-edited");
   await page.getByRole("button", { name: "保存する", exact: true }).click();
   await expect(
@@ -1464,7 +1509,12 @@ test("first-save image failure, slow retry, duplicate activation and lost respon
       .data,
   ).toHaveLength(1);
   // Browser navigation during a delayed response must not be undone by stale completion.
-  await page.getByRole("button", { name: "この座学を編集" }).click();
+  await revealControl(
+    page.getByRole("button", { includeHidden: true, name: "この座学を編集" }),
+  );
+  await page
+    .getByRole("button", { includeHidden: true, name: "この座学を編集" })
+    .click();
   await page
     .getByLabel("タイトル", { exact: true })
     .fill(title + "-left-editor");

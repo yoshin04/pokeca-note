@@ -1976,3 +1976,100 @@ dialog li {
     padding-inline: 6px;
   }
 }
+
+/* Reading actions: one emphasized commit, calm secondary controls. */
+button[data-variant="secondary"]:not(:disabled) {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+}
+button[data-variant="primary"]:not(:disabled) {
+  background: var(--yellow);
+  color: #18243a;
+  border: 1px solid #9d7915;
+}
+button[data-variant="danger"]:not(:disabled) {
+  background: #b42323;
+  color: #fff;
+  border: 1px solid #b42323;
+}
+nav button[aria-current]:not(:disabled) {
+  background: var(--navy);
+  color: #fff;
+}
+.comment-pane > section {
+  padding: 16px;
+}
+.comment-pane p {
+  margin-block: 10px;
+}
+.comment-pane form {
+  margin-block: 8px;
+}
+.comment-pane textarea {
+  min-height: 88px;
+}
+.comment-pane .personal-review-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.comment-pane .personal-review-state p {
+  margin: 0;
+}
+.comment-pane details > summary,
+.study-actions > summary,
+.study-sharing > summary,
+.practice-plan-fields > summary {
+  cursor: pointer;
+  min-height: 48px;
+  padding: 12px 4px;
+  color: var(--ink);
+}
+.comment-pane .comment-thread {
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  margin-block: 12px;
+}
+.study-reading-body > h1 {
+  overflow-wrap: anywhere;
+}
+.study-excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+main[data-page="お知らせ"] section {
+  padding: 12px 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+main[data-page="お知らせ"] article {
+  margin-block: 8px;
+  padding: 12px;
+  box-shadow: none;
+}
+main[data-page="お知らせ"] h2 {
+  font-size: 19px;
+  margin-block: 8px 12px;
+}
+@media (max-width: 600px) {
+  .comment-pane > section {
+    padding: 12px 12px max(16px, env(safe-area-inset-bottom));
+  }
+  .comment-pane button {
+    min-height: 48px;
+  }
+  .document-grid > article {
+    padding: 14px;
+  }
+}

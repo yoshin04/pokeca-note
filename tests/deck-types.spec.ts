@@ -1,3 +1,4 @@
+import { revealControl } from "./reveal-control";
 import process from "node:process";
 import { chooseSelect } from "./choose-select";
 // Existing cross-screen flows explicitly discard unsaved form edits when navigating.
@@ -87,7 +88,12 @@ for (const size of [
       .getByRole("button", { name: "座学ライブラリ", exact: true })
       .click();
     await page.getByRole("button", { name: "読む・コメント" }).click();
-    await page.getByRole("button", { name: "この座学を編集" }).click();
+    await revealControl(
+      page.getByRole("button", { includeHidden: true, name: "この座学を編集" }),
+    );
+    await page
+      .getByRole("button", { includeHidden: true, name: "この座学を編集" })
+      .click();
     await expect(
       page
         .getByRole("combobox", { name: "使用デッキ", exact: true })

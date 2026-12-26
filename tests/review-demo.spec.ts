@@ -50,7 +50,7 @@ for (const width of [320, 375, 430, 1440])
       .getByLabel("コメント", { exact: true })
       .fill("デモの操作確認です😀\n返信を試せます。");
     await page
-      .getByRole("button", { name: "全体 / 選択文章へ投稿", exact: true })
+      .getByRole("button", { name: "コメントを投稿", exact: true })
       .click();
     await expect(
       page.getByText("デモの操作確認です😀\n返信を試せます。", { exact: true }),

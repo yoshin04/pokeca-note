@@ -1,3 +1,4 @@
+import { revealControl } from "./reveal-control";
 import { test, expect } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
 import { Buffer } from "node:buffer";
@@ -276,8 +277,19 @@ for (const width of [320, 375, 1440])
       ),
     ).toBeVisible();
     await page.goto(base + "/#/studies/" + own);
+    await revealControl(
+      page.getByRole("button", {
+        includeHidden: true,
+        name: "座学を参加者に共有",
+        exact: true,
+      }),
+    );
     await page
-      .getByRole("button", { name: "座学を参加者に共有", exact: true })
+      .getByRole("button", {
+        includeHidden: true,
+        name: "座学を参加者に共有",
+        exact: true,
+      })
       .click();
     await expect.poll(() => grants.length).toBe(1);
     await page.goto(base + "/#/practices/" + practice);
