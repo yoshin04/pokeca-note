@@ -1,3 +1,4 @@
+import { revealControl } from "./reveal-control";
 import { test, expect } from "@playwright/test";
 const base = process.env.POKECA_UI_URL || "http://127.0.0.1:5187";
 for (const width of [320, 375, 1440])
@@ -127,8 +128,8 @@ for (const width of [320, 375, 1440])
     await page.getByLabel("未読のお知らせだけ").uncheck();
     await page.getByRole("button", { name: "未読に戻す", exact: true }).click();
     await page
+      .locator('section[aria-labelledby="lgtm-queue-title"]')
       .getByRole("button", { name: "座学を開く", exact: true })
-      .first()
       .click();
     if (width < 1000)
       await page
@@ -138,7 +139,7 @@ for (const width of [320, 375, 1440])
       .getByLabel("コメント", { exact: true })
       .fill("コメントだけではLGTMしない");
     await page
-      .getByRole("button", { name: "全体 / 選択文章へ投稿", exact: true })
+      .getByRole("button", { name: "コメントを投稿", exact: true })
       .click();
     await expect(
       page.getByRole("button", {
@@ -414,6 +415,7 @@ test("notification opens its exact comment beyond the global comments limit and 
     .getByRole("button", { name: "この会話を更新", exact: true })
     .click();
   await expect(comment).toBeVisible();
+  await revealControl(page.getByLabel("返信", { exact: true }));
   await page.getByLabel("返信", { exact: true }).fill("会話の更新後も残る返信");
   await page.getByRole("button", { name: "返信", exact: true }).click();
   await expect(

@@ -1,3 +1,4 @@
+import { revealControl } from "./reveal-control";
 import { test, expect } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
 import { Buffer } from "node:buffer";
@@ -197,24 +198,44 @@ for (const width of [320, 375, 1440])
     expect(uploads).toBe(1);
     const id = docs[0].id;
     const originalBody = JSON.stringify(docs[0].body);
+    await revealControl(
+      page.getByRole("button", {
+        includeHidden: true,
+        name: "座学を参加者に共有",
+      }),
+    );
     await page
-      .getByRole("button", { name: "座学を参加者に共有" })
+      .getByRole("button", { includeHidden: true, name: "座学を参加者に共有" })
       .evaluate((button: HTMLButtonElement) => {
         button.click();
         button.click();
       });
     await expect(
       page.getByRole("button", {
+        includeHidden: true,
         name: "この回の共有を解除（原本は残す）",
       }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "座学を参加者に共有" }).click();
+    await revealControl(
+      page.getByRole("button", {
+        includeHidden: true,
+        name: "座学を参加者に共有",
+      }),
+    );
+    await page
+      .getByRole("button", { includeHidden: true, name: "座学を参加者に共有" })
+      .click();
     await expect(page.getByRole("status")).toHaveText("保存しました");
     expect(references).toHaveLength(1);
     expect(docs).toHaveLength(1);
     expect(JSON.stringify(docs[0].body)).toBe(originalBody);
     expect(uploads).toBe(1);
-    await page.getByRole("button", { name: "この座学を編集" }).click();
+    await revealControl(
+      page.getByRole("button", { includeHidden: true, name: "この座学を編集" }),
+    );
+    await page
+      .getByRole("button", { includeHidden: true, name: "この座学を編集" })
+      .click();
     await page.getByLabel("タイトル", { exact: true }).fill("同じ資料を更新");
     await page.getByRole("button", { name: "保存する", exact: true }).click();
     await expect(
@@ -229,11 +250,21 @@ for (const width of [320, 375, 1440])
       page.getByRole("heading", { name: "同じ資料を更新", exact: true }),
     ).toBeVisible();
     await expect(page.locator(".tiptap img")).toBeVisible();
+    await revealControl(
+      page.getByRole("button", {
+        includeHidden: true,
+        name: "この回の共有を解除（原本は残す）",
+      }),
+    );
     await page
-      .getByRole("button", { name: "この回の共有を解除（原本は残す）" })
+      .getByRole("button", {
+        includeHidden: true,
+        name: "この回の共有を解除（原本は残す）",
+      })
       .click();
     await expect(
       page.getByRole("button", {
+        includeHidden: true,
         name: "この回の共有を解除（原本は残す）",
       }),
     ).toHaveCount(0);

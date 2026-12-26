@@ -1,3 +1,4 @@
+import { revealControl } from "./reveal-control";
 import { chooseSelect } from "./choose-select";
 import process from "node:process";
 // Existing cross-screen flows explicitly discard unsaved form edits when navigating.
@@ -22,7 +23,7 @@ test("mobile demo creates, searches, reviews, reference-shares, and changes envi
   await page.getByRole("button", { name: "保存する", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await page.getByLabel("コメント", { exact: true }).fill("次回検証したい");
-  await page.getByRole("button", { name: "全体 / 選択文章へ投稿" }).click();
+  await page.getByRole("button", { name: "コメントを投稿" }).click();
   await expect(page.getByText("次回検証したい", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "解決", exact: true }).click();
   await expect(
@@ -47,7 +48,15 @@ test("mobile demo creates, searches, reviews, reference-shares, and changes envi
     .getByRole("button", { name: "座学ライブラリ", exact: true })
     .click();
   await page.getByRole("button", { name: "読む・コメント" }).click();
-  await page.getByRole("button", { name: "座学を参加者に共有" }).click();
+  await revealControl(
+    page.getByRole("button", {
+      includeHidden: true,
+      name: "座学を参加者に共有",
+    }),
+  );
+  await page
+    .getByRole("button", { includeHidden: true, name: "座学を参加者に共有" })
+    .click();
   await page
     .getByRole("button", { name: "座学ライブラリ", exact: true })
     .click();
@@ -162,7 +171,12 @@ test("mobile constructions, scene anchor boundary, reference deletion and cancel
 盤面を準備する`);
   await page.getByRole("button", { name: "保存する", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
-  await page.getByRole("button", { name: "この座学を編集" }).click();
+  await revealControl(
+    page.getByRole("button", { includeHidden: true, name: "この座学を編集" }),
+  );
+  await page
+    .getByRole("button", { includeHidden: true, name: "この座学を編集" })
+    .click();
   await page.getByLabel("本文画像（保存前に選択できます）").setInputFiles({
     name: "pixel.png",
     mimeType: "image/png",
@@ -173,13 +187,19 @@ test("mobile constructions, scene anchor boundary, reference deletion and cancel
   });
   await expect(page.locator(".tiptap img")).toBeVisible();
   await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await revealControl(page.getByLabel("引用（任意・空欄なら対象全体）"));
   await page.getByLabel("引用（任意・空欄なら対象全体）").fill("準備");
   await page
     .getByLabel("コメント", { exact: true })
     .fill("この場面の判断を比較");
-  await page.getByRole("button", { name: "全体 / 選択文章へ投稿" }).click();
+  await page.getByRole("button", { name: "コメントを投稿" }).click();
   await expect(page.getByText("引用：準備", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "この座学を編集" }).click();
+  await revealControl(
+    page.getByRole("button", { includeHidden: true, name: "この座学を編集" }),
+  );
+  await page
+    .getByRole("button", { includeHidden: true, name: "この座学を編集" })
+    .click();
   await page.locator(".tiptap").press("End");
   await page.locator(".tiptap").press("Enter");
   await page.locator(".tiptap").pressSequentially("本文を追記");
@@ -187,7 +207,15 @@ test("mobile constructions, scene anchor boundary, reference deletion and cancel
   await expect(
     page.getByText("対象変更・要確認：準備", { exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "座学を参加者に共有" }).click();
+  await revealControl(
+    page.getByRole("button", {
+      includeHidden: true,
+      name: "座学を参加者に共有",
+    }),
+  );
+  await page
+    .getByRole("button", { includeHidden: true, name: "座学を参加者に共有" })
+    .click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await page.getByLabel("この元資料を削除する").check();
   await page.getByRole("button", { name: "元資料を削除", exact: true }).click();
@@ -324,7 +352,12 @@ test("legacy body merges once, preserves old reviews and supports standard/extra
     page.getByText("元レビューを保持", { exact: true }),
   ).toBeVisible();
   await expect(page.getByText(/対象変更・要確認：旧ターン/)).toBeVisible();
-  await page.getByRole("button", { name: "この座学を編集" }).click();
+  await revealControl(
+    page.getByRole("button", { includeHidden: true, name: "この座学を編集" }),
+  );
+  await page
+    .getByRole("button", { includeHidden: true, name: "この座学を編集" })
+    .click();
   await page.getByRole("button", { name: "保存する", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   const saved = await page.evaluate(

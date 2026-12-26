@@ -292,14 +292,11 @@ function StudyContent({
   const value = (name: string, fallback: string) => fields[name] ?? fallback;
   return (
     <>
-      <p className="muted">
-        原本の編集は所有者のみ。明示共有した練習の参加者は最新の保存内容を閲覧できます。旧共有資料は固定版です。
-      </p>
       <Button onClick={() => setPage("studies")}>座学ライブラリへ戻る</Button>
       {page === "study-detail" && selected && (
         <div className="study-review-layout">
           <article className="study-reading-body">
-            <h2>{str(selected, "title")}</h2>
+            <h1>{str(selected, "title")}</h1>
             <p>{environmentBadge(selected)}</p>
             <StudyVisibility
               document={selected}
@@ -319,11 +316,6 @@ function StudyContent({
               </p>
             )}
             <EditorContent editor={editor} aria-label="座学本文" />
-            {selected.owner === user && !selected.snapshot && (
-              <Button onClick={() => setPage("study-edit", selected.id)}>
-                この座学を編集
-              </Button>
-            )}
           </article>
           <ReviewPanel
             practiceId={model.studyPracticeId}
@@ -867,58 +859,60 @@ function StudyContent({
         <>
           {selected.owner === user && !selected.snapshot && (
             <section>
-              <h2>練習回へ座学を共有</h2>
-              <Form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const f = form(e);
-                  void run(async () => {
-                    await shareSnapshot(selected, String(f.practice));
-                    await message();
-                  });
-                }}
-              >
-                <SelectControl name="practice" required>
-                  {rows("practices")
-                    .filter((p) =>
-                      rows("participants").some(
-                        (r) => r.practice_id === p.id && r.user_id === user,
-                      ),
-                    )
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {str(p, "title")}
-                      </option>
-                    ))}
-                </SelectControl>
-                <p>
-                  座学の原本の本文・添付画像と、この回でのコメントを参加者が閲覧できます。今後保存する編集も反映されます。
-                </p>
-                <Button type="submit">座学を参加者に共有</Button>
-              </Form>
-              {rows("practice_studies")
-                .filter((r) => r.document_id === selected.id)
-                .map((r) => (
-                  <p key={r.id}>
-                    {str(
-                      rows("practices").find((p) => p.id === r.practice_id),
-                      "title",
-                    )}
-                    <Button
-                      onClick={() =>
-                        void run(async () => {
-                          await rpc("unshare_study_reference", {
-                            source: selected.id,
-                            target: r.practice_id,
-                          });
-                          await message();
-                        })
-                      }
-                    >
-                      この回の共有を解除（原本は残す）
-                    </Button>
+              <details className="study-sharing">
+                <summary>練習回へ座学を共有</summary>
+                <Form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const f = form(e);
+                    void run(async () => {
+                      await shareSnapshot(selected, String(f.practice));
+                      await message();
+                    });
+                  }}
+                >
+                  <SelectControl name="practice" required>
+                    {rows("practices")
+                      .filter((p) =>
+                        rows("participants").some(
+                          (r) => r.practice_id === p.id && r.user_id === user,
+                        ),
+                      )
+                      .map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {str(p, "title")}
+                        </option>
+                      ))}
+                  </SelectControl>
+                  <p>
+                    座学の原本の本文・添付画像と、この回でのコメントを参加者が閲覧できます。今後保存する編集も反映されます。
                   </p>
-                ))}
+                  <Button type="submit">座学を参加者に共有</Button>
+                </Form>
+                {rows("practice_studies")
+                  .filter((r) => r.document_id === selected.id)
+                  .map((r) => (
+                    <p key={r.id}>
+                      {str(
+                        rows("practices").find((p) => p.id === r.practice_id),
+                        "title",
+                      )}
+                      <Button
+                        onClick={() =>
+                          void run(async () => {
+                            await rpc("unshare_study_reference", {
+                              source: selected.id,
+                              target: r.practice_id,
+                            });
+                            await message();
+                          })
+                        }
+                      >
+                        この回の共有を解除（原本は残す）
+                      </Button>
+                    </p>
+                  ))}
+              </details>
             </section>
           )}
           <section>
@@ -994,34 +988,41 @@ function StudyContent({
 
           {selected.owner === user && (
             <section>
-              <h2>座学の管理</h2>
-              {!selected.snapshot && (
-                <Button
-                  onClick={() =>
-                    void run(async () => {
-                      const id = await shareSnapshot(selected, null);
-                      await refresh();
-                      const copies = await list("documents");
-                      open(copies.find((d) => d.id === id));
-                    })
-                  }
-                >
-                  新環境用の下書きに複製
-                </Button>
-              )}
-              <DeleteStudyControl
-                document={selected}
-                rows={rows}
-                disabled={pending}
-                afterDelete={clearDraft}
-                onWarning={model.setError}
-                onDeleted={async () => {
-                  clean();
-                  setSelected(undefined);
-                  setPage("studies");
-                  await message();
-                }}
-              />
+              <details className="study-actions">
+                <summary>座学の操作</summary>
+                {!selected.snapshot && (
+                  <Button onClick={() => setPage("study-edit", selected.id)}>
+                    この座学を編集
+                  </Button>
+                )}
+                {!selected.snapshot && (
+                  <Button
+                    onClick={() =>
+                      void run(async () => {
+                        const id = await shareSnapshot(selected, null);
+                        await refresh();
+                        const copies = await list("documents");
+                        open(copies.find((d) => d.id === id));
+                      })
+                    }
+                  >
+                    新環境用の下書きに複製
+                  </Button>
+                )}
+                <DeleteStudyControl
+                  document={selected}
+                  rows={rows}
+                  disabled={pending}
+                  afterDelete={clearDraft}
+                  onWarning={model.setError}
+                  onDeleted={async () => {
+                    clean();
+                    setSelected(undefined);
+                    setPage("studies");
+                    await message();
+                  }}
+                />
+              </details>
             </section>
           )}
         </>

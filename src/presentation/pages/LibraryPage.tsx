@@ -170,9 +170,7 @@ export function LibraryPage({
         />
         自分が未確認の他の人の座学だけ
       </label>
-      <p className="muted">
-        開くだけでは確認済みになりません。「確認しました」を押したときだけ、その内容を確認済みにします。コメント投稿やお知らせの既読では変わりません。
-      </p>
+
       <section className="study-dictionary" aria-label="使用デッキの索引">
         <h2>使用デッキから座学を探す</h2>
         <p className="muted">
@@ -392,7 +390,7 @@ export function LibraryPage({
                   ) : null;
                 })}
               </div>
-              <p>{str(r, "plain").slice(0, 140)}</p>
+              <p className="study-excerpt">{str(r, "plain").slice(0, 140)}</p>
               {reviewItems(r).length > 0 && (
                 <ul aria-label="自分の確認状況">
                   {reviewItems(r).map((target) => (
@@ -405,21 +403,24 @@ export function LibraryPage({
               <Button onClick={() => open(r, true)}>読む・コメント</Button>
               {r.owner === model.user &&
                 model.membershipStatus === "active" && (
-                  <DeleteStudyControl
-                    document={r}
-                    rows={rows}
-                    afterDelete={async () => {
-                      await drafts.clear(`${model.user}/${r.id}`);
-                      const draft = await drafts.read(`${model.user}/new`);
-                      if (draft?.id === r.id)
-                        await drafts.clear(`${model.user}/new`);
-                    }}
-                    onWarning={model.setError}
-                    onDeleted={async () => {
-                      await message();
-                      requestAnimationFrame(() => results.current?.focus());
-                    }}
-                  />
+                  <details className="study-actions">
+                    <summary>座学の操作</summary>
+                    <DeleteStudyControl
+                      document={r}
+                      rows={rows}
+                      afterDelete={async () => {
+                        await drafts.clear(`${model.user}/${r.id}`);
+                        const draft = await drafts.read(`${model.user}/new`);
+                        if (draft?.id === r.id)
+                          await drafts.clear(`${model.user}/new`);
+                      }}
+                      onWarning={model.setError}
+                      onDeleted={async () => {
+                        await message();
+                        requestAnimationFrame(() => results.current?.focus());
+                      }}
+                    />
+                  </details>
                 )}
             </article>
           ))}

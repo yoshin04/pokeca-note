@@ -1,3 +1,4 @@
+import { revealControl } from "./reveal-control";
 import { test, expect } from "@playwright/test";
 const base = process.env.POKECA_UI_URL || "http://127.0.0.1:5187";
 for (const width of [320, 375, 1440])
@@ -55,8 +56,19 @@ for (const width of [320, 375, 1440])
         exact: true,
       }),
     });
+    await revealControl(
+      card.getByRole("button", {
+        includeHidden: true,
+        name: "この座学を削除",
+        exact: true,
+      }),
+    );
     await card
-      .getByRole("button", { name: "この座学を削除", exact: true })
+      .getByRole("button", {
+        includeHidden: true,
+        name: "この座学を削除",
+        exact: true,
+      })
       .click();
     const dialog = page.getByRole("dialog");
     await expect(
@@ -66,10 +78,25 @@ for (const width of [320, 375, 1440])
       .getByRole("button", { name: "キャンセル", exact: true })
       .click();
     await expect(
-      card.getByRole("button", { name: "この座学を削除", exact: true }),
+      card.getByRole("button", {
+        includeHidden: true,
+        name: "この座学を削除",
+        exact: true,
+      }),
     ).toBeFocused();
+    await revealControl(
+      card.getByRole("button", {
+        includeHidden: true,
+        name: "この座学を削除",
+        exact: true,
+      }),
+    );
     await card
-      .getByRole("button", { name: "この座学を削除", exact: true })
+      .getByRole("button", {
+        includeHidden: true,
+        name: "この座学を削除",
+        exact: true,
+      })
       .click();
     await expect(dialog).toContainText("元の座学や他のコピーは残ります。");
     await dialog.getByRole("button", { name: "確定", exact: true }).focus();
@@ -168,10 +195,25 @@ for (const width of [320, 375, 1440])
         has: page.getByRole("heading", { name: "他人の原本", exact: true }),
       });
       await expect(
-        other.getByRole("button", { name: "この座学を削除", exact: true }),
+        other.getByRole("button", {
+          includeHidden: true,
+          name: "この座学を削除",
+          exact: true,
+        }),
       ).toHaveCount(0);
+      await revealControl(
+        own.getByRole("button", {
+          includeHidden: true,
+          name: "この座学を削除",
+          exact: true,
+        }),
+      );
       await own
-        .getByRole("button", { name: "この座学を削除", exact: true })
+        .getByRole("button", {
+          includeHidden: true,
+          name: "この座学を削除",
+          exact: true,
+        })
         .click();
       const dialog = page.getByRole("dialog");
       await expect(dialog).toContainText("対象：" + "長いタイトル".repeat(30));
@@ -195,10 +237,25 @@ for (const width of [320, 375, 1440])
       });
       await page.keyboard.press("Escape");
       await expect(
-        own.getByRole("button", { name: "この座学を削除", exact: true }),
+        own.getByRole("button", {
+          includeHidden: true,
+          name: "この座学を削除",
+          exact: true,
+        }),
       ).toBeFocused();
+      await revealControl(
+        own.getByRole("button", {
+          includeHidden: true,
+          name: "この座学を削除",
+          exact: true,
+        }),
+      );
       await own
-        .getByRole("button", { name: "この座学を削除", exact: true })
+        .getByRole("button", {
+          includeHidden: true,
+          name: "この座学を削除",
+          exact: true,
+        })
         .click();
       await dialog
         .getByRole("button", { name: "確定", exact: true })

@@ -30,60 +30,16 @@ export function NotificationsPage({ model }: { model: Model }) {
     onlyUnread,
     model.refreshVersion,
   );
+  const participation = rows("practices").filter(
+    (p) =>
+      Date.parse(String(p.starts)) > Date.now() &&
+      rows("participants").some(
+        (r) => r.practice_id === p.id && r.user_id === user,
+      ) &&
+      !practiceSubmission(p.id, user, rows).matched,
+  );
   return (
     <>
-      <section aria-label="練習への提出案内">
-        <h2>参加する練習への提出</h2>
-        {rows("practices")
-          .filter(
-            (p) =>
-              Date.parse(String(p.starts)) > Date.now() &&
-              rows("participants").some(
-                (r) => r.practice_id === p.id && r.user_id === user,
-              ),
-          )
-          .filter((p) => !practiceSubmission(p.id, user, rows).matched)
-          .map((p) => (
-            <article key={p.id}>
-              <h3>{String(p.title)}</h3>
-              <p>{practiceSubmission(p.id, user, rows).message}</p>
-              <p>参加と座学の確認は別の状態です。未提出でも参加できます。</p>
-              <Button onClick={() => model.setPage("practice-detail", p.id)}>
-                参加予定を開く
-              </Button>
-            </article>
-          ))}
-      </section>
-      <section aria-labelledby="lgtm-queue-title">
-        <h2 id="lgtm-queue-title">確認待ちの座学</h2>
-        <p>
-          閲覧できる他の人の座学です。コメントの投稿やお知らせの既読では確認済みになりません。本文更新後は再確認が必要です。
-        </p>
-        {queue.length === 0 && <p>確認待ちの座学はありません。</p>}
-        {queue.map((d) => (
-          <article key={d.id}>
-            <h3>{String(d.title)}</h3>
-            <p>
-              {reviewTargets(d, user, role, rows)
-                .filter((c) => !c.reviewed)
-                .map((c) => c.label)
-                .join("・")}
-            </p>
-            <Button
-              onClick={() =>
-                open(
-                  d,
-                  true,
-                  reviewTargets(d, user, role, rows).find((c) => !c.reviewed)
-                    ?.practiceId ?? "",
-                )
-              }
-            >
-              座学を開く
-            </Button>
-          </article>
-        ))}
-      </section>
       <section aria-labelledby="comment-notifications-title">
         <h2 id="comment-notifications-title">
           自分の座学へのコメント・自分への返信
@@ -159,6 +115,48 @@ export function NotificationsPage({ model }: { model: Model }) {
             さらにお知らせを読み込む
           </Button>
         )}
+      </section>
+      {participation.length > 0 && (
+        <section aria-label="練習への提出案内">
+          <h2>参加する練習への提出</h2>
+          {participation.map((p) => (
+            <article key={p.id}>
+              <h3>{String(p.title)}</h3>
+              <p>{practiceSubmission(p.id, user, rows).message}</p>
+              <Button onClick={() => model.setPage("practice-detail", p.id)}>
+                参加予定を開く
+              </Button>
+            </article>
+          ))}
+        </section>
+      )}
+      <section aria-labelledby="lgtm-queue-title">
+        <h2 id="lgtm-queue-title">確認待ちの座学</h2>
+
+        {queue.length === 0 && <p>確認待ちの座学はありません。</p>}
+        {queue.map((d) => (
+          <article key={d.id}>
+            <h3>{String(d.title)}</h3>
+            <p>
+              {reviewTargets(d, user, role, rows)
+                .filter((c) => !c.reviewed)
+                .map((c) => c.label)
+                .join("・")}
+            </p>
+            <Button
+              onClick={() =>
+                open(
+                  d,
+                  true,
+                  reviewTargets(d, user, role, rows).find((c) => !c.reviewed)
+                    ?.practiceId ?? "",
+                )
+              }
+            >
+              座学を開く
+            </Button>
+          </article>
+        ))}
       </section>
     </>
   );

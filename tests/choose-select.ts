@@ -1,9 +1,11 @@
+import { revealControl } from "./reveal-control";
 import type { Locator, Page } from "@playwright/test";
 /** Exercise the visible selection surface while retaining native-list compatibility. */
 export async function chooseSelect(
   control: Locator,
   choice: string | { value?: string; label?: string; index?: number },
 ) {
+  await revealControl(control);
   if (await control.evaluate((element) => element.tagName === "SELECT")) {
     await control.selectOption(choice);
     return;

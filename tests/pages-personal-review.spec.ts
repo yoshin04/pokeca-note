@@ -1,3 +1,4 @@
+import { revealControl } from "./reveal-control";
 import { test, expect } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
 import { Buffer } from "node:buffer";
@@ -283,7 +284,7 @@ for (const width of [320, 375, 1440])
       .getByLabel("コメント", { exact: true })
       .fill("新版の確認コメント");
     await page
-      .getByRole("button", { name: "全体 / 選択文章へ投稿", exact: true })
+      .getByRole("button", { name: "コメントを投稿", exact: true })
       .click();
     await expect(lgtm).toBeVisible();
     await lgtm.click();
@@ -297,6 +298,7 @@ for (const width of [320, 375, 1440])
     const historic = page.getByRole("article").filter({
       has: page.getByText("版が不明な過去コメント", { exact: true }),
     });
+    await revealControl(historic.getByLabel("返信", { exact: true }));
     await historic.getByLabel("返信", { exact: true }).fill("回別の確認返信");
     await historic.getByRole("button", { name: "返信", exact: true }).click();
     await expect(

@@ -406,13 +406,8 @@ export function ReviewPanel({
             typeof d.content_version === "number" && (
               <div className="personal-review-state">
                 <p aria-live="polite">
-                  {context.label}：
-                  {context.reviewed
-                    ? "確認済み"
-                    : "未確認（本文更新後は再確認が必要です）"}
-                </p>
-                <p className="muted">
-                  開くだけでは確認済みになりません。「確認しました」を押したときだけ確認済みになります。コメント投稿や既読では変わりません。
+                  {context.practiceId ? `${context.label}：` : ""}
+                  {context.reviewed ? "確認済み" : "未確認"}
                 </p>
                 <Button
                   disabled={pending}
@@ -437,23 +432,6 @@ export function ReviewPanel({
                 </Button>
               </div>
             )}
-          <p>
-            本文全体または文章へコメントできます。旧ターンのコメントは元の関連を保持します。文章を選択して「選択を引用」を押すか、引用欄に対象の文章を入力してください。保存前の変更にはコメントできません。
-          </p>
-          <Button
-            type="button"
-            onPointerDown={(e) => e.preventDefault()}
-            onClick={() => {
-              capture(
-                editor
-                  ? selectionAnchor(editor, d.id, Number(d.revision))
-                  : null,
-              );
-              if (!editor) setQuote(bodyQuote());
-            }}
-          >
-            選択を引用
-          </Button>
           <Form
             ref={reviewForm}
             onKeyDown={(event) => {
@@ -524,22 +502,6 @@ export function ReviewPanel({
             }}
           >
             <label>
-              引用（任意・空欄なら対象全体）
-              <Textarea
-                disabled={pending}
-                value={quote}
-                onChange={(e) => {
-                  setCaptured(null);
-                  setQuote(e.target.value);
-                }}
-              />
-              {captured && (
-                <small aria-live="polite">
-                  選択した引用を保持しています。本文が変わった場合は選び直してください。
-                </small>
-              )}
-            </label>
-            <label>
               コメント
               <Textarea
                 disabled={pending || !postingContext}
@@ -548,37 +510,75 @@ export function ReviewPanel({
                 required
               />
             </label>
-            <p>
-              本文選択後の「選択範囲にコメント」、または Alt+Shift+M
-              で引用できます。Enterは改行です。
-            </p>
-            <Button
-              type="button"
-              onClick={() => {
-                setQuote("");
-                setCaptured(null);
-                if (pane.mobile) pane.close();
-                CSS.highlights?.delete("review-target");
-                if (commentInput.current) commentInput.current.value = "";
-              }}
+            <details
+              className="comment-quote"
+              open={Boolean(quote || captured)}
             >
-              コメント入力を取消
-            </Button>
-            <Button type="submit" disabled={!postingContext}>
-              全体 / 選択文章へ投稿
+              <summary>文章を引用する（任意）</summary>
+              <Button
+                type="button"
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  capture(
+                    editor
+                      ? selectionAnchor(editor, d.id, Number(d.revision))
+                      : null,
+                  );
+                  if (!editor) setQuote(bodyQuote());
+                }}
+              >
+                選択を引用
+              </Button>
+              <label>
+                引用（任意・空欄なら対象全体）
+                <Textarea
+                  disabled={pending}
+                  value={quote}
+                  onChange={(e) => {
+                    setCaptured(null);
+                    setQuote(e.target.value);
+                  }}
+                />
+                {captured && (
+                  <small aria-live="polite">
+                    選択した引用を保持しています。本文が変わった場合は選び直してください。
+                  </small>
+                )}
+              </label>
+              <Button
+                type="button"
+                onClick={() => {
+                  setQuote("");
+                  setCaptured(null);
+                  if (pane.mobile) pane.close();
+                  CSS.highlights?.delete("review-target");
+                  if (commentInput.current) commentInput.current.value = "";
+                }}
+              >
+                コメント入力を取消
+              </Button>
+            </details>
+            <Button variant="primary" type="submit" disabled={!postingContext}>
+              コメントを投稿
             </Button>
           </Form>
-          <label>
-            スレッド状態
-            <SelectControl
-              value={resolved}
-              onChange={(e) => setResolved(e.target.value)}
-            >
-              <option value="all">すべて</option>
-              <option value="open">未解決</option>
-              <option value="closed">解決済み</option>
-            </SelectControl>
-          </label>
+          {reviewThreads.some(
+            (t) =>
+              t.document_id === d.id &&
+              (t.practice_id ?? null) === (postingContext?.practiceId ?? null),
+          ) && (
+            <label>
+              スレッド状態
+              <SelectControl
+                value={resolved}
+                onChange={(e) => setResolved(e.target.value)}
+              >
+                <option value="all">すべて</option>
+                <option value="open">未解決</option>
+                <option value="closed">解決済み</option>
+              </SelectControl>
+            </label>
+          )}
           {reviewThreads
             .filter(
               (t) =>
@@ -606,11 +606,6 @@ export function ReviewPanel({
                       : "comment-thread"
                   }
                 >
-                  <p>
-                    {t.practice_id
-                      ? `${String(sharedPractices.find((p) => p.id === t.practice_id)?.title ?? "練習回")}でのコメント`
-                      : "座学へのコメント"}
-                  </p>
                   <small>
                     {t.resolved ? "解決済み" : "未解決"} ·{" "}
                     {t.scene_id
@@ -712,59 +707,67 @@ export function ReviewPanel({
                       )}
                     </>
                   )}
-                  <Form
-                    onKeyDown={(event) => {
-                      if (
-                        event.key === "Enter" &&
-                        event.nativeEvent.isComposing
-                      )
-                        event.preventDefault();
-                    }}
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const f = new FormData(e.currentTarget);
-                      const replyForm = e.currentTarget;
-                      let postedReplyId: string | undefined;
-                      void run(async () => {
-                        if (typeof d.content_version === "number") {
-                          const fingerprint = JSON.stringify([
-                            t.id,
-                            f.get("body"),
-                            d.content_version,
-                          ]);
-                          if (
-                            replies.current.get(t.id)?.fingerprint !==
-                            fingerprint
-                          )
-                            replies.current.set(t.id, {
-                              fingerprint,
-                              id: localId(),
-                            });
-                          await rpc("post_versioned_study_reply", {
-                            target_thread: t.id,
-                            comment_body: f.get("body"),
-                            request_id: replies.current.get(t.id)!.id,
-                            expected_version: d.content_version,
-                          });
-                          postedReplyId = replies.current.get(t.id)!.id;
-                          replies.current.delete(t.id);
-                        } else {
-                          const saved = await save("comments", {
-                            thread_id: t.id,
-                            body: f.get("body"),
-                          });
-                          postedReplyId = saved.id;
-                        }
-                        if (postedReplyId)
-                          retainNotificationReply?.(t.id, postedReplyId);
-                        replyForm.reset();
-                        await refresh();
-                      });
-                    }}
+                  <details
+                    className="reply-disclosure"
+                    open={t.id === focusedThread?.id}
                   >
-                    <Textarea aria-label="返信" name="body" required />
-                    <Button type="submit">返信</Button>
-                  </Form>
+                    <summary>返信する</summary>
+                    <Form
+                      onKeyDown={(event) => {
+                        if (
+                          event.key === "Enter" &&
+                          event.nativeEvent.isComposing
+                        )
+                          event.preventDefault();
+                      }}
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const f = new FormData(e.currentTarget);
+                        const replyForm = e.currentTarget;
+                        let postedReplyId: string | undefined;
+                        void run(async () => {
+                          if (typeof d.content_version === "number") {
+                            const fingerprint = JSON.stringify([
+                              t.id,
+                              f.get("body"),
+                              d.content_version,
+                            ]);
+                            if (
+                              replies.current.get(t.id)?.fingerprint !==
+                              fingerprint
+                            )
+                              replies.current.set(t.id, {
+                                fingerprint,
+                                id: localId(),
+                              });
+                            await rpc("post_versioned_study_reply", {
+                              target_thread: t.id,
+                              comment_body: f.get("body"),
+                              request_id: replies.current.get(t.id)!.id,
+                              expected_version: d.content_version,
+                            });
+                            postedReplyId = replies.current.get(t.id)!.id;
+                            replies.current.delete(t.id);
+                          } else {
+                            const saved = await save("comments", {
+                              thread_id: t.id,
+                              body: f.get("body"),
+                            });
+                            postedReplyId = saved.id;
+                          }
+                          if (postedReplyId)
+                            retainNotificationReply?.(t.id, postedReplyId);
+                          replyForm.reset();
+                          await refresh();
+                        });
+                      }}
+                    >
+                      <Textarea aria-label="返信" name="body" required />
+                      <Button type="submit" variant="primary">
+                        返信
+                      </Button>
+                    </Form>
+                  </details>
                   {t.author === user && (
                     <details className="thread-actions">
                       <summary>スレッドの操作</summary>

@@ -1,3 +1,4 @@
+import { revealControl } from "./reveal-control";
 import { openConversationContext } from "./conversation-context";
 import { test, expect } from "@playwright/test";
 const base = process.env.POKECA_UI_URL || "http://127.0.0.1:5187";
@@ -205,7 +206,7 @@ for (const width of [320, 375, 1440])
       .getByLabel("コメント", { exact: true })
       .fill("新しい内容へのコメント");
     await page
-      .getByRole("button", { name: "全体 / 選択文章へ投稿", exact: true })
+      .getByRole("button", { name: "コメントを投稿", exact: true })
       .click();
     await expect(
       page.getByRole("button", {
@@ -241,6 +242,7 @@ for (const width of [320, 375, 1440])
     const thread = page.getByRole("article").filter({
       has: page.getByText("版が不明な過去コメント", { exact: true }),
     });
+    await revealControl(thread.getByLabel("返信", { exact: true }));
     await thread.getByLabel("返信", { exact: true }).fill("回別の確認返信");
     await thread.getByRole("button", { name: "返信", exact: true }).click();
     await expect(

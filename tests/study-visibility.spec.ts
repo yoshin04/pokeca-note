@@ -1,3 +1,4 @@
+import { revealControl } from "./reveal-control";
 import { test, expect } from "@playwright/test";
 import { chooseSelect } from "./choose-select";
 const base = process.env.POKECA_UI_URL || "http://127.0.0.1:5187";
@@ -110,8 +111,19 @@ for (const width of [320, 375, 1440])
     await card("長いタイトル".repeat(14))
       .getByRole("button", { name: "読む・コメント", exact: true })
       .click();
+    await revealControl(
+      page.getByRole("button", {
+        includeHidden: true,
+        name: "この座学を編集",
+        exact: true,
+      }),
+    );
     await page
-      .getByRole("button", { name: "この座学を編集", exact: true })
+      .getByRole("button", {
+        includeHidden: true,
+        name: "この座学を編集",
+        exact: true,
+      })
       .click();
     await expect(page.getByLabel("公開状態")).toContainText("未保存");
     await chooseSelect(page.getByLabel("公開範囲", { exact: true }), "core");
@@ -134,8 +146,16 @@ for (const width of [320, 375, 1440])
     await card("回に共有する非公開原本")
       .getByRole("button", { name: "読む・コメント", exact: true })
       .click();
+    await revealControl(
+      page.getByRole("button", {
+        includeHidden: true,
+        name: "この回の共有を解除（原本は残す）",
+        exact: true,
+      }),
+    );
     await page
       .getByRole("button", {
+        includeHidden: true,
         name: "この回の共有を解除（原本は残す）",
         exact: true,
       })

@@ -1,3 +1,4 @@
+import { revealControl } from "./reveal-control";
 import process from "node:process";
 import { test, expect } from "@playwright/test";
 for (const width of [375, 1440])
@@ -29,8 +30,19 @@ for (const width of [375, 1440])
     await expect(
       page.getByRole("heading", { name: "英語ルート確認", exact: true }),
     ).toBeVisible();
+    await revealControl(
+      page.getByRole("button", {
+        includeHidden: true,
+        name: "この座学を編集",
+        exact: true,
+      }),
+    );
     await page
-      .getByRole("button", { name: "この座学を編集", exact: true })
+      .getByRole("button", {
+        includeHidden: true,
+        name: "この座学を編集",
+        exact: true,
+      })
       .click();
     await expect(page).toHaveURL(new RegExp(detail.split("#")[1] + "/edit$"));
     await page
@@ -48,10 +60,13 @@ for (const width of [375, 1440])
 test("cloud PC legacy route normalizes without changing real Auth callback path", async ({
   page,
 }) => {
-  test.skip(!process.env.POKECA_CLOUD_APP_ORIGIN,"Optional cloud app must be explicitly configured");
-  const origin=process.env.POKECA_CLOUD_APP_ORIGIN!;
-  await page.goto(origin+"/#/"+encodeURIComponent("座学ライブラリ")+"/");
-  await expect(page).toHaveURL(origin+"/#/studies");
+  test.skip(
+    !process.env.POKECA_CLOUD_APP_ORIGIN,
+    "Optional cloud app must be explicitly configured",
+  );
+  const origin = process.env.POKECA_CLOUD_APP_ORIGIN!;
+  await page.goto(origin + "/#/" + encodeURIComponent("座学ライブラリ") + "/");
+  await expect(page).toHaveURL(origin + "/#/studies");
   await expect(
     page.getByRole("button", { name: "Googleでログイン", exact: true }),
   ).toBeVisible();

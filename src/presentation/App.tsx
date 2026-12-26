@@ -247,7 +247,9 @@ export function App() {
               </aside>
             )}
             <div className="page-title-row">
-              <h1 className="page-heading">{pageLabel(page)}</h1>
+              {page !== "study-detail" && (
+                <h1 className="page-heading">{pageLabel(page)}</h1>
+              )}
               {["studies", "my-studies"].includes(page) && (
                 <Button onClick={() => model.open()}>＋ 座学を書く</Button>
               )}
