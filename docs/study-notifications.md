@@ -37,4 +37,4 @@ browser fixtureは`tests/study-notifications.spec.ts`で320/375/1440pxの旧comm
 
 取得失敗は空一覧と分けてエラー・再試行を表示します。導線改善は本人端末の症状が直ったことの証明ではありません。開きっぱなしの旧タブとの切り分けには、同じブラウザの新しいタブで `/#/notifications` を開けます。開くだけでは既読・確認状態を更新しません。
 
-この常設ベルは現時点ではpreview差分です。現行本番1e36babの入口はアカウントメニュー内であり、preview実装済みと本番リリース済みを区別します。
+常設ベルを含むPR25〜28の本番配信状態・最終SHA・deploy IDは[PR28の配信記録](https://github.com/yoshin04/pokeca-note/pull/28)で確認できます。変更前の本番1e36babはアカウントメニュー内だけの入口でした。preview URLの存在だけで本番反映済みとは判断しません。

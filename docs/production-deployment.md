@@ -229,3 +229,12 @@ Auth configのdry-run read-only監査では、既存production Site URLと完全
 直前の既知正常rollback先は [9e25853a](https://9e25853a.pokeca-note.pages.dev)（ID `9e25853a-28f5-4655-8bd7-69cdb56c1b77`、source `22658352776736dd190a04182a08b0b0651ff7f4`）です。静的配信だけを戻し、既存・新規の確認状態、既読、通知、参加者、予定、原本共有、本文・画像を巻き戻したり削除したりしません。必要なら[通知の限定停止](../supabase/operations/pause-study-notifications.sql)または[参加リンク・予定の限定停止](../supabase/operations/pause-practice-links-plans.sql)を選び、コメント投稿による自動確認の旧仕様は復活させません。
 
 物理スマートフォンのOS選択ハンドル・OSキーボード・実支援技術・本人Google同意・実会員による一連の実操作は未検証です。公開ブラウザfixtureと隔離DBの実Auth/REST試験を、本人の実操作検証とは区別します。
+
+
+## PR25〜28：お知らせ入口と読む画面の整理（2026-12-26）
+
+本人承認の対象は136〜139の一式。ベル単独では先行配信せず、共有文脈・公開状態表示・SP操作整理のCIと独立レビューを揃え、依存順にhead固定mergeする。最終clean main同SHAの両CI成功後、既存production guardから既存無料PagesのProduction/mainへ配信する。schema/migration/Auth/siteURL/公開範囲の変更はなく、既存内容の書換え・通知backfill・本番試験投稿は行わない。
+
+最終main SHA・CI・各merge SHA・deploy ID・immutable URL・公開asset検証結果は[PR28の配信記録](https://github.com/yoshin04/pokeca-note/pull/28)へ記載する（SHAと配信結果の自己参照を避ける）。反映前の既存配信は `7243f040-fb73-43fa-9456-eba6ab8421a8` / main `1e36bab25b3e8c063c529072458738ba1f3d5791`。切り戻しが必要なら既存Pagesのその配信へ戻し、DBやAuthは変更しない。未実施の切り戻しを実行済みとしない。
+
+公開画面のfixture操作と、隔離した本番スキーマ再現環境での実Auth/RESTを区別して確認する。本人Googleログイン・物理OS keyboard・実支援技術はこれらの検証に含まれない。公開assetはbyte/headers/callback/匿名権限を確認し、個人値を公開せず既存データとschema/Authの非公開fingerprintを前後比較する。画面整理の代表比較は[UI原則](mobile-reading-ui.md)を参照。
