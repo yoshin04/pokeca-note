@@ -1,3 +1,4 @@
+import { StudyVisibility } from "../features/studies/StudyVisibility";
 import { reviewTargets } from "../features/studies/reviewTargets";
 import { DeleteStudyControl } from "../features/studies/DeleteStudyControl";
 import { useEffect, useRef, useState } from "react";
@@ -17,11 +18,6 @@ import { DeckTypePicker } from "../features/decks/DeckTypeUI";
 import { DeckDisplay } from "../features/decks/PokemonIcon";
 import { ReviewPanel } from "../features/studies/ReviewPanel";
 
-const scopeLabel: Record<string, string> = {
-  private: "自分のみ",
-  core: "コア共通",
-  practice: "参加者限定",
-};
 const kindLabel: Record<string, string> = {
   matchup: "対面考察",
   video: "動画研究",
@@ -172,6 +168,9 @@ function StudyContent({
   const { drafts, localId } = useServices();
   const draftKey = `${user}/${selected?.id ?? "new"}`;
   const fields = (recovered?.fields ?? {}) as Record<string, string>;
+  const [scopeValue, setScopeValue] = useState(
+    fields.scope ?? String(selected?.scope ?? "private"),
+  );
   const [draftWarning, setDraftWarning] = useState("");
   const [attachmentStatus, setAttachmentStatus] = useState("");
   const [reading, setReading] = useState(false);
@@ -302,15 +301,12 @@ function StudyContent({
           <article className="study-reading-body">
             <h2>{str(selected, "title")}</h2>
             <p>{environmentBadge(selected)}</p>
-            <p>
-              {kindLabel[str(selected, "kind")]} ·{" "}
-              {scopeLabel[str(selected, "scope")]}
-              {rows("practice_studies").some(
-                (r) => r.document_id === selected.id,
-              )
-                ? " · 練習へ明示共有あり"
-                : ""}
-            </p>
+            <StudyVisibility
+              document={selected}
+              user={user}
+              shares={rows("practice_studies")}
+            />
+            <p className="muted">{kindLabel[str(selected, "kind")]}</p>
             <p>
               {String(
                 (selected.metadata as Record<string, unknown>)?.tags ?? "",
@@ -538,6 +534,17 @@ function StudyContent({
               Boolean(selected && selected.owner !== user)
             }
           >
+            <StudyVisibility
+              document={{
+                ...selected,
+                id: selected?.id ?? "new",
+                owner: selected?.owner ?? user,
+                scope: scopeValue,
+              }}
+              user={user}
+              shares={rows("practice_studies")}
+              editing
+            />
             <div className="study-meta">
               {field(
                 "title",
@@ -566,17 +573,21 @@ function StudyContent({
                 </SelectControl>
               </label>
               <label>
-                共有先
+                公開範囲
                 <SelectControl
                   name="scope"
-                  defaultValue={value(
-                    "scope",
-                    str(selected, "scope") || "private",
-                  )}
+                  value={scopeValue}
+                  onChange={(event) => setScopeValue(event.target.value)}
                 >
-                  <option value="private">自分の下書き</option>
+                  <option value="private">
+                    {rows("practice_studies").some(
+                      (r) => r.document_id === selected?.id,
+                    )
+                      ? "練習参加者のみ"
+                      : "自分のみ"}
+                  </option>
                   {["admin", "core"].includes(role) && (
-                    <option value="core">コア全員</option>
+                    <option value="core">コアメンバー</option>
                   )}
                   {selected?.scope === "practice" && (
                     <option value="practice">練習回共有版</option>

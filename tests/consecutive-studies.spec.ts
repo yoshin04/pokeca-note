@@ -45,7 +45,7 @@ for (const width of [320, 375, 1440]) {
       "opponent",
     );
     await chooseSelect(page.getByLabel("種類", { exact: true }), "video");
-    await chooseSelect(page.getByLabel("共有先", { exact: true }), "core");
+    await chooseSelect(page.getByLabel("公開範囲", { exact: true }), "core");
     await page
       .getByLabel("本文画像（保存前に選択できます）")
       .setInputFiles(pixel);

@@ -129,3 +129,5 @@ domainの業務別配置と保存DTOの分離は [ADR 0003](docs/adr/0003-busine
 本人のスマホで試すUIは[架空データ専用デモ](docs/review-demo.md)から開けます。本番に接続せずブラウザ内だけで動き、cloud接続preview・隔離DB試験・実機未検証と区別します。
 
 新規座学は[保存して次を書く](docs/consecutive-studies.md)から、使用・対面の条件を引き継いで続けて作成できます。
+
+座学の一覧・詳細・編集には[実際の公開状態](docs/study-publication.md)を表示します。保存済みの下書き管理とは区別します。
