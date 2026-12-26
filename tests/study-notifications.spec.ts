@@ -62,14 +62,50 @@ for (const width of [320, 375, 1440])
           method: "comment",
         },
       ];
+      s.documents.push({
+        ...d,
+        id: "private-other",
+        owner: "private-owner",
+        title: "他人だけの非公開座学",
+        scope: "private",
+      });
+      s.threads.push({
+        id: "private-thread",
+        document_id: "private-other",
+        author: "private-owner",
+      });
+      s.comments.push({
+        id: "private-comment",
+        thread_id: "private-thread",
+        author: "private-owner",
+        body: "非公開",
+      });
+      s.study_notifications.push({
+        id: "private-event",
+        recipient: "private-owner",
+        document_id: "private-other",
+        thread_id: "private-thread",
+        comment_id: "private-comment",
+        kind: "comment",
+        created_at: "2026-12-25T00:00:00Z",
+        read_at: null,
+      });
       localStorage.setItem("pokeca-demo-v1", JSON.stringify(s));
     });
     await page.reload();
+    await expect(
+      page
+        .getByRole("button", { name: "お知らせを開く", exact: true })
+        .locator(".notification-count"),
+    ).toHaveText("1");
     await page.getByRole("button", { name: "プロフィールメニュー" }).click();
     await page.getByRole("button", { name: "お知らせ", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: "確認待ちの座学", exact: true }),
     ).toBeVisible();
+    await expect(
+      page.getByText("他人だけの非公開座学", { exact: true }),
+    ).toHaveCount(0);
     await expect(
       page.getByRole("heading", { name: "他の人の座学", exact: true }),
     ).toBeVisible();
@@ -80,6 +116,11 @@ for (const width of [320, 375, 1440])
     await expect(
       page.getByText("表示するお知らせはありません。", { exact: true }),
     ).toBeVisible();
+    await expect(
+      page
+        .getByRole("button", { name: "お知らせを開く", exact: true })
+        .locator(".notification-count"),
+    ).toHaveText("0");
     await expect(
       page.getByRole("heading", { name: "他の人の座学", exact: true }),
     ).toBeVisible();
@@ -205,6 +246,11 @@ test("notification UI pages beyond read history and stays consistent across new 
     .getByRole("button", { name: "お知らせを更新", exact: true })
     .click();
   await expect(page.getByText("50件を表示", { exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole("button", { name: "お知らせを開く", exact: true })
+      .locator(".notification-count"),
+  ).toHaveText("50+");
   await page.evaluate(
     ({ concurrent }) => {
       const s = JSON.parse(localStorage.getItem("pokeca-demo-v1")!);
@@ -412,3 +458,174 @@ test("notification opens its exact comment beyond the global comments limit and 
     }),
   ).toBeFocused();
 });
+
+for (const width of [320, 375, 430, 1440])
+  test(`notification shortcut is visible without the account menu ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(base);
+    await page
+      .getByRole("button", { name: "お知らせを開く", exact: true })
+      .click();
+    await expect(page).toHaveURL(/#\/notifications$/);
+    await expect(
+      page.getByRole("heading", { name: "確認待ちの座学", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator(".page-title-row section")).toHaveCount(0);
+    await page.goBack();
+    await expect(
+      page.getByRole("button", { name: "お知らせを開く", exact: true }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "お知らせを開く", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "確認待ちの座学", exact: true }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: `test-results/notification-shortcut-${width}.png`,
+      fullPage: true,
+    });
+  });
+
+test("notification count failures keep the shortcut usable and never show a false zero", async ({
+  page,
+}) => {
+  test.skip(
+    !/^http:\/\/(localhost|127\.0\.0\.1):/.test(base),
+    "Local module fault fixture only",
+  );
+  await page.goto(base);
+  await page.evaluate(async () => {
+    const path = "/src/app/runtime.ts";
+    const { services } = await import(path);
+    services.studyNotifications = () =>
+      new Promise((resolve) => {
+        setTimeout(() => resolve({ items: [] }), 700);
+      });
+    window.dispatchEvent(new Event("focus"));
+  });
+  const shortcut = page.getByRole("button", {
+    name: "お知らせを開く",
+    exact: true,
+  });
+  await expect(shortcut.locator(".notification-count")).toHaveText("…");
+  await expect(shortcut).toBeEnabled();
+  await page.evaluate(async () => {
+    const path = "/src/app/runtime.ts";
+    const { services } = await import(path);
+    services.studyNotifications = async () => {
+      throw Error("fixture notification count failure");
+    };
+    window.dispatchEvent(new Event("focus"));
+  });
+  await expect(shortcut.locator(".notification-count")).toHaveText("!");
+  await shortcut.click();
+  await expect(
+    page.getByRole("heading", { name: "確認待ちの座学", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveText(
+    "fixture notification count failure",
+  );
+  await expect(
+    page.getByText("表示するお知らせはありません。", { exact: true }),
+  ).toHaveCount(0);
+});
+
+for (const width of [320, 375, 430, 1440])
+  test(`capped unread badge keeps a one-row header ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(base);
+    const button = page.getByRole("button", {
+        name: "お知らせを開く",
+        exact: true,
+      }),
+      badge = button.locator(".notification-count");
+    // The public fictional demo may initially contain a notification; normalize only this test browser.
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem("pokeca-demo-v1")!);
+      s.study_notifications = [];
+      localStorage.setItem("pokeca-demo-v1", JSON.stringify(s));
+      window.dispatchEvent(new Event("focus"));
+    });
+    await expect(badge).toHaveText("0");
+    const before = await page.locator(".app-header").boundingBox();
+    const sameHeight = async () => {
+      const after = await page.locator(".app-header").boundingBox();
+      expect(after!.height).toBe(before!.height);
+      expect(after!.height).toBeLessThanOrEqual(70);
+    };
+    for (const total of [1, 9, 51]) {
+      await page.evaluate((total) => {
+        const s = JSON.parse(localStorage.getItem("pokeca-demo-v1")!);
+        const d = {
+          id: "badge-own",
+          owner: "demo",
+          title: "バッジの架空資料",
+          scope: "private",
+          published: true,
+        };
+        s.documents = [d];
+        s.threads = [
+          { id: "badge-thread", document_id: d.id, author: "someone" },
+        ];
+        s.comments = [];
+        s.study_notifications = Array.from({ length: total }, (_, i) => ({
+          id: `b0000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+          recipient: "demo",
+          document_id: d.id,
+          thread_id: "badge-thread",
+          comment_id: `badge-comment-${i}`,
+          kind: "comment",
+          created_at: "2035-01-01T00:00:00Z",
+          read_at: null,
+        }));
+        localStorage.setItem("pokeca-demo-v1", JSON.stringify(s));
+        window.dispatchEvent(new Event("focus"));
+      }, total);
+      await expect(badge).toHaveText(total > 50 ? "50+" : String(total));
+      await sameHeight();
+    }
+    const box = await button.boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(width <= 600 ? 48 : 44);
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: `test-results/bell-capped-header-${width}.png`,
+      fullPage: true,
+    });
+    if (/^http:\/\/(localhost|127\.0\.0\.1):/.test(base)) {
+      await page.evaluate(async () => {
+        const path = "/src/app/runtime.ts";
+        const { services } = await import(path);
+        services.studyNotifications = () => new Promise(() => {});
+        window.dispatchEvent(new Event("focus"));
+      });
+      await expect(badge).toHaveText("…");
+      await sameHeight();
+      await expect(button).toBeEnabled();
+      await page.evaluate(async () => {
+        const path = "/src/app/runtime.ts";
+        const { services } = await import(path);
+        services.studyNotifications = async () => {
+          throw Error("fixture count failure");
+        };
+        window.dispatchEvent(new Event("focus"));
+      });
+      await expect(badge).toHaveText("!");
+      await sameHeight();
+      await expect(button).toBeEnabled();
+    }
+  });
