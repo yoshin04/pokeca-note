@@ -5,6 +5,7 @@ import { NotificationsPage } from "./pages/NotificationsPage";
 import { pageLabel } from "./routing/routes";
 import { ActionPending, Button } from "../shared/ui/Controls";
 import { SelectControl } from "../shared/ui/Select";
+import { NotificationShortcut } from "./features/membership/NotificationShortcut";
 import { AccountMenu } from "./features/membership/AccountMenu";
 import { AuthEntry } from "./features/membership/AuthEntry";
 
@@ -96,21 +97,20 @@ export function App() {
       >
         <header className="app-header">
           <strong>
-            ◈ ポケカ<span>ノート</span>
+            <span className="brand-mark" aria-hidden="true">
+              ◈{" "}
+            </span>
+            ポケカ<span>ノート</span>
           </strong>
           {user ? (
             <div className="header-actions">
               {membershipStatus === "active" && (
-                <Button
-                  className="notification-shortcut"
-                  aria-label="お知らせを開く"
-                  title="お知らせ"
-                  aria-current={page === "notifications" ? "page" : undefined}
-                  onClick={() => setPage("notifications")}
-                >
-                  <span aria-hidden="true">🔔</span>
-                  <span className="notification-shortcut-text">お知らせ</span>
-                </Button>
+                <NotificationShortcut
+                  userId={user}
+                  refreshVersion={model.refreshVersion}
+                  current={page === "notifications"}
+                  onOpen={() => setPage("notifications")}
+                />
               )}
               <AccountMenu
                 onNotifications={() => setPage("notifications")}

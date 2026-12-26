@@ -1875,8 +1875,75 @@ dialog li {
 .app-header .notification-shortcut span {
   color: inherit;
 }
+
+.header-actions .notification-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+}
+.app-header .notification-shortcut-text {
+  color: white;
+  font-size: 14px;
+}
+.app-header .notification-count {
+  min-width: 20px;
+  padding: 1px 4px;
+  border-radius: 12px;
+  background: #ffffff22;
+  color: white;
+  font-size: 12px;
+}
+.app-header .notification-count[data-unread="true"] {
+  background: #b42323;
+}
+.app-header .notification-count[data-state="error"] {
+  background: var(--error-surface);
+  color: var(--error-ink);
+}
+.notification-count-description {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 @media (max-width: 999px) {
-  .notification-shortcut-text {
+  .app-header {
+    flex-wrap: wrap;
+  }
+  .header-actions {
+    margin-left: auto;
+  }
+}
+
+.app-header .brand-mark {
+  color: inherit;
+}
+@media (max-width: 600px) {
+  .app-header {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .app-header > strong {
+    font-size: 17px;
+  }
+  .app-header .brand-mark,
+  .account-trigger > span:last-child {
     display: none;
+  }
+  .header-actions {
+    gap: 4px;
+  }
+  .account-trigger {
+    padding-inline: 6px;
+    min-width: 44px;
+  }
+  .header-actions .notification-shortcut {
+    padding-inline: 6px;
+    min-height: 48px;
   }
 }

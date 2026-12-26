@@ -43,7 +43,11 @@ export function useStudyNotifications(
   useEffect(() => {
     const focus = () => setRevision((v) => v + 1);
     window.addEventListener("focus", focus);
-    return () => window.removeEventListener("focus", focus);
+    window.addEventListener("pokeca-notifications-refresh", focus);
+    return () => {
+      window.removeEventListener("focus", focus);
+      window.removeEventListener("pokeca-notifications-refresh", focus);
+    };
   }, []);
   const loadMore = async () => {
     if (state.key !== key || !state.next || inFlight.current) return;
@@ -80,7 +84,8 @@ export function useStudyNotifications(
     next: state.key === key ? state.next : undefined,
     loading: state.key !== key || state.loading,
     error: state.key === key ? state.error : "",
-    reload: () => setRevision((v) => v + 1),
+    reload: () =>
+      window.dispatchEvent(new Event("pokeca-notifications-refresh")),
     loadMore,
   };
 }
