@@ -9,7 +9,7 @@ export function useNavigation() {
     index = useRef(Number(history.state?.pokecaIndex ?? 0)),
     skipping = useRef(false),
     scrolls = useRef(new Map<string, number>());
-  const key = route.page + "/" + route.id;
+  const key = route.page + "/" + route.id + "/" + (route.practiceId ?? "");
   const clean = () => {
     dirty.current = false;
   };
@@ -23,7 +23,12 @@ export function useNavigation() {
         ? window.scrollY
         : (document.querySelector("main")?.scrollTop ?? 0),
     );
-  const navigate = (page: string, id = "", replace = false) => {
+  const navigate = (
+    page: string,
+    id = "",
+    replace = false,
+    practiceId = "",
+  ) => {
     if (!allowed()) return false;
     remember();
     clean();
@@ -31,16 +36,18 @@ export function useNavigation() {
     history[replace ? "replaceState" : "pushState"](
       { pokecaIndex: index.current },
       "",
-      routeHash(page, id),
+      routeHash(page, id, practiceId),
     );
-    setRoute(parseRoute(routeHash(page, id)));
+    setRoute(parseRoute(routeHash(page, id, practiceId)));
     return true;
   };
   useEffect(() => {
     history.replaceState(
       { ...history.state, pokecaIndex: index.current },
       "",
-      location.pathname + location.search + routeHash(route.page, route.id),
+      location.pathname +
+        location.search +
+        routeHash(route.page, route.id, route.practiceId),
     );
     const pop = () => {
       if (skipping.current) {
@@ -62,7 +69,7 @@ export function useNavigation() {
         "",
         location.pathname +
           location.search +
-          routeHash(nextRoute.page, nextRoute.id),
+          routeHash(nextRoute.page, nextRoute.id, nextRoute.practiceId),
       );
       setRoute(nextRoute);
     };
@@ -91,6 +98,7 @@ export function useNavigation() {
   return {
     page: route.page,
     routeId: route.id,
+    practiceId: route.practiceId ?? "",
     navigate,
     clean,
     markDirty: () => {

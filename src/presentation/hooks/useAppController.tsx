@@ -50,6 +50,7 @@ export function useAppController() {
   const {
     page,
     routeId,
+    practiceId: studyPracticeId,
     navigate: setPage,
     clean,
     markDirty,
@@ -275,13 +276,24 @@ export function useAppController() {
     : String(ownProfile?.status ?? "loading");
   const role =
     membershipStatus === "active" ? str(ownProfile, "role") : "guest";
-  const open = (r?: StoredRecord, readOnly = false) => {
+  const open = (r?: StoredRecord, readOnly = false, practiceId = "") => {
+    if (
+      !setPage(
+        readOnly ? "study-detail" : "study-edit",
+        r?.id || "new",
+        false,
+        readOnly ? practiceId : "",
+      )
+    )
+      return false;
     notificationTarget.current = undefined;
     setNotificationView(undefined);
-    if (!setPage(readOnly ? "study-detail" : "study-edit", r?.id || "new"))
-      return;
     loadedRoute.current =
-      (readOnly ? "study-detail" : "study-edit") + "/" + (r?.id || "new");
+      (readOnly ? "study-detail" : "study-edit") +
+      "/" +
+      (r?.id || "new") +
+      "/" +
+      (readOnly ? practiceId : "");
     setSelected(r);
     setUsedType(selectedType(r, "used", rows("deck_types"), rows("decks")));
     setOpponentType(
@@ -293,6 +305,7 @@ export function useAppController() {
         "",
     );
     clean();
+    return true;
   };
   const openNotificationStudy = async (target: NotificationTarget) => {
     const requestedUser = authUserRef.current;
@@ -302,7 +315,14 @@ export function useAppController() {
       throw Error(
         "通知先が削除されたか、閲覧できません。お知らせを更新してください。",
       );
-    open(conversation.document, true);
+    if (
+      !open(
+        conversation.document,
+        true,
+        String(conversation.thread.practice_id ?? ""),
+      )
+    )
+      return;
     notificationTarget.current = target;
     setNotificationView({ target, conversation });
     setTables((previous) => ({
@@ -325,8 +345,10 @@ export function useAppController() {
       loadedRoute.current = "";
       return;
     }
-    const key = page + "/" + routeId;
+    const key = page + "/" + routeId + "/" + studyPracticeId;
     if (loadedRoute.current === key) return;
+    notificationTarget.current = undefined;
+    setNotificationView(undefined);
     const r =
       routeId && routeId !== "new"
         ? tables.documents?.find((d) => d.id === routeId)
@@ -342,7 +364,7 @@ export function useAppController() {
     );
     editor?.commands.setContent(unifiedBody(r));
     clean();
-  }, [page, routeId, editor, tables.documents]);
+  }, [page, routeId, studyPracticeId, editor, tables.documents]);
   const practiceEditing =
     page === "practice-edit"
       ? rows("practices").find((p) => p.id === routeId)
@@ -404,6 +426,7 @@ export function useAppController() {
     save,
     rpc,
     routeId,
+    studyPracticeId,
     clean,
     deckQuery,
     setDeckQuery,

@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
 import { Buffer } from "node:buffer";
 import process from "node:process";
-import { chooseSelect } from "./choose-select";
+import { openConversationContext } from "./conversation-context";
 test.skip(
   !process.env.POKECA_PAGES_URL || !existsSync(".env.cloud.local"),
   "Public asset and public configuration required",
@@ -243,10 +243,7 @@ for (const width of [320, 375, 1440])
       }),
     ).toBeVisible();
     expect(lgtmRequests).toBe(1);
-    await chooseSelect(
-      page.getByLabel("コメント・確認の共有先", { exact: true }),
-      practice,
-    );
+    await openConversationContext(page, practice);
     await lgtm.click();
     await expect(
       page.getByRole("button", {
@@ -296,6 +293,7 @@ for (const width of [320, 375, 1440])
         exact: true,
       }),
     ).toBeVisible();
+    await openConversationContext(page, practice);
     const historic = page.getByRole("article").filter({
       has: page.getByText("版が不明な過去コメント", { exact: true }),
     });
@@ -304,10 +302,7 @@ for (const width of [320, 375, 1440])
     await expect(
       page.getByText("回別の確認返信", { exact: true }),
     ).toBeVisible();
-    await chooseSelect(
-      page.getByLabel("コメント・確認の共有先", { exact: true }),
-      practice,
-    );
+    await openConversationContext(page, practice);
     await expect(
       page.getByRole("button", {
         name: "確認しました",
@@ -318,10 +313,7 @@ for (const width of [320, 375, 1440])
     await page.screenshot({
       path: `test-results/pages-personal-review-${width}.png`,
     });
-    await chooseSelect(
-      page.getByLabel("コメント・確認の共有先", { exact: true }),
-      "",
-    );
+    await openConversationContext(page, "");
     await page
       .getByRole("button", { name: "確認を取り消す", exact: true })
       .click();

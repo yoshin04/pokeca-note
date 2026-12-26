@@ -69,7 +69,18 @@ export function NotificationsPage({ model }: { model: Model }) {
                 .map((c) => c.label)
                 .join("・")}
             </p>
-            <Button onClick={() => open(d, true)}>座学を開く</Button>
+            <Button
+              onClick={() =>
+                open(
+                  d,
+                  true,
+                  reviewTargets(d, user, role, rows).find((c) => !c.reviewed)
+                    ?.practiceId ?? "",
+                )
+              }
+            >
+              座学を開く
+            </Button>
           </article>
         ))}
       </section>
