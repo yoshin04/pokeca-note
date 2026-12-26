@@ -1864,42 +1864,46 @@ dialog li {
   gap: 8px;
   flex-shrink: 0;
 }
-.app-header .notification-shortcut {
-  margin: 0;
-  padding: 8px;
-  min-width: 44px;
-  color: white;
-  background: transparent;
-  border: 1px solid #ffffff66;
-}
-.app-header .notification-shortcut span {
-  color: inherit;
-}
-
-.header-actions .notification-shortcut {
-  display: flex;
+.app-header button.notification-shortcut[data-variant="secondary"] {
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  gap: 5px;
-  min-height: 44px;
+  justify-content: center;
+  flex: 0 0 48px;
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: 12px;
+  color: #fff;
+  background: transparent;
+  border: 0;
+  overflow: visible;
 }
-.app-header .notification-shortcut-text {
-  color: white;
-  font-size: 14px;
+.app-header button.notification-shortcut[data-variant="secondary"]:hover {
+  background: #ffffff1a;
+}
+.notification-shortcut > svg {
+  flex: none;
 }
 .app-header .notification-count {
-  min-width: 20px;
-  padding: 1px 4px;
-  border-radius: 12px;
-  background: #ffffff22;
-  color: white;
-  font-size: 12px;
-}
-.app-header .notification-count[data-unread="true"] {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
   background: #b42323;
-}
-.app-header .notification-count[data-state="error"] {
-  background: var(--error-surface);
-  color: var(--error-ink);
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 700;
+  pointer-events: none;
 }
 .notification-count-description {
   position: absolute;
@@ -1941,10 +1945,6 @@ dialog li {
   .account-trigger {
     padding-inline: 6px;
     min-width: 44px;
-  }
-  .header-actions .notification-shortcut {
-    padding-inline: 6px;
-    min-height: 48px;
   }
 }
 
