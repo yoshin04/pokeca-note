@@ -284,7 +284,7 @@ export function App() {
             )}
             {["study-edit", "study-detail"].includes(page) && (
               <StudyPage
-                key={`${page}/${model.selected?.id ?? "new"}`}
+                key={`${page}/${model.selected?.id ?? "new"}/${model.studyPracticeId}`}
                 model={model}
               />
             )}

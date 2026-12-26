@@ -30,3 +30,17 @@ it("rejects malformed, injected, unknown and query-bearing hashes", () => {
   ])
     expect(parseRoute(hash)).toEqual({ page: "studies", id: "" });
 });
+it("preserves a practice conversation through a stable nested route", () => {
+  expect(routeHash("study-detail", "doc", "practice-a")).toBe(
+    "#/practices/practice-a/studies/doc",
+  );
+  expect(parseRoute("#/practices/practice-a/studies/doc")).toEqual({
+    page: "study-detail",
+    id: "doc",
+    practiceId: "practice-a",
+  });
+  expect(parseRoute("#/practices/%2fprivate/studies/doc")).toEqual({
+    page: "studies",
+    id: "",
+  });
+});

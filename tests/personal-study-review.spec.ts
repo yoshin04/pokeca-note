@@ -1,4 +1,4 @@
-import { chooseSelect } from "./choose-select";
+import { openConversationContext } from "./conversation-context";
 import { test, expect } from "@playwright/test";
 const base = process.env.POKECA_UI_URL || "http://127.0.0.1:5187";
 for (const width of [320, 375, 1440])
@@ -147,10 +147,7 @@ for (const width of [320, 375, 1440])
         exact: true,
       }),
     ).toBeVisible();
-    await chooseSelect(
-      page.getByLabel("コメント・確認の共有先", { exact: true }),
-      "review-p",
-    );
+    await openConversationContext(page, "review-p");
     await page
       .getByRole("button", {
         name: "確認しました",
@@ -240,6 +237,7 @@ for (const width of [320, 375, 1440])
     await expect(
       page.getByText("新しい内容へのコメント", { exact: true }),
     ).toBeVisible();
+    await openConversationContext(page, "review-p");
     const thread = page.getByRole("article").filter({
       has: page.getByText("版が不明な過去コメント", { exact: true }),
     });
@@ -248,10 +246,7 @@ for (const width of [320, 375, 1440])
     await expect(
       page.getByText("回別の確認返信", { exact: true }),
     ).toBeVisible();
-    await chooseSelect(
-      page.getByLabel("コメント・確認の共有先", { exact: true }),
-      "review-p",
-    );
+    await openConversationContext(page, "review-p");
     await expect(
       page.getByRole("button", {
         name: "確認しました",

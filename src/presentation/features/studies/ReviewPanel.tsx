@@ -1,3 +1,4 @@
+import { conversationContext } from "./conversationContext";
 import { useNotificationComments } from "./useNotificationComments";
 import type { NotificationView } from "../../../application/notifications/study-notifications";
 import { userMessage } from "../../violationMessages";
@@ -24,6 +25,7 @@ import {
   sceneText,
 } from "../../../domain/studies/review-anchor";
 type Props = {
+  practiceId?: string;
   notificationView?: NotificationView;
   refreshVersion?: number;
   retainNotificationReply?: (thread: string, comment: string) => void;
@@ -40,6 +42,7 @@ type Props = {
   bodyQuote: () => string;
 };
 export function ReviewPanel({
+  practiceId = "",
   notificationView,
   refreshVersion = 0,
   retainNotificationReply,
@@ -58,7 +61,13 @@ export function ReviewPanel({
   const pane = useCommentPane();
   const conversation = notificationView?.conversation;
   const focusedThread =
-    conversation?.status === "available" ? conversation.thread : undefined;
+    conversation?.status === "available" &&
+    conversation.document.id === d.id &&
+    String(conversation.thread.practice_id ?? "") ===
+      (d.snapshot ? "" : practiceId) &&
+    (!d.snapshot || !practiceId || d.practice_id === practiceId)
+      ? conversation.thread
+      : undefined;
   const notificationComments = useNotificationComments(
     user,
     focusedThread?.id,
@@ -114,12 +123,11 @@ export function ReviewPanel({
           })),
         ]
       : reviewTargets;
-  const [practiceContext, setPracticeContext] = useState(
-    contexts[0]?.practiceId ?? "",
-  );
-  const context = contexts.find(
-    (c) => (c.practiceId ?? "") === practiceContext,
-  );
+  const context = conversationContext(d, contexts, practiceId);
+  const postingContext = focusedThread
+    ? { practiceId: (focusedThread.practice_id ?? null) as string | null }
+    : context;
+  const practiceContext = postingContext?.practiceId ?? "";
   const replies = useRef(
     new Map<string, { fingerprint: string; id: string }>(),
   );
@@ -286,23 +294,25 @@ export function ReviewPanel({
       behavior: "smooth",
     });
   };
-  const notificationFocus = notificationView
-    ? [
-        notificationView.target.documentId,
-        notificationView.target.threadId,
-        notificationView.target.commentId,
-        conversation?.status,
-        conversation?.status === "available"
-          ? (conversation.comment?.id ?? "deleted")
-          : "",
-        conversation?.status === "available" ? conversation.reply?.id : "",
-      ].join("/")
-    : "";
+  const notificationFocus =
+    notificationView &&
+    (focusedThread || conversation?.status === "unavailable")
+      ? [
+          notificationView.target.documentId,
+          notificationView.target.threadId,
+          notificationView.target.commentId,
+          conversation?.status,
+          conversation?.status === "available"
+            ? (conversation.comment?.id ?? "deleted")
+            : "",
+          conversation?.status === "available" ? conversation.reply?.id : "",
+        ].join("/")
+      : "";
   const focusedNotification = useRef("");
   useEffect(() => {
     // A refresh may commit its conversation before ActionPending settles. Wait
     // for enabled controls and the final dialog DOM before moving focus once.
-    if (!notificationView) {
+    if (!notificationView || !notificationFocus) {
       focusedNotification.current = "";
       return;
     }
@@ -355,6 +365,9 @@ export function ReviewPanel({
       )}
       <dialog
         ref={pane.dialog}
+        data-comment-context={
+          postingContext ? (postingContext.practiceId ?? "base") : "unavailable"
+        }
         role={pane.mobile ? "dialog" : "complementary"}
         className="comment-pane"
         aria-label="座学へのコメント"
@@ -382,24 +395,11 @@ export function ReviewPanel({
             </Button>
           </div>
 
-          {contexts.length > 0 && (
-            <label>
-              コメント・確認の共有先
-              <SelectControl
-                disabled={pending}
-                value={practiceContext}
-                onChange={(e) => setPracticeContext(e.target.value)}
-              >
-                {contexts.map((c) => (
-                  <option
-                    key={c.practiceId ?? "base"}
-                    value={c.practiceId ?? ""}
-                  >
-                    {c.practiceId ? `${c.label}の参加者` : c.label}
-                  </option>
-                ))}
-              </SelectControl>
-            </label>
+          {postingContext?.practiceId && (
+            <p className="muted">この練習回の参加者に表示されます。</p>
+          )}
+          {!postingContext && (
+            <p role="alert">コメントする練習回の座学一覧から開いてください。</p>
           )}
           {d.owner !== user &&
             context &&
@@ -433,9 +433,7 @@ export function ReviewPanel({
                     });
                   }}
                 >
-                  {context.reviewed
-                    ? "確認を取り消す"
-                    : "確認しました"}
+                  {context.reviewed ? "確認を取り消す" : "確認しました"}
                 </Button>
               </div>
             )}
@@ -470,6 +468,8 @@ export function ReviewPanel({
               e.preventDefault();
               const f = new FormData(e.currentTarget);
               void run(async () => {
+                if (!postingContext)
+                  throw Error("コメントする練習回から開いてください");
                 const anchor =
                   captured && captured.quote === quote
                     ? captured
@@ -542,7 +542,7 @@ export function ReviewPanel({
             <label>
               コメント
               <Textarea
-                disabled={pending}
+                disabled={pending || !postingContext}
                 ref={commentInput}
                 name="body"
                 required
@@ -564,7 +564,9 @@ export function ReviewPanel({
             >
               コメント入力を取消
             </Button>
-            <Button type="submit">全体 / 選択文章へ投稿</Button>
+            <Button type="submit" disabled={!postingContext}>
+              全体 / 選択文章へ投稿
+            </Button>
           </Form>
           <label>
             スレッド状態
@@ -581,6 +583,9 @@ export function ReviewPanel({
             .filter(
               (t) =>
                 t.document_id === d.id &&
+                Boolean(postingContext) &&
+                (t.practice_id ?? null) ===
+                  (postingContext?.practiceId ?? null) &&
                 (t.id === focusedThread?.id ||
                   resolved === "all" ||
                   Boolean(t.resolved) === (resolved === "closed")),

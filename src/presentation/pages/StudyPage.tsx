@@ -32,6 +32,7 @@ const str = (r: StoredRecord | undefined, k: string) => String(r?.[k] ?? "");
 import type { AppController } from "../hooks/useAppController";
 type StudyModel = Pick<
   AppController,
+  | "studyPracticeId"
   | "notificationView"
   | "retainNotificationReply"
   | "refreshVersion"
@@ -329,6 +330,7 @@ function StudyContent({
             )}
           </article>
           <ReviewPanel
+            practiceId={model.studyPracticeId}
             editor={editor}
             document={selected}
             notificationView={

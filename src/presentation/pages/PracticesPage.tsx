@@ -269,7 +269,7 @@ export function PracticesPage({
                         ),
                     )
                     .map((d) => (
-                      <Button key={d.id} onClick={() => open(d, true)}>
+                      <Button key={d.id} onClick={() => open(d, true, p.id)}>
                         {str(d, "title")}
                         {d.snapshot ? "（旧共有資料）" : "（原本・最新）"}
                       </Button>

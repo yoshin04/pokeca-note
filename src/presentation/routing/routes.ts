@@ -30,11 +30,15 @@ const legacy: Record<string, string> = {
   環境: "environments",
   メンバー: "members",
 };
-export type Route = { page: string; id: string };
+export type Route = { page: string; id: string; practiceId?: string };
 const home: Route = { page: "studies", id: "" };
 const validId = (id: string) =>
   /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(id) && id !== "new";
-export function routeHash(page: string, id = ""): string {
+export function routeHash(page: string, id = "", practiceId = ""): string {
+  if (page === "study-detail" && practiceId)
+    return validId(id) && validId(practiceId)
+      ? `#/practices/${practiceId}/studies/${id}`
+      : "#/studies";
   if (["study-detail", "study-edit"].includes(page)) {
     if (id === "new" && page === "study-edit") return "#/studies/new";
     if (!validId(id)) return "#/studies";
@@ -72,6 +76,14 @@ export function parseRoute(hash: string): Route {
     )
       return { ...home };
     const [base, id = "", action = ""] = parts;
+    if (
+      base === "practices" &&
+      parts.length === 4 &&
+      action === "studies" &&
+      validId(id) &&
+      validId(parts[3])
+    )
+      return { page: "study-detail", id: parts[3], practiceId: id };
     if (legacy[base]) {
       if (parts.length > 2) return { ...home };
       const r = { page: legacy[base], id };

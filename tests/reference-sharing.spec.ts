@@ -1,3 +1,4 @@
+import { openConversationContext } from "./conversation-context";
 import { test, expect } from "@playwright/test";
 const base = process.env.POKECA_UI_URL || "http://127.0.0.1:5187";
 for (const width of [375, 1440]) {
@@ -97,15 +98,10 @@ for (const width of [375, 1440]) {
       await page
         .getByRole("button", { name: "コメントを開く", exact: true })
         .click();
+    await openConversationContext(page, "practice-fixture");
     await page
       .getByLabel("コメント", { exact: true })
       .fill("この練習回のレビュー");
-    await page
-      .getByRole("combobox", { name: "コメント・確認の共有先" })
-      .click();
-    await page
-      .getByRole("option", { name: "終了済みの練習の参加者", exact: true })
-      .click();
     await page.getByRole("button", { name: "全体 / 選択文章へ投稿" }).click();
     await expect(
       page.getByText("この練習回のレビュー", { exact: true }),
