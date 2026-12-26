@@ -198,6 +198,12 @@ for (const width of [320, 375, 1440])
     expect(uploads).toBe(1);
     const id = docs[0].id;
     const originalBody = JSON.stringify(docs[0].body);
+    await revealControl(
+      page.getByRole("button", {
+        includeHidden: true,
+        name: "座学を参加者に共有",
+      }),
+    );
     await page
       .getByRole("button", { includeHidden: true, name: "座学を参加者に共有" })
       .evaluate((button: HTMLButtonElement) => {
