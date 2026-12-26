@@ -150,7 +150,7 @@ for (const width of [320, 375, 1440])
       );
     }
     await page
-      .getByRole("button", { name: "お知らせを開く", exact: true })
+      .getByRole("button", { name: /^お知らせを開く/, exact: true })
       .click();
     const notification = page.getByRole("article").filter({
       has: page.getByRole("heading", {
