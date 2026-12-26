@@ -2047,18 +2047,18 @@ nav button[aria-current]:not(:disabled) {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-main[data-page="お知らせ"] section {
+main[data-page="notifications"] section {
   padding: 12px 0;
   border: 0;
   box-shadow: none;
   background: transparent;
 }
-main[data-page="お知らせ"] article {
+main[data-page="notifications"] article {
   margin-block: 8px;
   padding: 12px;
   box-shadow: none;
 }
-main[data-page="お知らせ"] h2 {
+main[data-page="notifications"] h2 {
   font-size: 19px;
   margin-block: 8px 12px;
 }

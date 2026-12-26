@@ -41,10 +41,26 @@ for (const width of [320, 375, 430, 1280, 1440]) {
     });
     await page.reload();
     await page
-      .getByRole("button", { name: "すべての座学を見る", exact: true })
+      .getByRole("button", { name: "お知らせを開く", exact: true })
       .click();
-    await page
-      .getByRole("button", { name: "読む・コメント", exact: true })
+    const notices = page.locator('main[data-page="notifications"]');
+    await expect(notices).toBeVisible();
+    const sectionStyle = await notices
+      .locator("section")
+      .first()
+      .evaluate((el) => {
+        const css = getComputedStyle(el);
+        return { padding: css.padding, border: css.borderTopWidth };
+      });
+    expect(sectionStyle).toEqual({ padding: "12px 0px", border: "0px" });
+    await expect(notices.locator("h2").first()).toHaveCSS("font-size", "19px");
+    const queue = notices.locator(
+      'section[aria-labelledby="lgtm-queue-title"]',
+    );
+    await expect(queue.locator("article")).toHaveCSS("padding", "12px");
+    await expect(queue.locator("article")).toHaveCSS("box-shadow", "none");
+    await queue
+      .getByRole("button", { name: "座学を開く", exact: true })
       .click();
     if (width < 1000)
       await page
