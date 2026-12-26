@@ -1947,6 +1947,30 @@ dialog li {
     min-height: 48px;
   }
 }
+
+.study-visibility {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.visibility-badge {
+  display: inline-block;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 2px 7px;
+  color: var(--ink);
+  background: var(--subtle);
+  font-weight: 600;
+}
+.visibility-badge[data-state="public"],
+.visibility-badge[data-state="shared"] {
+  background: var(--info-surface);
+}
+
 @media (max-width: 360px) {
   .app-header {
     padding-inline: 6px;

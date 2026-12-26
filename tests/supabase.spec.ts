@@ -255,7 +255,9 @@ test("real Supabase adapter saves, freezes construction, uploads, reviews and sh
   await expect(page.locator(".document-grid article")).toHaveCount(1);
   await page
     .locator(".document-grid article")
-    .filter({ hasText: "自分のみ" })
+    .filter({
+      has: page.getByRole("heading", { name: "実接続の動画", exact: true }),
+    })
     .getByRole("button", { name: "読む・コメント" })
     .click();
   await page.getByRole("button", { name: "この座学を編集" }).click();

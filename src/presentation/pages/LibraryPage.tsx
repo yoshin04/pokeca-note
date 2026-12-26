@@ -1,3 +1,4 @@
+import { StudyVisibility } from "../features/studies/StudyVisibility";
 import { useState } from "react";
 import { reviewTargets } from "../features/studies/reviewTargets";
 import { useRef } from "react";
@@ -18,11 +19,6 @@ import {
 import { PokemonIcon } from "../features/decks/PokemonIcon";
 import { DeckDisplay } from "../features/decks/PokemonIcon";
 
-const scopeLabel: Record<string, string> = {
-  private: "自分のみ",
-  core: "コア共通",
-  practice: "参加者限定",
-};
 const kindLabel: Record<string, string> = {
   matchup: "対面考察",
   video: "動画研究",
@@ -367,11 +363,16 @@ export function LibraryPage({
           {displayedDocuments.map((r) => (
             <article key={r.id}>
               <small>
-                {scopeLabel[str(r, "scope")]} · {kindLabel[str(r, "kind")]}{" "}
+                {kindLabel[str(r, "kind")]}{" "}
                 {r.snapshot ? "· 旧共有資料（固定版）" : ""}
               </small>
               <p className="muted">{environmentBadge(r)}</p>
               <h2>{str(r, "title")}</h2>
+              <StudyVisibility
+                document={r}
+                user={model.user}
+                shares={rows("practice_studies")}
+              />
               <div className="dictionary-types">
                 {(["used", "opponent"] as const).map((side) => {
                   const type = selectedType(
@@ -396,8 +397,7 @@ export function LibraryPage({
                 <ul aria-label="自分の確認状況">
                   {reviewItems(r).map((target) => (
                     <li key={target.practiceId ?? "base"}>
-                      {target.label}：
-                      {target.reviewed ? "確認済み" : "未確認"}
+                      {target.label}：{target.reviewed ? "確認済み" : "未確認"}
                     </li>
                   ))}
                 </ul>
