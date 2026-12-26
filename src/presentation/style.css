@@ -1947,3 +1947,8 @@ dialog li {
     min-height: 48px;
   }
 }
+@media (max-width: 360px) {
+  .app-header {
+    padding-inline: 6px;
+  }
+}
