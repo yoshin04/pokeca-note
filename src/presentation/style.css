@@ -449,8 +449,16 @@ button[aria-pressed="true"] {
 }
 @media (min-width: 1000px) {
   main {
-    max-width: 1560px;
-    margin: 0 auto 0 200px;
+    /* Center inside the area remaining beside the fixed 170px navigation. */
+    --sidebar-space: 200px;
+    --shell-width: 1280px;
+    width: min(var(--shell-width), calc(100% - var(--sidebar-space)));
+    max-width: var(--shell-width);
+    margin: 0 auto 0
+      max(
+        var(--sidebar-space),
+        calc((100% + var(--sidebar-space) - var(--shell-width)) / 2)
+      );
     padding: 28px 36px 70px;
   }
   header {
@@ -474,7 +482,7 @@ button[aria-pressed="true"] {
     padding: 16px;
     font-size: 16px;
   }
-  main[data-page="座学ライブラリ"] .document-grid {
+  main:is([data-page="studies"], [data-page="my-studies"]) .document-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .advanced-filters .grid {
@@ -543,7 +551,7 @@ button[aria-pressed="true"] {
   }
 }
 @media (min-width: 1500px) {
-  main[data-page="座学ライブラリ"] .document-grid {
+  main:is([data-page="studies"], [data-page="my-studies"]) .document-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
@@ -2071,5 +2079,40 @@ main[data-page="notifications"] h2 {
   }
   .document-grid > article {
     padding: 14px;
+  }
+}
+
+/* One page boundary keeps headings and forms aligned, without centering prose. */
+.page-content {
+  min-width: 0;
+}
+@media (min-width: 1000px) {
+  main[data-navigation="false"] {
+    --sidebar-space: 0px;
+    --shell-width: 760px;
+  }
+  .page-content {
+    max-width: 1120px;
+    margin-inline: auto;
+  }
+  main:is([data-page="study-detail"], [data-page="study-edit"]) .page-content {
+    max-width: none;
+  }
+  main:is(
+      [data-page="notifications"],
+      [data-page="practice-new"],
+      [data-page="practice-edit"]
+    )
+    .page-content {
+    max-width: 960px;
+  }
+  main:is([data-page="deck-new"], [data-page="deck-edit"]) .page-content {
+    max-width: 1040px;
+  }
+}
+
+@media (min-width: 1000px) {
+  form[data-study-form] fieldset > .study-visibility {
+    grid-column: 1 / -1;
   }
 }

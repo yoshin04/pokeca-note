@@ -246,74 +246,76 @@ export function App() {
                 </Button>
               </aside>
             )}
-            <div className="page-title-row">
-              {page !== "study-detail" && (
-                <h1 className="page-heading">{pageLabel(page)}</h1>
+            <div className="page-content">
+              <div className="page-title-row">
+                {page !== "study-detail" && (
+                  <h1 className="page-heading">{pageLabel(page)}</h1>
+                )}
+                {["studies", "my-studies"].includes(page) && (
+                  <Button onClick={() => model.open()}>＋ 座学を書く</Button>
+                )}
+              </div>
+              {page === "notifications" && <NotificationsPage model={model} />}
+              {page === "practices" && (
+                <>
+                  <label className="format-control">
+                    形式で絞り込み
+                    <SelectControl
+                      value={formatFilter}
+                      onChange={(e) => {
+                        setFormatFilter(e.target.value);
+                        setEnvFilter("");
+                      }}
+                    >
+                      <option>スタンダード</option>
+                      <option>エクストラ</option>
+                      <option value="">すべて</option>
+                    </SelectControl>
+                  </label>
+                  <p className="muted">
+                    現行スタンダード：
+                    {str(
+                      rows("environments").find((e) => e.id === current),
+                      "name",
+                    )}
+                    。過去環境の資料も表示します。
+                  </p>
+                </>
               )}
               {["studies", "my-studies"].includes(page) && (
-                <Button onClick={() => model.open()}>＋ 座学を書く</Button>
+                <LibraryPage model={model} />
               )}
+              {["study-edit", "study-detail"].includes(page) && (
+                <StudyPage
+                  key={`${page}/${model.selected?.id ?? "new"}/${model.studyPracticeId}`}
+                  model={model}
+                />
+              )}
+              {["deck-types", "deck-new", "deck-edit"].includes(page) && (
+                <DeckTypesPage model={model} />
+              )}
+              {[
+                "practices",
+                "practice-new",
+                "practice-edit",
+                "practice-detail",
+              ].includes(page) && <PracticesPage model={model} />}
+              {page === "members" && role === "admin" && (
+                <MemberManager user={user} run={run} refresh={refresh} />
+              )}
+              {page === "environments" && <EnvironmentPage model={model} />}
+              <p className="muted">
+                代表ポケモン画像：
+                <a
+                  href="https://pokeapi.co/sprites"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  PokéAPI/sprites
+                </a>{" "}
+                · © The Pokémon Company
+              </p>
             </div>
-            {page === "notifications" && <NotificationsPage model={model} />}
-            {page === "practices" && (
-              <>
-                <label className="format-control">
-                  形式で絞り込み
-                  <SelectControl
-                    value={formatFilter}
-                    onChange={(e) => {
-                      setFormatFilter(e.target.value);
-                      setEnvFilter("");
-                    }}
-                  >
-                    <option>スタンダード</option>
-                    <option>エクストラ</option>
-                    <option value="">すべて</option>
-                  </SelectControl>
-                </label>
-                <p className="muted">
-                  現行スタンダード：
-                  {str(
-                    rows("environments").find((e) => e.id === current),
-                    "name",
-                  )}
-                  。過去環境の資料も表示します。
-                </p>
-              </>
-            )}
-            {["studies", "my-studies"].includes(page) && (
-              <LibraryPage model={model} />
-            )}
-            {["study-edit", "study-detail"].includes(page) && (
-              <StudyPage
-                key={`${page}/${model.selected?.id ?? "new"}/${model.studyPracticeId}`}
-                model={model}
-              />
-            )}
-            {["deck-types", "deck-new", "deck-edit"].includes(page) && (
-              <DeckTypesPage model={model} />
-            )}
-            {[
-              "practices",
-              "practice-new",
-              "practice-edit",
-              "practice-detail",
-            ].includes(page) && <PracticesPage model={model} />}
-            {page === "members" && role === "admin" && (
-              <MemberManager user={user} run={run} refresh={refresh} />
-            )}
-            {page === "environments" && <EnvironmentPage model={model} />}
-            <p className="muted">
-              代表ポケモン画像：
-              <a
-                href="https://pokeapi.co/sprites"
-                target="_blank"
-                rel="noreferrer"
-              >
-                PokéAPI/sprites
-              </a>{" "}
-              · © The Pokémon Company
-            </p>
             <nav aria-label="メインナビゲーション">
               {[
                 "studies",
