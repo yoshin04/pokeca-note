@@ -41,7 +41,7 @@ for (const width of [320, 375, 430, 1280, 1440]) {
     });
     await page.reload();
     await page
-      .getByRole("button", { name: "お知らせを開く", exact: true })
+      .getByRole("button", { name: /^お知らせを開く/, exact: true })
       .click();
     const notices = page.locator('main[data-page="notifications"]');
     await expect(notices).toBeVisible();

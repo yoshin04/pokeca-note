@@ -35,6 +35,8 @@ export type NotificationView = {
 };
 export type ThreadCommentPage = { items: StoredRecord[]; next?: string };
 export interface StudyNotificationReader {
+  /** Returns min(visible unread count,100); 100 means 100 or more. */
+  unreadNotificationCount(userId: string): Promise<number>;
   studyNotifications(query: {
     userId: string;
     onlyUnread: boolean;

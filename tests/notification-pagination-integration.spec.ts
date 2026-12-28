@@ -106,12 +106,15 @@ test("real REST notification pages survive 1000 read rows, ties, new arrivals an
         })),
       ),
     );
+    expect(await repository.unreadNotificationCount(ids[0])).toBe(100); // 1000 unread is truly above the 99+ boundary.
+    expect(await repository.unreadNotificationCount(ids[1])).toBe(0); // Foreign recipient is still denied by RLS.
     await checked(
       admin
         .from("study_notifications")
         .update({ read_at: new Date().toISOString() })
         .eq("document_id", documentId),
     );
+    expect(await repository.unreadNotificationCount(ids[0])).toBe(0);
     const latestComment = randomUUID();
     await checked(
       admin.from("comments").insert({
@@ -121,6 +124,7 @@ test("real REST notification pages survive 1000 read rows, ties, new arrivals an
         body: "latest unread",
       }),
     );
+    expect(await repository.unreadNotificationCount(ids[0])).toBe(1);
     const total = await member
       .from("study_notifications")
       .select("id", { count: "exact", head: true });
@@ -221,6 +225,30 @@ test("real REST notification pages survive 1000 read rows, ties, new arrivals an
         .from("study_notifications")
         .update({ created_at: "2030-01-01T00:00:00.123456Z" })
         .in("comment_id", tieCommentIds),
+    );
+    for (const count of [5, 99, 100]) {
+      await checked(
+        admin
+          .from("study_notifications")
+          .update({ read_at: new Date().toISOString() })
+          .eq("document_id", documentId),
+      );
+      await checked(
+        admin
+          .from("study_notifications")
+          .update({ read_at: null })
+          .in("comment_id", [
+            latestComment,
+            ...tieCommentIds.slice(0, count - 1),
+          ]),
+      );
+      expect(await repository.unreadNotificationCount(ids[0])).toBe(count);
+    }
+    await checked(
+      admin
+        .from("study_notifications")
+        .update({ read_at: null })
+        .in("comment_id", [latestComment, ...tieCommentIds]),
     );
     page = await repository.studyNotifications({
       userId: ids[0],
