@@ -565,6 +565,11 @@ for (const width of [320, 375, 430, 1440])
     });
     await expect(badge).toHaveCount(0);
     await expect(button.locator("svg")).toHaveCount(1);
+    await expect(button.locator("svg")).toHaveClass(/lucide-bell/);
+    await expect(button).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(button).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(button).toHaveCSS("border-width", "0px");
+    await expect(button).toHaveCSS("box-shadow", "none");
     await expect(button).not.toContainText("お知らせ");
     await expect(button).not.toContainText("🔔");
     const initialButton = await button.boundingBox();

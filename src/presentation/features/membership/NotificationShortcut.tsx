@@ -1,3 +1,4 @@
+import { Bell } from "lucide-react";
 import { Button } from "../../../shared/ui/Controls";
 export function NotificationShortcut({
   notice,
@@ -25,21 +26,7 @@ export function NotificationShortcut({
         aria-current={current ? "page" : undefined}
         onClick={onOpen}
       >
-        <svg
-          aria-hidden="true"
-          width="24"
-          height="26"
-          viewBox="0 0 24 26"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M10 4V3a2 2 0 0 1 4 0v1" />
-          <path d="M5 11a7 7 0 0 1 14 0c0 6 1 7 3 10H2c2-3 3-4 3-10Z" />
-          <path d="M9 21a3 3 0 0 0 6 0" />
-        </svg>
+        <Bell aria-hidden="true" size={24} strokeWidth={2} />
         {state === "ready" && value !== undefined && value > 0 && (
           <span className="notification-count" aria-hidden="true">
             {count}
