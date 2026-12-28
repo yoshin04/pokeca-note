@@ -409,6 +409,8 @@ export function createDemoRepository(
     if (
       [
         "create_practice_join_link",
+        "create_practice_invitation_link",
+        "practice_invitation_preview",
         "list_practice_join_links",
         "revoke_practice_join_link",
         "practice_join_link_info",
@@ -418,6 +420,7 @@ export function createDemoRepository(
     ) {
       const state = local();
       if (
+        name !== "practice_invitation_preview" &&
         !(state.profiles ?? []).some(
           (p) => p.id === "demo" && p.status === "active",
         )
@@ -435,7 +438,13 @@ export function createDemoRepository(
           .map((b) => b.toString(16).padStart(2, "0"))
           .join("");
       const links = (state.practice_join_links ??= []);
-      if (name === "practice_join_link_info" || name === "join_practice_link") {
+      if (
+        [
+          "practice_invitation_preview",
+          "practice_join_link_info",
+          "join_practice_link",
+        ].includes(name)
+      ) {
         const token = String(args.token ?? "");
         if (!/^[0-9a-f]{64}$/.test(token))
           throw Error("練習リンクが無効・期限切れ・失効済みです");
@@ -452,10 +461,18 @@ export function createDemoRepository(
           Date.parse(String(p.starts)) <= Date.now()
         )
           throw Error("練習リンクが無効・期限切れ・失効済みです");
+        if (name === "practice_invitation_preview")
+          return {
+            title: link.public_name || "練習会への招待",
+            starts: p.starts,
+            ends: p.ends,
+            location: p.location,
+            time_zone: "Asia/Tokyo",
+          };
         if (name === "practice_join_link_info")
           return {
             id: p.id,
-            title: p.title,
+            title: link.public_name || "練習会への招待",
             starts: p.starts,
             environment_id: p.environment_id,
             expires_at: link.expires_at,
@@ -557,6 +574,12 @@ export function createDemoRepository(
             expires_at,
             revoked_at,
           }));
+      const publicName = String(args.invitation_name ?? "").trim();
+      if (
+        name === "create_practice_invitation_link" &&
+        (!publicName || publicName.length > 120)
+      )
+        throw Error("公開用の案内名を120文字以内で入力してください");
       const hours = Number(args.hours);
       if (
         !Number.isInteger(hours) ||
@@ -574,6 +597,7 @@ export function createDemoRepository(
       const link = {
         id: localId(),
         practice_id: p.id,
+        public_name: publicName || null,
         token_hash: await hash(token),
         created_by: "demo",
         expires_at,

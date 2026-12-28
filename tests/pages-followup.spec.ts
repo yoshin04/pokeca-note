@@ -115,8 +115,16 @@ for (const width of [320, 375, 1440])
           notifications[0].read_at = q.seen ? new Date().toISOString() : null;
           return route.fulfill({ json: null });
         }
-        if (name === "practice_join_link_info")
-          return route.fulfill({ json: { ...p, expires_at: p.starts } });
+        if (name === "practice_invitation_preview")
+          return route.fulfill({
+            json: {
+              title: p.title,
+              starts: p.starts,
+              ends: p.ends,
+              location: "架空の会場",
+              time_zone: "Asia/Tokyo",
+            },
+          });
         if (name === "join_practice_link") {
           joined = true;
           joinCalls++;
