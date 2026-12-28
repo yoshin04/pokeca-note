@@ -51,8 +51,8 @@ robotsは各run・hostの最初に再取得し、agent/最長一致/Allow・Disa
 - 同一origin POST/Bearer必須。DBのlive active admin RPCで権限確認し、任意server-fetch APIを公開しない。Pagesは予約だけを保存し、GitHub資格情報を持たない。
 - HTTPS固定host/path、port/資格情報/query/hash/encoded path/正規化差分を拒否。IP直書き/別host/redirect追従不可。TLS検証を外さず、接続時DNSをpublic IPv4へ検証・pin。private/loopback/link-local/shared/reserved/multicast/IPv6を返さない。Cookie/Authorization/Refererや環境credentialを取得先へ転送しない。
 - 1request8秒/3MB（robots64KB）、1run30request/合計15MB・12記事・40大会、全run40request/UTC日。取得前のDB原子的予算予約と最低1秒間隔が必須。失敗や上限を0件登録成功と呼ばない。
-- 管理者予約は5回/UTC日・最低30秒間隔、request UUID再送は同じrun。同じ未処理URLの別requestも同じ予約へ集約し、URLを変えた同じrequestは拒否。予約TTL48時間、worker12分lease（期限切れは新tokenで再取得）、Actions concurrency1・timeout10分。期限切れ/別leaseを書込拒否。browserへlease/secret/request_key/会員IDを返さない。
-- 新5tableは会員raw読書き不可。adminの状態/確認RPCとservice専用claim/consume/storeを分離。候補は公開集計と別。正常だけ既存transaction engineへ、schedulerはactor_kind=collector/created_by=nullとし会員をなりすまさない。通常importのlive admin wrapperと既存Auth/role/本文/画像は維持。
+- 管理者予約は5回/UTC日・最低30秒間隔、request UUID再送は同じrun。同じ未処理URLの別requestも同じ予約へ集約し、requestと元URL/retry/処理先のaliasを原子的に保持する。処理完了後も同request再送は同run、URL/retry変更は拒否。aliasも5回/日予算に含める。予約TTL48時間、worker12分lease（期限切れは新tokenで再取得）、Actions concurrency1・timeout10分。期限切れ/別leaseを書込拒否。browserへlease/secret/request_key/会員IDを返さない。
+- 新6tableは会員raw読書き不可。adminの状態/確認RPCとservice専用claim/consume/storeを分離。候補は公開集計と別。正常だけ既存transaction engineへ、schedulerはactor_kind=collector/created_by=nullとし会員をなりすまさない。通常importのlive admin wrapperと既存Auth/role/本文/画像は維持。
 - 確認直前も衝突を再検証。同内容は既登録、観測出典/構築の補完は既存engineのunion、矛盾は上書きしない。候補閲覧APIはカード配列を送らず取得件数と差の要約を返す。既存解析RPCの直近256大会上限は変更せず、到達時は集計不可/欠損と差分抑制で明示する。収集履歴はDBへ保持し、6週/28日を常に全大会で表示できる保証はしない。大会数増加時のserver集計/ページングは別の保守課題。
 
 ## 本番有効化（別承認）と運用費用

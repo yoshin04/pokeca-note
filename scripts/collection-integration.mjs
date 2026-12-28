@@ -100,6 +100,7 @@ try {
     await denied(c.rpc("collection_claim", {}));
     await denied(c.from("metagame_collection_runs").select("*"));
     await denied(c.from("metagame_collection_candidates").select("*"));
+    await denied(c.from("metagame_collection_requests").select("*"));
   }
   for (const token of tokens.slice(1))
     assert.equal(
@@ -129,6 +130,40 @@ try {
   );
   assert.equal(ack, job);
   await denied(core.rpc("collection_consume", { target: job, token: key() }));
+  await ok(
+    service
+      .from("profiles")
+      .update({ role: "admin", status: "active" })
+      .eq("id", users[2]),
+  );
+  const aliasA = key(),
+    aliasB = key(),
+    sameURL = "https://pokekameshi.com/cityleague20261227/";
+  const aliases = await Promise.all(
+    [
+      owner.rpc("collection_enqueue", {
+        request_key: aliasA,
+        source_url: sameURL,
+      }),
+      pending.rpc("collection_enqueue", {
+        request_key: aliasB,
+        source_url: sameURL,
+      }),
+    ].map(ok),
+  );
+  assert.deepEqual(aliases, [job, job]);
+  const changedAlias = await pending.rpc("collection_enqueue", {
+    request_key: aliasB,
+    source_url: "https://pokekameshi.com/cityleague20261226/",
+  });
+  assert.equal(changedAlias.error?.code, "22023");
+  const changedRetry = await pending.rpc("collection_enqueue", {
+    request_key: aliasB,
+    source_url: sameURL,
+    retry_of: key(),
+  });
+  assert.equal(changedRetry.error?.code, "22023");
+
   const claim = await ok(
     service.rpc("collection_claim", { target: job, schedule_enabled: false }),
   );
@@ -213,6 +248,21 @@ try {
       )
     ).replayed,
     true,
+  );
+  assert.equal(
+    await ok(
+      pending.rpc("collection_enqueue", {
+        request_key: aliasB,
+        source_url: sameURL,
+      }),
+    ),
+    job,
+  );
+  await ok(
+    service
+      .from("profiles")
+      .update({ role: "core", status: "pending" })
+      .eq("id", users[2]),
   );
   async function daily(records) {
     const id = key();

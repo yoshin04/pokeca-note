@@ -20,6 +20,16 @@ select throws_ok($$select collection_enqueue(gen_random_uuid(),'http://127.0.0.1
 select set_config('test.job',collection_enqueue('ac200000-0000-4000-8000-000000000001','https://pokecabook.com/archives/123')::text,true);
 select is(collection_enqueue('ac200000-0000-4000-8000-000000000001','https://pokecabook.com/archives/123')::text,current_setting('test.job'),'enqueue retry is idempotent');
 select is(collection_enqueue('ac200000-0000-4000-8000-000000000002','https://pokecabook.com/archives/123')::text,current_setting('test.job'),'same pending URL does not create a second reservation');
+select throws_ok($$select collection_enqueue('ac200000-0000-4000-8000-000000000002','https://pokecabook.com/archives/456')$$,'22023','request key conflict','aggregated request cannot change its original URL');
+select throws_ok($$select collection_enqueue('ac200000-0000-4000-8000-000000000002','https://pokecabook.com/archives/123',gen_random_uuid())$$,'22023','request key conflict','aggregated request cannot change retry context');
+reset role;
+update profiles set role='admin'where id='ac100000-0000-4000-8000-000000000002';
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"ac100000-0000-4000-8000-000000000002","session_id":"ac100000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+select is(collection_enqueue('ac200000-0000-4000-8000-000000000003','https://pokecabook.com/archives/123')::text,current_setting('test.job'),'another admin aggregates to the same pending run');
+select throws_ok($$select collection_enqueue('ac200000-0000-4000-8000-000000000003','https://pokecabook.com/archives/456')$$,'22023','request key conflict','another admin alias also preserves request identity');
+select set_config('request.jwt.claims','{"sub":"ac100000-0000-4000-8000-000000000001","session_id":"ac100000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+
 select throws_ok($$select collection_enqueue('ac200000-0000-4000-8000-000000000001','https://pokecabook.com/archives/456')$$,'22023','request key conflict','same request key cannot change URL');
 select is((select count(*)from metagame_events),0::bigint,'queueing never registers results');
 select throws_ok($$select collection_claim()$$,'42501','permission denied for function collection_claim','admin cannot impersonate scheduler');
@@ -39,6 +49,7 @@ select ok(not(collection_status()::text like '%"lease":%'),'lease credential is 
 select is(collection_confirm(current_setting('test.job')::uuid,array[current_setting('test.candidate')::uuid],'ac300000-0000-4000-8000-000000000001')->>'status','success','explicit confirmation registers transaction');
 select is((collection_confirm(current_setting('test.job')::uuid,array[current_setting('test.candidate')::uuid],'ac300000-0000-4000-8000-000000000001')->>'replayed')::boolean,true,'confirmation retry creates no duplicate');
 select is((select count(*)from metagame_events),1::bigint,'one result event after explicit confirmation');
+select is(collection_enqueue('ac200000-0000-4000-8000-000000000002','https://pokecabook.com/archives/123')::text,current_setting('test.job'),'aggregated request still returns original run after completion');
 reset role;set local role service_role;
 select set_config('test.daily',collection_claim(null,true)::text,true);
 select lives_ok($$select collection_store((current_setting('test.daily')::jsonb->>'id')::uuid,(current_setting('test.daily')::jsonb->>'lease')::uuid,pg_temp.receipt(pg_temp.event_data()),'[]','[]')$$,'daily worker automatically validates and imports');

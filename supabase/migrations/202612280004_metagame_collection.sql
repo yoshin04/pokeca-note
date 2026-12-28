@@ -51,6 +51,10 @@ create table public.metagame_collection_runs(
  created_at timestamptz not null default now(),started_at timestamptz,finished_at timestamptz,lease uuid,lease_until timestamptz,requests integer not null default 0,
  failures jsonb not null default '[]'check(jsonb_typeof(failures)='array'and jsonb_array_length(failures)<=30),summary jsonb not null default '{}'
 );
+create table public.metagame_collection_requests(
+ request_key text primary key check(length(request_key)=73),run_id uuid not null references public.metagame_collection_runs(id)on delete cascade,
+ created_by uuid not null references public.profiles(id),created_at timestamptz not null default now(),source_url text check(length(source_url)<=250),retry_of uuid
+);
 create table public.metagame_collection_candidates(
  id uuid primary key default gen_random_uuid(),run_id uuid not null references public.metagame_collection_runs(id),event_id text not null check(event_id~'^[0-9]{4,20}$'),label text not null check(length(label)<=160),
  payload jsonb not null check(octet_length(payload::text)<=500000),previous jsonb,issues jsonb not null check(jsonb_typeof(issues)='array'and jsonb_array_length(issues)<=12),
@@ -60,7 +64,7 @@ create table public.metagame_collection_pages(url text primary key check(length(
 create table public.metagame_collection_budget(day date primary key,requests integer not null default 0);
 create table public.metagame_collection_runtime(id boolean primary key default true check(id),enabled boolean not null default false,last_seen timestamptz,next_planned timestamptz);
 insert into public.metagame_collection_runtime(id)values(true);
-do $$declare t text;begin foreach t in array array['metagame_collection_runs','metagame_collection_candidates','metagame_collection_pages','metagame_collection_budget','metagame_collection_runtime']loop
+do $$declare t text;begin foreach t in array array['metagame_collection_runs','metagame_collection_requests','metagame_collection_candidates','metagame_collection_pages','metagame_collection_budget','metagame_collection_runtime']loop
  execute format('alter table public.%I enable row level security',t);execute format('revoke all on public.%I from public,anon,authenticated',t);
  end loop;end$$;
 create function public.collection_preview(e jsonb)returns jsonb language sql immutable set search_path=public as $$select case when e is null then null else(e-'results')||jsonb_build_object('results',coalesce((select jsonb_agg((r-'cards')||jsonb_build_object('cards',null,'hasCards',r->'cards'<>'null'::jsonb))from jsonb_array_elements(e->'results')r),'[]'))end$$;
@@ -72,18 +76,27 @@ create function public.collection_status(target uuid default null)returns jsonb 
  if not is_active_member()or member_role()<>'admin'then raise exception 'forbidden'using errcode='42501';end if;
  return jsonb_build_object('runtime',(select to_jsonb(r)from metagame_collection_runtime r),'runs',coalesce((select jsonb_agg(to_jsonb(r)-'lease'-'request_key'-'created_by'order by created_at desc)from(select *from metagame_collection_runs order by created_at desc limit 20)r),'[]'),'candidates',coalesce((select jsonb_agg((to_jsonb(c)-'import_key'-'payload'-'previous')||jsonb_build_object('payload',collection_preview(c.payload),'previous',collection_preview(c.previous),'cardLists',(select count(*)from jsonb_array_elements(c.payload->'results')r where r->'cards'<>'null'::jsonb),'differences',coalesce((select jsonb_agg(jsonb_build_object('deckId',r->>'deckId','beforeRank',v->'rank','beforeFamily',v->'family','cardsChanged',r->'cards'<>'null'::jsonb and v->'cards'<>'null'::jsonb and r->'cards'<>v->'cards'))from jsonb_array_elements(c.payload->'results')r join jsonb_array_elements(coalesce(c.previous->'results','[]'))v on r->>'deckId'=v->>'deckId'where(r-'sources'-'cards')is distinct from(v-'sources'-'cards')or(r->'cards'<>'null'::jsonb and v->'cards'<>'null'::jsonb and r->'cards'<>v->'cards')),'[]'))order by event_id)from metagame_collection_candidates c where run_id=coalesce(target,(select id from metagame_collection_runs order by created_at desc limit 1))),'[]'),'lastSuccess',(select max(created_at)from metagame_imports where status='success'));
 end$$;
-create function public.collection_enqueue(request_key uuid,source_url text default null,retry_of uuid default null)returns uuid language plpgsql security definer set search_path=public as $$declare found_id uuid;prior metagame_collection_runs;begin
+create function public.collection_enqueue(request_key uuid,source_url text default null,retry_of uuid default null)returns uuid language plpgsql security definer set search_path=public as $$declare found_id uuid;prior metagame_collection_requests;full_key text;begin
  if not is_active_member()or member_role()<>'admin'then raise exception 'forbidden'using errcode='42501';end if;
  if request_key is null then raise exception 'invalid request'using errcode='22023';end if;
+ full_key=auth.uid()::text||':'||request_key::text;
  perform pg_advisory_xact_lock(hashtext('pokeca.collection.queue'));
- select *into prior from metagame_collection_runs where metagame_collection_runs.request_key=auth.uid()::text||':'||collection_enqueue.request_key::text;if found then if prior.source_url is distinct from collection_enqueue.source_url or prior.retry_of is distinct from collection_enqueue.retry_of then raise exception 'request key conflict'using errcode='22023';end if;return prior.id;end if;
+ select *into prior from metagame_collection_requests q where q.request_key=full_key;
+ if found then
+  if prior.source_url is distinct from collection_enqueue.source_url or prior.retry_of is distinct from collection_enqueue.retry_of then raise exception 'request key conflict'using errcode='22023';end if;
+  return prior.run_id;
+ end if;
  if source_url is not null and source_url!~'^https://(pokecabook[.]com/archives/[0-9]{1,12}(/([1-8]))?/?|pokekameshi[.]com/cityleague[0-9]{8}(/([1-8]))?/)$'then raise exception 'unsupported url'using errcode='22023';end if;
  if retry_of is not null and not exists(select 1 from metagame_collection_runs r where r.id=collection_enqueue.retry_of and jsonb_array_length(r.failures)>0)then raise exception 'nothing to retry'using errcode='22023';end if;
+ if(select count(*)from metagame_collection_requests q where q.created_by=auth.uid()and q.created_at>=current_date)>=5 then raise exception 'rate limited'using errcode='54000';end if;
  select id into found_id from metagame_collection_runs r where r.kind in('manual','retry')and r.status='queued'and r.created_at>now()-interval'48 hours'and r.source_url is not distinct from collection_enqueue.source_url and r.retry_of is not distinct from collection_enqueue.retry_of order by r.created_at limit 1;
- if found_id is not null then return found_id;end if;
- if(select count(*)from metagame_collection_runs r where r.created_by=auth.uid()and r.created_at>=current_date)>=5 or exists(select 1 from metagame_collection_runs r where r.created_by=auth.uid()and r.created_at>now()-interval'30 seconds')then raise exception 'rate limited'using errcode='54000';end if;
- if exists(select 1 from metagame_collection_runs where status='fetching'and lease_until>now())then raise exception 'already running'using errcode='55000';end if;
- insert into metagame_collection_runs(request_key,kind,created_by,source_url,retry_of)values(auth.uid()::text||':'||collection_enqueue.request_key::text,case when collection_enqueue.retry_of is null then 'manual'else 'retry'end,auth.uid(),collection_enqueue.source_url,collection_enqueue.retry_of)returning id into found_id;return found_id;
+ if found_id is null then
+  if exists(select 1 from metagame_collection_runs r where r.created_by=auth.uid()and r.created_at>now()-interval'30 seconds')then raise exception 'rate limited'using errcode='54000';end if;
+  if exists(select 1 from metagame_collection_runs where status='fetching'and lease_until>now())then raise exception 'already running'using errcode='55000';end if;
+  insert into metagame_collection_runs(request_key,kind,created_by,source_url,retry_of)values(full_key,case when collection_enqueue.retry_of is null then 'manual'else 'retry'end,auth.uid(),collection_enqueue.source_url,collection_enqueue.retry_of)returning id into found_id;
+ end if;
+ insert into metagame_collection_requests(request_key,run_id,created_by,source_url,retry_of)values(full_key,found_id,auth.uid(),collection_enqueue.source_url,collection_enqueue.retry_of);
+ return found_id;
 end$$;
 create function public.collection_claim(target uuid default null,schedule_enabled boolean default false)returns jsonb language plpgsql security definer set search_path=public as $$declare r metagame_collection_runs;token uuid=gen_random_uuid();begin
  perform pg_advisory_xact_lock(hashtext('pokeca.collection.queue'));
