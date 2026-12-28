@@ -227,7 +227,12 @@ for (const width of [320, 375, 430, 999, 1000, 1280, 1440, 1920])
       .getByRole("button", { includeHidden: true, name: "この座学を編集" })
       .click();
     await page.locator(".tiptap").fill("本文が更新された");
-    await page.getByRole("button", { name: "保存する", exact: true }).click();
+    await page
+      .getByRole("button", {
+        name: /^(?:下書きとして保存|変更を保存)$/,
+        exact: true,
+      })
+      .click();
     await expect(page.getByRole("status", { includeHidden: true })).toHaveText(
       "保存しました",
     );

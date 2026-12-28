@@ -132,7 +132,12 @@ for (const width of [320, 375, 393, 430])
       .getByLabel("タイトル", { exact: true })
       .fill("候補パネルの保存検証");
     await page.locator(".tiptap").fill("選択値と再編集を検証する架空の本文。");
-    await page.getByRole("button", { name: "保存する", exact: true }).click();
+    await page
+      .getByRole("button", {
+        name: /^(?:下書きとして保存|変更を保存)$/,
+        exact: true,
+      })
+      .click();
     await expect(page.getByRole("status")).toHaveText("保存しました");
     await revealControl(
       page.getByRole("button", {

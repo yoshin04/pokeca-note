@@ -82,7 +82,12 @@ for (const size of [
       { label: "ラ タケルライコ" },
     );
     await page.locator(".tiptap").fill("対面の方針を本文ひとつで残す");
-    await page.getByRole("button", { name: "保存する", exact: true }).click();
+    await page
+      .getByRole("button", {
+        name: /^(?:下書きとして保存|変更を保存)$/,
+        exact: true,
+      })
+      .click();
     await expect(page.getByRole("status")).toHaveText("保存しました");
     await page
       .getByRole("button", { name: "座学ライブラリ", exact: true })

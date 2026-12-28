@@ -71,7 +71,10 @@ for (const width of [320, 375, 1440]) {
     await expect(editor.locator("img")).toBeVisible();
     // Two native activations in one event-loop turn exercise the synchronous lock.
     await page
-      .getByRole("button", { name: "保存する", exact: true })
+      .getByRole("button", {
+        name: /^(?:下書きとして保存|変更を保存)$/,
+        exact: true,
+      })
       .evaluate((button: HTMLButtonElement) => {
         button.click();
         button.click();
@@ -93,12 +96,17 @@ for (const width of [320, 375, 1440]) {
       .getByRole("button", { includeHidden: true, name: "この座学を編集" })
       .click();
     await expect(
-      page.getByRole("button", { name: "保存して次を書く", exact: true }),
+      page.getByRole("button", { name: "下書き保存して次を書く", exact: true }),
     ).toHaveCount(0);
     await expect(editor.locator("img")).toBeVisible();
     await title.fill("既存IDの更新");
     await title.press("Enter");
-    await page.getByRole("button", { name: "保存する", exact: true }).focus();
+    await page
+      .getByRole("button", {
+        name: /^(?:下書きとして保存|変更を保存)$/,
+        exact: true,
+      })
+      .focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("status")).toHaveText("保存しました");
     await expect(page.getByRole("status")).toHaveAttribute(
@@ -142,7 +150,12 @@ test("failed final save retains draft and stable creation identity for retry", a
       return original.call(this, key, value);
     };
   });
-  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: /^(?:下書きとして保存|変更を保存)$/,
+      exact: true,
+    })
+    .click();
   await expect(page.getByRole("status")).toHaveText("保存通信の失敗を再現");
   await expect(page.getByRole("status")).toHaveAttribute("data-tone", "error");
   await expect(page.getByLabel("タイトル", { exact: true })).toHaveValue(
@@ -154,10 +167,10 @@ test("failed final save retains draft and stable creation identity for retry", a
   );
   expect(first).toHaveLength(1);
   expect(first[0].scope).toBe("private");
+  expect(first[0].published).toBe(false);
+  expect(first[0].publication_state).toBe("draft");
   page.on("dialog", (dialog) => dialog.accept());
-  await page
-    .getByRole("button", { name: "座学ライブラリ", exact: true })
-    .click();
+  await page.getByRole("button", { name: "自分の座学", exact: true }).click();
   await page.reload();
   await page
     .getByRole("button", { name: "すべての座学を見る", exact: true })
@@ -181,7 +194,12 @@ test("failed final save retains draft and stable creation identity for retry", a
     .click();
   await expect(page.locator(".tiptap")).toContainText("失敗しても本文を保持");
   await expect(page.locator(".tiptap img")).toBeVisible();
-  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: /^(?:下書きとして保存|変更を保存)$/,
+      exact: true,
+    })
+    .click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await expect(page.getByRole("status")).toHaveAttribute(
     "data-tone",
