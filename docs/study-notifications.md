@@ -40,12 +40,12 @@ browser fixtureは`tests/study-notifications.spec.ts`で320/375/1440pxの旧comm
 
 常設ベルを含むPR25〜28の本番配信状態・最終SHA・deploy IDは[PR28の配信記録](https://github.com/yoshin04/pokeca-note/pull/28)で確認できます。変更前の本番1e36babはアカウントメニュー内だけの入口でした。preview URLの存在だけで本番反映済みとは判断しません。
 
-item140の線画ベルとoverlay badgeは別PRのpreview変更です。PR25〜28の本番配信承認は流用せず、今回のmerge/本番反映は未承認です。320/375/430/1440で0/1/5/9/10/50/99/100/1000、取得中/失敗、48px領域・keyboard・赤白contrast・clipなしと位置不変を回帰します。API/RLS/確認待ちと未読の意味・本人データは変更しません。
+item140の標準線画ベルとoverlay badgeは[PR29](https://github.com/yoshin04/pokeca-note/pull/29)で実装しました。本番の承認head・CI・配信ID・rollback先は[PR31の統合配信記録](https://github.com/yoshin04/pokeca-note/pull/31)を参照します。preview URLの存在だけで本番反映済みとは判断しません。320/375/430/1440で0/1/5/9/10/50/99/100/1000、取得中/失敗、48px領域・keyboard・赤白contrast・clipなしと位置不変を回帰します。API/RLS/確認待ちと未読の意味・本人データは変更しません。
 
 濃紺header上に標準ライブラリの白い線画Bellだけを表示します。48pxの透明な操作領域は常時背景・枠・影なし、hoverはiconの明度変化、focus-visible時だけ白い輪郭です。赤#D32F2F/白字badgeを内側右上からbellの右肩へ少し重ねます。黄色や常設文字、白いtileは使いません。
 
 外観確認用offline demoだけは `?bellCount=0/1/5/9/10/99/100/1000` の各値で架空の未読を再初期化できます（値ごとに別URLで開く）。通常URLの端末内保存とは別の確認fixtureで、本番/cloud接続では受け付けません。0→バッジなし、99→99、100/1000→99+。実DB/REST回帰でも既読1000件の除外と未読0/1/5/99/100/1000境界・他人recipient拒否を確認します。
 
-UI受入条件：ライブラリ標準の明るい線画、透明な48px領域、右肩の赤白badge、0/1/5/9/10/99/100/1000で位置とclipなし。件数と通知一覧は同じ取得結果を無理に使わず、count失敗だけでも通知画面に短い再試行案内を出す。遅い旧応答は現在のcountへ反映せず、取得失敗からの再取得を確認する。公開previewのUI独立実見・技術reviewの結果はPR29へ記録し、旧白tile版の外観合格は新版へ流用しない。
+UI受入条件：ライブラリ標準の明るい線画、透明な48px領域、右肩の赤白badge、0/1/5/9/10/99/100/1000で位置とclipなし。件数と通知一覧は同じ取得結果を無理に使わず、count失敗だけでも通知画面に短い再試行案内を出す。遅い旧応答は現在のcountへ反映せず、取得失敗からの再取得を確認する。技術reviewと、透明bellの公開assetを使った独立UI実見の結果をPR29へ記録しています。
 
-本人の最新修正により白い四角tile案とその外観受入は撤回しました。`lucide-react` 1.96.0（ISC、React19対応）の標準Bellをnamed importし、独自SVG輪郭を廃止しています。[公式React案内](https://lucide.dev/guide/react)のtree-shaking対象で、全iconのdynamic読込や外部CDN通信は追加しません。常時透明・白線画・hover時は明度変化・focus-visible時だけ輪郭を出し、右肩に件数badgeを少し重ねます。新しい外観の独立実画面受入は再確認前です。
+`lucide-react` 1.96.0（ISC、React19対応）の標準Bellをnamed importし、独自SVG輪郭を廃止しています。[公式React案内](https://lucide.dev/guide/react)のtree-shaking対象で、全iconのdynamic読込や外部CDN通信は追加しません。常時透明・白線画・hover時は明度変化・focus-visible時だけ輪郭を出し、右肩に件数badgeを少し重ねます。透明bellの独立実画面受入は完了しています。物理OS・実支援技術・本人Googleの操作確認とは区別します。

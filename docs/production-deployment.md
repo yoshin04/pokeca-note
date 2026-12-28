@@ -238,3 +238,14 @@ Auth configのdry-run read-only監査では、既存production Site URLと完全
 最終main SHA・CI・各merge SHA・deploy ID・immutable URL・公開asset検証結果は[PR28の配信記録](https://github.com/yoshin04/pokeca-note/pull/28)へ記載する（SHAと配信結果の自己参照を避ける）。反映前の既存配信は `7243f040-fb73-43fa-9456-eba6ab8421a8` / main `1e36bab25b3e8c063c529072458738ba1f3d5791`。切り戻しが必要なら既存Pagesのその配信へ戻し、DBやAuthは変更しない。未実施の切り戻しを実行済みとしない。
 
 公開画面のfixture操作と、隔離した本番スキーマ再現環境での実Auth/RESTを区別して確認する。本人Googleログイン・物理OS keyboard・実支援技術はこれらの検証に含まれない。公開assetはbyte/headers/callback/匿名権限を確認し、個人値を公開せず既存データとschema/Authの非公開fingerprintを前後比較する。画面整理の代表比較は[UI原則](mobile-reading-ui.md)を参照。
+
+
+## 標準ベルと参加前の練習案内（2026-12-28）
+
+本人承認のPR29（標準Lucide bell／未読badge）とPR31（参加前の公開用案内名・開催日時・場所）を統合しました。必要なschemaは`202612280001_practice_invitation_preview.sql`だけで、正式draft lifecycleや既存資料のcore統一はこの配信に含めません。既存資料・会員・画像等25表の非公開fingerprint、Auth/siteURLの読み取り監査、隔離SQL／本番transactionのrollback予行を確認し、migration内で既存内容不変を検証してからcommitしました。
+
+初回配信はmain `4116020dac493bdf9c14c0a48abc7759e569a410`、両CI [52212427279](https://github.com/yoshin04/pokeca-note/actions/runs/52212427279)、Production deployment `6224201b-9f45-49d4-a4f4-f8dcac4d0c71`です。正規URLは https://pokeca-note.pages.dev 、初回固定URLは https://6224201b.pokeca-note.pages.dev です。その後の文書整合を含む最新main／CI／配信IDと検証範囲は[PR31の運用記録](https://github.com/yoshin04/pokeca-note/pull/31)に維持します。
+
+公開assetのbellと招待案内は架空Auth/RESTで操作し、実匿名RPC／REST／Storageの拒否と区別して検証しました。本番の有効tokenを新しく試験発行せず、実会員や資料への試験投稿・削除をしていません。本人Google／物理OS／本人アカウント通しは未検証です。
+
+静的UIの機能rollback先は初回配信直前の既知正常 `9bdc0da5-cd94-4f77-90b2-c7d0e4e590e8`（source `f19d25e94115edac26cb3b26fa4d2123c311cb63`）です。schemaのnullable案内名や新しいリンクを削除せず、旧descriptorの非公開テーマ非出力も維持します。必要な限定停止は新projectionのexecuteをanon/authenticatedから取り消す方法で、旧参加・会員・本文・画像を巻き戻しません。
