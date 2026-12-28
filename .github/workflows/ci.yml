@@ -32,7 +32,7 @@ jobs:
         env:
           POKECA_TEST_SERVER: "1"
       - run: npm run build:demo-pages
-      - run: npx playwright test tests/content-centering.spec.ts tests/study-list-layout.spec.ts --workers=1
+      - run: npx playwright test tests/content-centering.spec.ts tests/study-list-layout.spec.ts tests/study-list-auth-layout.spec.ts --workers=1
         env:
           POKECA_LAYOUT_SERVER: "1"
           POKECA_UI_URL: "http://127.0.0.1:5199"

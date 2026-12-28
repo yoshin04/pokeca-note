@@ -2166,27 +2166,47 @@ main[data-page="notifications"] h2 {
 
 /* Library rows use the available desktop area; reading/review pages keep their shell. */
 @media (min-width: 1000px) {
-  main:is([data-page="studies"], [data-page="my-studies"]) {
+  main[data-navigation="true"]:is(
+      [data-page="studies"],
+      [data-page="my-studies"]
+    ) {
     width: calc(100% - 200px);
     max-width: none;
     margin: 0 0 0 200px;
     padding-inline: 20px;
   }
-  main:is([data-page="studies"], [data-page="my-studies"]) .page-content {
+  main[data-navigation="true"]:is(
+      [data-page="studies"],
+      [data-page="my-studies"]
+    )
+    .page-content {
     max-width: none;
   }
-  main:is([data-page="studies"], [data-page="my-studies"])
+  main[data-navigation="true"]:is(
+      [data-page="studies"],
+      [data-page="my-studies"]
+    )
     .dictionary-types
     > span {
     flex-basis: 360px;
   }
-  main:is([data-page="studies"], [data-page="my-studies"]) .deck-display {
+  main[data-navigation="true"]:is(
+      [data-page="studies"],
+      [data-page="my-studies"]
+    )
+    .deck-display {
     flex-wrap: wrap;
   }
-  main:is([data-page="studies"], [data-page="my-studies"]) .deck-description {
+  main[data-navigation="true"]:is(
+      [data-page="studies"],
+      [data-page="my-studies"]
+    )
+    .deck-description {
     flex: 1 1 180px;
   }
 }
-main:is([data-page="studies"], [data-page="my-studies"]) .document-grid h2 {
+main[data-navigation="true"]:is([data-page="studies"], [data-page="my-studies"])
+  .document-grid
+  h2 {
   overflow-wrap: anywhere;
 }

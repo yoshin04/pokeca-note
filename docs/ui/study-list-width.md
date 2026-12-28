@@ -15,3 +15,5 @@
 架空20件（長い日本語・空白なし英数タイトル・長い系統と型）で320/375/430/1280/1440/1920/2560pxの修正前後を保存。一列、PC残余幅、ページ横overflowなし、両一覧、読む/戻る、操作menu、削除確認cancel、空検索を確認。既存shell回帰8幅も成功。画像は `/tmp/pokeca-item158-evidence`、shell比較は `/tmp/pokeca-item158-shell`。公開previewでの独立UI・技術reviewは固定head配信後に別途実施する。
 
 修正前画像は旧架空公開assetによる。本番の本人ログイン一覧を直接操作した証拠ではない。物理端末・実支援技術は未検証。本番merge/配信は未承認。
+
+独立技術reviewのP3で、未ログインの同routeへもPC幅解除が適用されることを確認。追加指定を `data-navigation="true"` の一覧だけに限定した。未認証320/1920/2560pxでstudies/my-studies/notifications/戻りの矩形が同じ中央shell（PC760px）になる回帰3件を追加し成功。認証やAPI処理の変更はない。
