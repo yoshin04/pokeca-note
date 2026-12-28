@@ -16,6 +16,9 @@ for (const width of [320, 375, 430, 1440])
       .fill("明示保存した下書き");
     await page.locator(".tiptap").fill("公開前の本文");
     await expect(page.getByLabel("公開状態")).toContainText("未保存");
+    await expect(page.locator("#study-publication-target")).toHaveText(
+      "公開する場合の公開先：コアメンバー全員",
+    );
     await page
       .getByRole("button", { name: "下書きとして保存", exact: true })
       .click();

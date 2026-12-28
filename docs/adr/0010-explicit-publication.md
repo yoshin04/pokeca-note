@@ -17,3 +17,5 @@ UIは下書き保存neutral・公開yellow、公開確認に範囲と「公開�
 cloud previewから旧backendへ新しい公開意図を送らないよう、document書込み前に`publication_state`列を0行SELECTで確認する。列が未適用なら作成RPCより前に停止し入力を保持する。空データは未適用と見なさず、ネットワーク/認証失敗もDB準備不足と混同しない。正式migration未承認の期間はoffline架空demoと隔離実backendで操作を受け入れ、cloud callback/schema制約を区別する。
 
 局所受入: 型/lint/unit65、SP320/375/430とPC1440の明示保存・公開確認・キャンセル・公開後更新、guestの参加回選択と共有解除後表示、隔離Auth/RESTで下書き画像の他者拒否・画像失敗時入力保持・応答消失再試行を確認。既存source journey84件も成功。隔離SQL全件と参照共有/会員integrationを確認し、再試行で再登録した画像journalが残らない回帰を追加した。手元の最小隔離構成にはメールsinkがないため実PKCEメール試験は未完了で、通常CI構成の既存試験を維持する。本人Google・物理OS・実支援技術は未検証。独立技術/UIと最新CIはPR段階で別途記録する。
+
+独立技術reviewは固定19a3adcで指摘なし、公開demoの通常core操作も独立UI受入済み。UI所見に従い未公開core formの説明だけ「公開する場合の公開先」とし、下書き保存で公開される誤解を避けた。公開確認dialog/guest共有/公開済み更新の文言は維持する。guest/保存失敗/画像持越しは独立UI未検証（実装者の隔離/架空試験は別記）。

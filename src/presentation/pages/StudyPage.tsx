@@ -887,7 +887,7 @@ function StudyContent({
               </p>
               {!alreadyPublished && corePublisher && (
                 <p id="study-publication-target" className="muted">
-                  公開先：コアメンバー全員
+                  公開する場合の公開先：コアメンバー全員
                 </p>
               )}
               <div className="study-save-actions">
