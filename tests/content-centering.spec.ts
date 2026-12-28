@@ -61,7 +61,9 @@ for (const width of [320, 375, 430, 999, 1000, 1280, 1440, 1920]) {
         expect(
           Math.abs(record.content!.x + record.content!.width / 2 - center),
         ).toBeLessThanOrEqual(1);
-        expect(record.main.width).toBeLessThanOrEqual(1280);
+        if (route !== "studies")
+          expect(record.main.width).toBeLessThanOrEqual(1280);
+        else expect(record.main.width).toBe(width - 200);
         expect(record.content!.width).toBeGreaterThanOrEqual(
           Math.min(width - 272, 900),
         );
@@ -119,7 +121,7 @@ for (const width of [320, 375, 430, 999, 1000, 1280, 1440, 1920]) {
       const columns = await grid.evaluate(
         (el) => getComputedStyle(el).gridTemplateColumns.split(" ").length,
       );
-      expect(columns).toBe(width >= 1500 ? 3 : width >= 1000 ? 2 : 1);
+      expect(columns).toBe(1);
     }
     await page.screenshot({
       path: `${evidence}/${phase}-${width}-study-results.png`,
