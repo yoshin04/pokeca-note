@@ -275,6 +275,7 @@ try {
     const c = await ok(
       service.rpc("collection_claim", { target: id, schedule_enabled: false }),
     );
+    assert.equal(typeof c.processedAt?.[eventId], "string");
     const summary = await ok(
       service.rpc("collection_store", {
         target: id,

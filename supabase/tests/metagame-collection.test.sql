@@ -52,6 +52,8 @@ select is((select count(*)from metagame_events),1::bigint,'one result event afte
 select is(collection_enqueue('ac200000-0000-4000-8000-000000000002','https://pokecabook.com/archives/123')::text,current_setting('test.job'),'aggregated request still returns original run after completion');
 reset role;set local role service_role;
 select set_config('test.daily',collection_claim(null,true)::text,true);
+select is(jsonb_typeof(current_setting('test.daily')::jsonb->'processedAt'),'object','worker receives persisted candidate processing history');
+select ok((current_setting('test.daily')::jsonb->'processedAt')?'999155001','previous manual candidate is present in processing history');
 select lives_ok($$select collection_store((current_setting('test.daily')::jsonb->>'id')::uuid,(current_setting('test.daily')::jsonb->>'lease')::uuid,pg_temp.receipt(pg_temp.event_data()),'[]','[]')$$,'daily worker automatically validates and imports');
 select is((select count(*)from metagame_events),1::bigint,'daily repeated result does not double count');
 select is((select count(*)from metagame_imports where actor_kind='collector'and created_by is null),1::bigint,'system import has no impersonated member owner');

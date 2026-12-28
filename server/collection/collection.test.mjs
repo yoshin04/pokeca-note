@@ -6,7 +6,7 @@ import https from "node:https";
 import { sourceURL, robotsAllows } from "./source-policy.mjs";
 import { publicIPv4, boundedFetch } from "./safe-fetch.mjs";
 import { parseArticle, parseFeed, parseOfficialCards } from "./parse.mjs";
-import { combineReceipts, collect } from "./engine.mjs";
+import { combineReceipts, collect, selectCandidates } from "./engine.mjs";
 import { runScheduledCollector } from "./run.mjs";
 import { collectionControl } from "./control.mjs";
 const ranks = [1, 2, 4, 4, 8, 8, 8, 8, 16, 16, 16, 16, 16, 16, 16, 16];
@@ -572,5 +572,94 @@ test("forty-event cap progresses to unseen events on rescan and reports omitted 
   assert.equal(
     new Set([...known, ...next.records.map((r) => r.event.eventId)]).size,
     60,
+  );
+});
+
+test("one provider's pagination cannot starve the other provider's first article", async () => {
+  const urls = [];
+  await collect(
+    { kind: "daily", knownEventIds: [], recentPages: [] },
+    {
+      now: Date.parse("2026-12-28"),
+      pause: async () => {},
+      consume: async () => {},
+      fetchPage: async (url) => {
+        if (url.endsWith("robots.txt")) return "User-agent: *\nAllow: /";
+        if (/\/feed\/?$/.test(url)) {
+          const link = url.includes("pokecabook")
+            ? "https://pokecabook.com/archives/123"
+            : root;
+          return `<rss><item><title>シティリーグ</title><link>${link}</link><pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate></item></rss>`;
+        }
+        urls.push(url);
+        return article({
+          extra: Array.from(
+            { length: 7 },
+            (_, i) =>
+              `<a class="post-page-numbers" href="${root}${i + 2}/">${i + 2}</a>`,
+          ).join(""),
+        });
+      },
+    },
+  );
+  assert.equal(urls[0], root);
+  assert.equal(urls[1], "https://pokecabook.com/archives/123");
+});
+
+test("unseen review event reaches the candidate set ahead of forty known duplicates", () => {
+  const row = (id, issues = []) => ({
+    event: { eventId: String(id), date: "2026-12-27", results: [] },
+    issues,
+  });
+  const known = Array.from({ length: 40 }, (_, i) => row(7200000 + i));
+  const review = row(7300000, ["classification_missing"]);
+  const selected = selectCandidates(
+    [...known, review],
+    known.map((r) => r.event.eventId),
+    {},
+  );
+  assert.equal(selected.length, 40);
+  assert(selected.includes(review));
+  assert.equal(selected.filter((r) => !r.issues.length).length, 39);
+});
+test("persisted candidate history prevents category starvation with many unresolved and known results", () => {
+  const row = (id, issues = []) => ({
+    event: { eventId: String(id), date: "2026-12-27", results: [] },
+    issues,
+  });
+  const normal = Array.from({ length: 45 }, (_, i) => row(7400000 + i)),
+    review = Array.from({ length: 45 }, (_, i) =>
+      row(7500000 + i, ["classification_missing"]),
+    ),
+    old = Array.from({ length: 45 }, (_, i) => row(7600000 + i));
+  const known = new Set(old.map((r) => r.event.eventId)),
+    processed = {},
+    seen = new Set();
+  for (let run = 1; run <= 4; run++) {
+    const selected = selectCandidates(
+      [...normal, ...review, ...old],
+      [...known],
+      processed,
+    );
+    assert.equal(selected.length, 40);
+    assert(selected.some((r) => r.issues.length));
+    assert(selected.some((r) => old.includes(r)));
+    for (const r of selected) {
+      seen.add(r.event.eventId);
+      processed[r.event.eventId] = new Date(
+        Date.parse("2026-12-28") + run * 1000,
+      ).toISOString();
+      if (!r.issues.length) known.add(r.event.eventId);
+    }
+  }
+  assert.equal(seen.size, 135);
+  assert(normal.every((r) => known.has(r.event.eventId)));
+  assert.equal(
+    selectCandidates(
+      [...normal, ...review, ...old],
+      [...known],
+      processed,
+    ).filter((r) => r.issues.length).length,
+    20,
   );
 });
