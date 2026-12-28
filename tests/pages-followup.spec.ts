@@ -159,6 +159,15 @@ for (const width of [320, 375, 1440])
       if (path.endsWith("/study_notifications")) {
         const query = new URL(route.request().url()).searchParams;
         expect(query.get("recipient")).toBe(`eq.${user}`);
+        if (query.get("select") === "id") {
+          expect(query.get("limit")).toBe("100");
+          expect(query.get("read_at")).toBe("is.null");
+          return route.fulfill({
+            json: notifications
+              .filter((n) => !n.read_at)
+              .map((n) => ({ id: n.id })),
+          });
+        }
         expect(query.get("order")).toBe("created_at.desc,id.desc");
         return route.fulfill({
           json: notifications
