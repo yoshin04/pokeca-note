@@ -33,6 +33,22 @@ for (const width of [320, 375, 430, 768, 1440]) {
           dimensions.name.height / 2,
       ),
     ).toBeLessThan(1);
+    expect(
+      Math.abs(
+        dimensions.brand.y +
+          dimensions.brand.height / 2 -
+          dimensions.bell.y -
+          dimensions.bell.height / 2,
+      ),
+    ).toBeLessThan(1);
+    expect(
+      Math.abs(
+        dimensions.brand.y +
+          dimensions.brand.height / 2 -
+          dimensions.account.y -
+          dimensions.account.height / 2,
+      ),
+    ).toBeLessThan(1);
     expect(dimensions.bell.width).toBeGreaterThanOrEqual(48);
     expect(dimensions.account.width).toBeGreaterThanOrEqual(44);
     expect(dimensions.bell.x - dimensions.brand.right).toBeGreaterThanOrEqual(

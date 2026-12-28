@@ -1350,6 +1350,7 @@ select[aria-invalid="true"] {
 
 /* Keep account actions out of the reading flow. Native buttons retain Tab order. */
 .app-header {
+  align-items: center;
   position: relative;
   min-height: 64px;
   padding: 10px 16px;
