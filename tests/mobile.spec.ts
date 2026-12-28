@@ -20,7 +20,12 @@ test("mobile demo creates, searches, reviews, reference-shares, and changes envi
   await page.getByRole("button", { name: "＋ 座学を書く" }).click();
   await page.getByLabel("タイトル", { exact: true }).fill("序盤の検証");
   await page.locator(".tiptap").fill("手札干渉を受けた後の準備を比較する");
-  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: /^(?:下書きとして保存|変更を保存)$/,
+      exact: true,
+    })
+    .click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await page.getByLabel("コメント", { exact: true }).fill("次回検証したい");
   await page.getByRole("button", { name: "コメントを投稿" }).click();
@@ -107,7 +112,12 @@ test("LAN HTTP demo works without secure-context randomUUID", async ({
   await page.goto(process.env.POKECA_LAN_ORIGIN!);
   await page.getByRole("button", { name: "＋ 座学を書く" }).click();
   await page.getByLabel("タイトル", { exact: true }).fill("LAN実機用");
-  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: /^(?:下書きとして保存|変更を保存)$/,
+      exact: true,
+    })
+    .click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
 });
 test("mobile constructions, scene anchor boundary, reference deletion and cancellation", async ({
@@ -169,7 +179,12 @@ test("mobile constructions, scene anchor boundary, reference deletion and cancel
   await page.locator(".tiptap").fill(`ゲーム1・A視点・1ターン
 有利不利、嫌な動きと対応
 盤面を準備する`);
-  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: /^(?:下書きとして保存|変更を保存)$/,
+      exact: true,
+    })
+    .click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await revealControl(
     page.getByRole("button", { includeHidden: true, name: "この座学を編集" }),
@@ -186,7 +201,12 @@ test("mobile constructions, scene anchor boundary, reference deletion and cancel
     ),
   });
   await expect(page.locator(".tiptap img")).toBeVisible();
-  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: /^(?:下書きとして保存|変更を保存)$/,
+      exact: true,
+    })
+    .click();
   await revealControl(page.getByLabel("引用（任意・空欄なら対象全体）"));
   await page.getByLabel("引用（任意・空欄なら対象全体）").fill("準備");
   await page
@@ -203,7 +223,12 @@ test("mobile constructions, scene anchor boundary, reference deletion and cancel
   await page.locator(".tiptap").press("End");
   await page.locator(".tiptap").press("Enter");
   await page.locator(".tiptap").pressSequentially("本文を追記");
-  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: /^(?:下書きとして保存|変更を保存)$/,
+      exact: true,
+    })
+    .click();
   await expect(
     page.getByText("対象変更・要確認：準備", { exact: true }),
   ).toBeVisible();
@@ -358,7 +383,12 @@ test("legacy body merges once, preserves old reviews and supports standard/extra
   await page
     .getByRole("button", { includeHidden: true, name: "この座学を編集" })
     .click();
-  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: /^(?:下書きとして保存|変更を保存)$/,
+      exact: true,
+    })
+    .click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   const saved = await page.evaluate(
     () => JSON.parse(localStorage.getItem("pokeca-demo-v1")!).documents[0],
@@ -394,7 +424,12 @@ test("legacy body merges once, preserves old reviews and supports standard/extra
   );
   await page.getByLabel("タイトル", { exact: true }).fill("エクストラ研究");
   await page.locator(".tiptap").fill("自由な本文");
-  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: /^(?:下書きとして保存|変更を保存)$/,
+      exact: true,
+    })
+    .click();
   await page
     .getByRole("button", { name: "座学ライブラリ", exact: true })
     .click();

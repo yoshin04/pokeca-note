@@ -101,7 +101,12 @@ for (const width of [1440, 375])
       page.locator('.type-picker > .deck-display img[alt="ドラパルト"]'),
     );
     await page.locator(".tiptap").fill("画像と名称を残す動画研究");
-    await page.getByRole("button", { name: "保存する", exact: true }).click();
+    await page
+      .getByRole("button", {
+        name: /^(?:下書きとして保存|変更を保存)$/,
+        exact: true,
+      })
+      .click();
     await expect(page.getByRole("status")).toHaveText("保存しました");
     expect(
       await page.evaluate(

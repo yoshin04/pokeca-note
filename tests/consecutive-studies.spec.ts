@@ -33,8 +33,9 @@ for (const width of [320, 375, 1440]) {
     await page.getByRole("button", { name: "＋ 座学を書く" }).click();
     const title = page.getByLabel("タイトル", { exact: true });
     const editor = page.locator(".tiptap");
+    await page.getByText("続けて座学を書く", { exact: true }).click();
     const next = page.getByRole("button", {
-      name: "保存して次を書く",
+      name: "下書き保存して次を書く",
       exact: true,
     });
     await title.fill("最初の座学");
@@ -45,7 +46,6 @@ for (const width of [320, 375, 1440]) {
       "opponent",
     );
     await chooseSelect(page.getByLabel("種類", { exact: true }), "video");
-    await chooseSelect(page.getByLabel("公開範囲", { exact: true }), "core");
     await page
       .getByLabel("本文画像（保存前に選択できます）")
       .setInputFiles(pixel);
@@ -75,7 +75,7 @@ for (const width of [320, 375, 1440]) {
       "success",
     );
     await expect(page.locator('select[name="kind"]')).toHaveValue("video");
-    await expect(page.locator('select[name="scope"]')).toHaveValue("private");
+    await expect(page.locator('input[name="scope"]')).toHaveValue("private");
     const selected = page.locator(".type-picker select");
     await expect(selected.nth(0)).toHaveValue("used");
     await expect(selected.nth(1)).toHaveValue("opponent");
@@ -83,7 +83,8 @@ for (const width of [320, 375, 1440]) {
       () => JSON.parse(localStorage.getItem("pokeca-demo-v1")!).documents,
     );
     expect(first).toHaveLength(1);
-    expect(first[0].scope).toBe("core");
+    expect(first[0].scope).toBe("private");
+    expect(first[0].publication_state).toBe("draft");
     expect(JSON.stringify(first[0].body)).toContain('"image"');
     await page.reload();
     await expect(title).toHaveValue("");
@@ -160,8 +161,9 @@ test("failed consecutive save retains content and stable ID for retry", async ({
       return original.call(this, key, value);
     };
   });
+  await page.getByText("続けて座学を書く", { exact: true }).click();
   const next = page.getByRole("button", {
-    name: "保存して次を書く",
+    name: "下書き保存して次を書く",
     exact: true,
   });
   await next.click();

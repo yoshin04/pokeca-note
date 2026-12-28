@@ -168,9 +168,38 @@ function StudyContent({
   const { drafts, localId } = useServices();
   const draftKey = `${user}/${selected?.id ?? "new"}`;
   const fields = (recovered?.fields ?? {}) as Record<string, string>;
-  const [scopeValue, setScopeValue] = useState(
-    fields.scope ?? String(selected?.scope ?? "private"),
+  const scopeValue = String(selected?.scope ?? "private");
+  const alreadyPublished = Boolean(
+    selected && selected.publication_state !== "draft",
   );
+  const corePublisher = ["core", "admin"].includes(role);
+  const publicationRounds = rows("practices").filter((p) =>
+    rows("participants").some(
+      (r) => r.practice_id === p.id && r.user_id === user,
+    ),
+  );
+  const [publicationRound, setPublicationRound] = useState(
+    String(fields.publication_practice ?? ""),
+  );
+  const publishDialog = useRef<HTMLDialogElement>(null);
+  const publishControl = useRef<HTMLButtonElement>(null);
+  const cancelPublish = useRef<HTMLButtonElement>(null);
+  const confirmedPublication = useRef(false);
+  const savedHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (
+      page !== "study-detail" ||
+      selected?.owner !== user ||
+      !model.error.startsWith("保存")
+    )
+      return;
+    const frame = requestAnimationFrame(() => {
+      savedHeading.current?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [page, selected?.id, selected?.owner, user, model.error]);
+
   const [draftWarning, setDraftWarning] = useState("");
   const [attachmentStatus, setAttachmentStatus] = useState("");
   const [reading, setReading] = useState(false);
@@ -296,12 +325,16 @@ function StudyContent({
       {page === "study-detail" && selected && (
         <div className="study-review-layout">
           <article className="study-reading-body">
-            <h1>{str(selected, "title")}</h1>
+            <h1 ref={savedHeading} tabIndex={-1}>
+              {str(selected, "title")}
+            </h1>
             <p>{environmentBadge(selected)}</p>
             <StudyVisibility
               document={selected}
               user={user}
               shares={rows("practice_studies")}
+              practices={rows("practices")}
+              participants={rows("participants")}
             />
             <p className="muted">{kindLabel[str(selected, "kind")]}</p>
             <p>
@@ -367,16 +400,26 @@ function StudyContent({
           onSubmit={(e) => {
             e.preventDefault();
             if (saving.current || pending || reading) return;
-            const next =
-              !selected &&
-              (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
-                "value",
-              ) === "next";
-            if (next && editor?.isEmpty) {
+            const action =
+              (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") ??
+              "draft";
+            const next = !selected && action === "next";
+            const intent = alreadyPublished
+              ? "update"
+              : action === "publish"
+                ? "publish"
+                : "draft";
+            if ((next || intent === "publish") && editor?.isEmpty) {
               setError("本文を入力してから保存してください。");
               editor.commands.focus();
               return;
             }
+            if (intent === "publish" && !confirmedPublication.current) {
+              publishDialog.current?.showModal();
+              cancelPublish.current?.focus();
+              return;
+            }
+            confirmedPublication.current = false;
             const f = form(e);
             persist();
             void run(async () => {
@@ -385,6 +428,7 @@ function StudyContent({
                 const body = editor!.getJSON();
                 const fingerprint = JSON.stringify({
                   f,
+                  intent,
                   body,
                   usedType,
                   opponentType,
@@ -398,6 +442,8 @@ function StudyContent({
                       ? { id: selected.id, revision: selected.revision }
                       : { id: draftId }),
                     request_id: request.current.id,
+                    publication_intent: intent,
+                    publication_practice: publicationRound || null,
                     title: f.title,
                     kind: f.kind,
                     scope: f.scope,
@@ -532,9 +578,14 @@ function StudyContent({
                 id: selected?.id ?? "new",
                 owner: selected?.owner ?? user,
                 scope: scopeValue,
+                publication_state:
+                  selected?.publication_state ??
+                  (selected ? undefined : "draft"),
               }}
               user={user}
               shares={rows("practice_studies")}
+              practices={rows("practices")}
+              participants={rows("participants")}
               editing
             />
             <div className="study-meta">
@@ -564,28 +615,35 @@ function StudyContent({
                   <option value="reflection">大会・練習振り返り</option>
                 </SelectControl>
               </label>
-              <label>
-                公開範囲
-                <SelectControl
-                  name="scope"
-                  value={scopeValue}
-                  onChange={(event) => setScopeValue(event.target.value)}
-                >
-                  <option value="private">
-                    {rows("practice_studies").some(
-                      (r) => r.document_id === selected?.id,
-                    )
-                      ? "練習参加者のみ"
-                      : "自分のみ"}
-                  </option>
-                  {["admin", "core"].includes(role) && (
-                    <option value="core">コアメンバー</option>
-                  )}
-                  {selected?.scope === "practice" && (
-                    <option value="practice">練習回共有版</option>
-                  )}
-                </SelectControl>
-              </label>
+              <input type="hidden" name="scope" value={scopeValue} />
+              {!alreadyPublished &&
+                !corePublisher &&
+                publicationRounds.length > 0 && (
+                  <label>
+                    共有する練習会
+                    <SelectControl
+                      name="publication_practice"
+                      value={publicationRound}
+                      onChange={(event) =>
+                        setPublicationRound(event.target.value)
+                      }
+                    >
+                      <option value="">練習会を選択</option>
+                      {publicationRounds.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {String(p.title)}
+                        </option>
+                      ))}
+                    </SelectControl>
+                  </label>
+                )}
+              {!alreadyPublished &&
+                !corePublisher &&
+                !publicationRounds.length && (
+                  <p className="muted">
+                    参加中の練習会がないため、下書き保存のみできます。
+                  </p>
+                )}
               <DeckTypePicker
                 environments={rows("environments")}
                 label="使用デッキ"
@@ -827,34 +885,106 @@ function StudyContent({
                   ? "保存中です。画面を開いたままお待ちください。"
                   : model.error}
               </p>
+              {!alreadyPublished && corePublisher && (
+                <p id="study-publication-target" className="muted">
+                  公開先：コアメンバー全員
+                </p>
+              )}
               <div className="study-save-actions">
                 <Button
                   type="submit"
+                  value={alreadyPublished ? "update" : "draft"}
+                  variant={alreadyPublished ? "primary" : "secondary"}
                   aria-describedby="study-save-result"
                   disabled={pending || reading}
                   aria-busy={pending}
                 >
                   {pending
                     ? "保存中…（画像もアップロードしています）"
-                    : "保存する"}
+                    : alreadyPublished
+                      ? "変更を保存"
+                      : "下書きとして保存"}
                 </Button>
-                {!selected && (
+                {!alreadyPublished &&
+                  (corePublisher || publicationRounds.length > 0) && (
+                    <Button
+                      type="submit"
+                      value="publish"
+                      ref={publishControl}
+                      variant="primary"
+                      disabled={
+                        pending ||
+                        reading ||
+                        (!corePublisher &&
+                          !publicationRounds.some(
+                            (p) => p.id === publicationRound,
+                          ))
+                      }
+                      aria-describedby="study-save-result"
+                    >
+                      {corePublisher ? "公開する" : "練習会に共有"}
+                    </Button>
+                  )}
+              </div>
+              {!selected && (
+                <details
+                  className="study-continuation"
+                  open={Boolean(recovered?.continuation)}
+                >
+                  <summary>続けて座学を書く</summary>
                   <Button
                     type="submit"
-                    name="save_action"
                     value="next"
-                    aria-describedby="study-save-result"
                     disabled={pending || reading}
-                    aria-busy={pending}
+                    aria-describedby="study-save-result"
                   >
-                    保存して次を書く
+                    下書き保存して次を書く
                   </Button>
-                )}
-              </div>
+                </details>
+              )}
             </div>
           </fieldset>
         </Form>
       )}
+      <dialog
+        ref={publishDialog}
+        aria-labelledby="publish-study-heading"
+        aria-describedby="publish-study-audience"
+        onKeyDown={(event) => {
+          if (event.key === "Enter") event.preventDefault();
+        }}
+      >
+        <h2 id="publish-study-heading">
+          {corePublisher
+            ? "この座学を公開しますか？"
+            : "この座学を練習会に共有しますか？"}
+        </h2>
+        <p id="publish-study-audience">
+          {corePublisher
+            ? "公開先：コアメンバー全員"
+            : `共有先：${String(publicationRounds.find((p) => p.id === publicationRound)?.title ?? "")}`}
+        </p>
+        <p>公開後は下書きに戻せません。</p>
+        <div className="toolbar">
+          <Button
+            ref={cancelPublish}
+            onClick={() => publishDialog.current?.close()}
+          >
+            キャンセル
+          </Button>
+          <Button
+            variant="primary"
+            onClick={() => {
+              confirmedPublication.current = true;
+              publishDialog.current?.close();
+              publishControl.current?.click();
+              confirmedPublication.current = false;
+            }}
+          >
+            {corePublisher ? "公開する" : "練習会に共有"}
+          </Button>
+        </div>
+      </dialog>
       {selected && page === "study-detail" && (
         <>
           {selected.owner === user && !selected.snapshot && (

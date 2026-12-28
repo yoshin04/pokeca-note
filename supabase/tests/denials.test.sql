@@ -2,7 +2,7 @@ begin;
 select plan(12);
 insert into auth.users(id) values ('55555555-5555-5555-5555-555555555555'),('66666666-6666-6666-6666-666666666666');
 update profiles set role='core' where id='55555555-5555-5555-5555-555555555555';
-insert into documents(id,owner,title,kind,scope,environment_id,body,plain) values('dddddddd-dddd-dddd-dddd-dddddddddddd','55555555-5555-5555-5555-555555555555','秘密','video','private','00000000-0000-0000-0000-000000000001','{}','😀対面');
+insert into documents(publication_state,id,owner,title,kind,scope,environment_id,body,plain) values('published','dddddddd-dddd-dddd-dddd-dddddddddddd','55555555-5555-5555-5555-555555555555','秘密','video','private','00000000-0000-0000-0000-000000000001','{}','😀対面');
 update profiles set status='active';
 insert into auth.sessions(id,user_id) select id,id from auth.users on conflict do nothing;
 set local role authenticated;

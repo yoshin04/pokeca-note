@@ -93,7 +93,12 @@ for (const width of [375, 1440]) {
       .getByRole("button", { includeHidden: true, name: "この座学を編集" })
       .click();
     await page.locator(".tiptap").fill("原本編集が共有先へ反映される");
-    await page.getByRole("button", { name: "保存する", exact: true }).click();
+    await page
+      .getByRole("button", {
+        name: /^(?:下書きとして保存|変更を保存)$/,
+        exact: true,
+      })
+      .click();
     await expect(page.getByRole("status")).toHaveText("保存しました");
     await page.getByRole("button", { name: "練習", exact: true }).click();
     await page.getByRole("button", { name: "詳細・参加者・座学" }).click();

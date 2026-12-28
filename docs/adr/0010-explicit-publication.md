@@ -1,0 +1,11 @@
+# 明示下書きと公開（item146、preview実装中）
+
+内部`published`は画像/共有コピーの準備状態であり業務上の下書きに流用しない。`publication_state=draft|published`を別に追加し、新規はprivate draft、明示下書き保存・公開を区別する。公開後は更新だけで下書きへ戻せない。端末の自動復元はDB保存済み下書きではない。
+
+core/adminの公開先はコア全員。guestは参加中の練習回を明示選択して「練習会に共有」、原本private＋参照grant＋publication stateを同一transactionで確定する。参加回がなければ下書き保存だけ。guestに新しいcore選択権限を付与しない。共有解除/参加取消後も公開済み履歴を保持し、現在の閲覧先がなくなれば「公開中」と表示しない。
+
+既存完了資料は完了lifecycleを保持し、未完了uploadはdraft。既存24件のcore統一は本人指定の一回の固定ID運用で、将来draftの既定とは独立。公開migrationに実ID/本文/個人値を含めない。旧固定コピーのpractice FK/contextを残したままcoreへ変えられる限定CHECKへ整合する。内容・owner・画像・コメント・確認状態を変更しない。現時点では本番schema/データ処理の追加承認待ちで、read-only監査だけ実施済み。運用データ処理をschema適用と同時に無断実行しない。
+
+直接DMLのdraft公開/公開後draft化をtriggerで拒否する。限定保存RPCでactive/owner/非snapshot/版/冪等request/画像完了/公開先を検証し、公開と共有先を先行確定しない。SELECTとStorageの可読判定はdraftをowner以外へ出さず、回別コメント/未確認通知も現在の可読性に従う。
+
+UIは下書き保存neutral・公開yellow、公開確認に範囲と「公開後は下書きに戻せません」＋キャンセルを置く。連続作成は「下書き保存して次を書く」とし、公開済み編集へ複製動作を追加しない。UI事前設計とPMのguest公開先判断は受領済み。実画面・CI・独立reviewは実装後の別受入である。

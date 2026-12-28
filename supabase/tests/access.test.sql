@@ -6,7 +6,7 @@ update profiles set role='admin' where id='11111111-1111-1111-1111-111111111111'
 update profiles set role='core' where id='22222222-2222-2222-2222-222222222222';
 insert into practices(id,owner,title,starts,ends,environment_id) values('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','22222222-2222-2222-2222-222222222222','回','2026-12-17T10:00Z','2026-12-17T11:00Z','00000000-0000-0000-0000-000000000001');
 insert into participants values('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','22222222-2222-2222-2222-222222222222'),('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','33333333-3333-3333-3333-333333333333');
-insert into documents(id,owner,title,kind,scope,environment_id,body,plain) values('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','22222222-2222-2222-2222-222222222222','秘密下書き','matchup','private','00000000-0000-0000-0000-000000000001','{}','秘密'),('cccccccc-cccc-cccc-cccc-cccccccccccc','22222222-2222-2222-2222-222222222222','コア資料','matchup','core','00000000-0000-0000-0000-000000000001','{}','コア');
+insert into documents(publication_state,id,owner,title,kind,scope,environment_id,body,plain) values('published','bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','22222222-2222-2222-2222-222222222222','秘密下書き','matchup','private','00000000-0000-0000-0000-000000000001','{}','秘密'),('published','cccccccc-cccc-cccc-cccc-cccccccccccc','22222222-2222-2222-2222-222222222222','コア資料','matchup','core','00000000-0000-0000-0000-000000000001','{}','コア');
 insert into storage.objects(bucket_id,name) values('study-images','bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/image.png'),('study-images','cccccccc-cccc-cccc-cccc-cccccccccccc/image.png');
 update profiles set status='active';
 insert into auth.sessions(id,user_id) select id,id from auth.users on conflict do nothing;

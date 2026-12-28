@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import process from "node:process";
 import { URL } from "node:url";
 import console from "node:console";
 import assert from "node:assert/strict";
@@ -5,10 +7,12 @@ import { execFileSync } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 const s = JSON.parse(
-  execFileSync("npx", ["supabase", "status", "-o", "json"], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  }),
+  process.env.POKECA_LOCAL_STATUS_FILE
+    ? readFileSync(process.env.POKECA_LOCAL_STATUS_FILE, "utf8")
+    : execFileSync("npx", ["supabase", "status", "-o", "json"], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      }),
 );
 assert.equal(new URL(s.API_URL).hostname, "127.0.0.1");
 const opt = { auth: { persistSession: false, autoRefreshToken: false } },
@@ -58,6 +62,7 @@ try {
     root
       .from("documents")
       .insert({
+        publication_state: "published",
         owner: ids[0],
         title: "membership secret",
         kind: "matchup",

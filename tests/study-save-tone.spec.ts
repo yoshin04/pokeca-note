@@ -24,9 +24,13 @@ for (const width of [375, 1440]) {
           throw Error("fixture cleanup failure");
         };
       });
+      if (next)
+        await page.getByText("続けて座学を書く", { exact: true }).click();
       await page
         .getByRole("button", {
-          name: next ? "保存して次を書く" : "保存する",
+          name: next
+            ? "下書き保存して次を書く"
+            : /^(?:下書きとして保存|変更を保存)$/,
           exact: true,
         })
         .click();
@@ -84,8 +88,9 @@ for (const width of [375, 1440]) {
         return original(key, value);
       };
     });
+    await page.getByText("続けて座学を書く", { exact: true }).click();
     await page
-      .getByRole("button", { name: "保存して次を書く", exact: true })
+      .getByRole("button", { name: "下書き保存して次を書く", exact: true })
       .click();
     await expect(page.getByRole("status")).toContainText(
       "次の下書きを準備できませんでした",
@@ -101,7 +106,7 @@ for (const width of [375, 1440]) {
       "保存済み本文は失わない",
     );
     await expect(
-      page.getByRole("button", { name: "保存して次を書く", exact: true }),
+      page.getByRole("button", { name: "下書き保存して次を書く", exact: true }),
     ).toHaveCount(0);
     expect(
       await page.evaluate(

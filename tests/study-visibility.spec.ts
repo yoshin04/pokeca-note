@@ -1,6 +1,5 @@
 import { revealControl } from "./reveal-control";
 import { test, expect } from "@playwright/test";
-import { chooseSelect } from "./choose-select";
 const base = process.env.POKECA_UI_URL || "http://127.0.0.1:5187";
 for (const width of [320, 375, 1440])
   test(`visibility labels keep private, reference sharing, preparing and unsaved edits distinct ${width}`, async ({
@@ -125,11 +124,8 @@ for (const width of [320, 375, 1440])
         exact: true,
       })
       .click();
-    await expect(page.getByLabel("公開状態")).toContainText("未保存");
-    await chooseSelect(page.getByLabel("公開範囲", { exact: true }), "core");
-    await expect(page.getByLabel("公開状態")).toHaveText(
-      "未保存保存先：コアメンバー",
-    );
+    await expect(page.getByLabel("公開状態")).toHaveText("自分のみ");
+    await expect(page.getByLabel("公開範囲", { exact: true })).toHaveCount(0);
     expect(
       await page.evaluate(
         () =>
@@ -138,8 +134,15 @@ for (const width of [320, 375, 1440])
           ).scope,
       ),
     ).toBe("private");
-    await page.getByRole("button", { name: "保存する", exact: true }).click();
-    await expect(page.getByLabel("公開状態")).toHaveText("公開中コアメンバー");
+    await page
+      .getByRole("button", {
+        name: /^(?:下書きとして保存|変更を保存)$/,
+        exact: true,
+      })
+      .click();
+    await expect(page.getByLabel("公開状態")).toHaveText(
+      "公開済み現在は自分のみ",
+    );
     await page
       .getByRole("button", { name: "座学ライブラリへ戻る", exact: true })
       .click();

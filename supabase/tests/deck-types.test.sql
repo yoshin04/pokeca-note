@@ -3,7 +3,7 @@ select plan(22);
 insert into auth.users(id) values('61616161-6161-6161-6161-616161616161'),('62626262-6262-6262-6262-626262626262'),('63636363-6363-6363-6363-636363636363');
 update profiles set role='admin' where id='63636363-6363-6363-6363-636363636363';
 insert into decks(id,owner,family,variant,name,environment_id,code) values('71717171-7171-7171-7171-717171717171','61616161-6161-6161-6161-616161616161','旧系統','旧型','旧構築版','00000000-0000-0000-0000-000000000001','OLD-CODE');
-insert into documents(id,owner,title,kind,environment_id,body,plain,metadata) values('72727272-7272-7272-7272-727272727272','61616161-6161-6161-6161-616161616161','旧紐付け','matchup','00000000-0000-0000-0000-000000000001','{}','旧本文','{"deck":"71717171-7171-7171-7171-717171717171","deckSnapshot":{"code":"OLD-CODE"}}');
+insert into documents(publication_state,id,owner,title,kind,environment_id,body,plain,metadata) values('published','72727272-7272-7272-7272-727272727272','61616161-6161-6161-6161-616161616161','旧紐付け','matchup','00000000-0000-0000-0000-000000000001','{}','旧本文','{"deck":"71717171-7171-7171-7171-717171717171","deckSnapshot":{"code":"OLD-CODE"}}');
 update profiles set status='active';
 insert into auth.sessions(id,user_id) select id,id from auth.users on conflict do nothing;
 set local role authenticated;

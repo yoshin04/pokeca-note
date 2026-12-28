@@ -4,7 +4,7 @@ insert into auth.users(id) values('88888888-8888-8888-8888-888888888888'),('9999
 update profiles set role='core' where id='99999999-9999-9999-9999-999999999999';
 insert into practices(id,owner,title,starts,ends,environment_id) values('ffffffff-ffff-ffff-ffff-ffffffffffff','88888888-8888-8888-8888-888888888888','終了済み回','2020-01-01T10:00Z','2020-01-01T11:00Z','00000000-0000-0000-0000-000000000001');
 insert into participants values('ffffffff-ffff-ffff-ffff-ffffffffffff','88888888-8888-8888-8888-888888888888'),('ffffffff-ffff-ffff-ffff-ffffffffffff','99999999-9999-9999-9999-999999999999');
-insert into documents(id,owner,title,kind,scope,practice_id,environment_id,body,plain,snapshot) values('abababab-abab-abab-abab-abababababab','88888888-8888-8888-8888-888888888888','履歴','matchup','practice','ffffffff-ffff-ffff-ffff-ffffffffffff','00000000-0000-0000-0000-000000000001','{}','回資料',true),('acacacac-acac-acac-acac-acacacacacac','88888888-8888-8888-8888-888888888888','コア','matchup','core',null,'00000000-0000-0000-0000-000000000001','{}','コア',false);
+insert into documents(publication_state,id,owner,title,kind,scope,practice_id,environment_id,body,plain,snapshot) values('published','abababab-abab-abab-abab-abababababab','88888888-8888-8888-8888-888888888888','履歴','matchup','practice','ffffffff-ffff-ffff-ffff-ffffffffffff','00000000-0000-0000-0000-000000000001','{}','回資料',true),('published','acacacac-acac-acac-acac-acacacacacac','88888888-8888-8888-8888-888888888888','コア','matchup','core',null,'00000000-0000-0000-0000-000000000001','{}','コア',false);
 update profiles set status='active';
 insert into auth.sessions(id,user_id) select id,id from auth.users on conflict do nothing;
 set local role authenticated;
