@@ -1,5 +1,5 @@
 export const sources = {
-  book: { host: "pokecabook.com", feed: "https://pokecabook.com/feed/" },
+  book: { host: "pokecabook.com", feed: "https://pokecabook.com/feed" },
   meshi: { host: "pokekameshi.com", feed: "https://pokekameshi.com/feed/" },
 };
 export function sourceURL(input, purpose = "article") {
@@ -46,7 +46,8 @@ export function sourceURL(input, purpose = "article") {
     purpose === "robots"
       ? u.pathname === "/robots.txt"
       : purpose === "feed"
-        ? u.pathname === "/feed/"
+        ? u.href === sources[source]?.feed ||
+          (source === "book" && u.pathname === "/feed/")
         : source === "book"
           ? /^\/archives\/\d{1,12}(?:\/[1-8])?\/?$/.test(u.pathname)
           : /^\/cityleague\d{8}(?:\/[1-8])?\/$/.test(u.pathname);

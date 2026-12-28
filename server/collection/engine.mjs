@@ -88,6 +88,35 @@ export function combineReceipts(receipts) {
   }
   return [...byId.values()];
 }
+/** Bounded fair categories, then least-recently-processed within each category.
+ * Missing classification reaches review; known provenance/dedup cannot consume all slots.
+ * processedAt is persisted candidate history, never a random/clock-only cursor.
+ */
+export function selectCandidates(records, knownIds, processedAt, limit = 40) {
+  const known = new Set(knownIds),
+    groups = [[], [], []];
+  const age = (record) =>
+    Date.parse(processedAt[record.event.eventId] ?? "") || 0;
+  for (const record of records)
+    groups[
+      record.issues.length ? 1 : known.has(record.event.eventId) ? 2 : 0
+    ].push(record);
+  for (const group of groups)
+    group.sort(
+      (a, b) =>
+        age(a) - age(b) ||
+        b.event.results.reduce((n, r) => n + r.sources.length, 0) -
+          a.event.results.reduce((n, r) => n + r.sources.length, 0) ||
+        a.event.date.localeCompare(b.event.date) ||
+        a.event.eventId.localeCompare(b.event.eventId),
+    );
+  const selected = [];
+  while (selected.length < limit && groups.some((g) => g.length)) {
+    for (const group of groups)
+      if (group.length && selected.length < limit) selected.push(group.shift());
+  }
+  return selected;
+}
 const safeReason = (e) =>
   /^(source_(?:refused|http_\d+)|fetch_timeout|response_too_large|unsafe_dns|challenge_refused|redirect_refused|unexpected_content_type|unsupported_encoding|robots_disallowed|event_date_unknown|unsupported_article|event_boundary_missing|budget_exceeded)$/.test(
     e.message,
@@ -204,12 +233,23 @@ export async function collect(
     }
     if (job.kind !== "retry") queue.push(...(job.recentPages ?? []));
   }
+  const visitedSources = new Set();
   while (queue.length && seen.size < 12 && !exhausted) {
-    const input = queue.shift();
+    // Reserve the first article opportunity for each discovered provider before
+    // one provider's pagination can exhaust the shared article budget.
+    const firstProvider = queue.findIndex((candidate) => {
+      try {
+        return !visitedSources.has(sourceURL(candidate).source);
+      } catch {
+        return false;
+      }
+    });
+    const input = queue.splice(firstProvider < 0 ? 0 : firstProvider, 1)[0];
     if (seen.has(input)) continue;
     seen.add(input);
     try {
-      const { url } = sourceURL(input);
+      const { url, source } = sourceURL(input);
+      visitedSources.add(source);
       const parsed = parseArticle(await allowed(url), url);
       if (parsed.date < cutoff || parsed.date > today) {
         if (job.source_url) failures.push({ url, reason: "outside_window" });
@@ -254,17 +294,16 @@ export async function collect(
       reason: exhausted ? "budget_exceeded" : "page_limit",
     });
   let records = combineReceipts(receipts);
-  const known = new Set(job.knownEventIds ?? []);
-  records.sort(
-    (a, b) =>
-      Number(a.issues.length > 0) - Number(b.issues.length > 0) ||
-      Number(known.has(a.event.eventId)) - Number(known.has(b.event.eventId)) ||
-      b.event.date.localeCompare(a.event.date),
+  if (records.length > 40)
+    failures.push({
+      reason: "event_limit",
+      omittedEvents: records.length - 40,
+    });
+  records = selectCandidates(
+    records,
+    job.knownEventIds ?? [],
+    job.processedAt ?? {},
   );
-  if (records.length > 40) {
-    failures.push({ url: sources.book.feed, reason: "event_limit" });
-    records = records.slice(0, 40);
-  }
   let cards = 0;
   for (const c of records) {
     if (c.issues.length) continue;

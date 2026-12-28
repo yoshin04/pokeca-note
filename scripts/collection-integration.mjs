@@ -275,6 +275,7 @@ try {
     const c = await ok(
       service.rpc("collection_claim", { target: id, schedule_enabled: false }),
     );
+    assert.equal(typeof c.processedAt?.[eventId], "string");
     const summary = await ok(
       service.rpc("collection_store", {
         target: id,
@@ -354,7 +355,7 @@ try {
       fetchPage: async (url, { consume }) => {
         await consume();
         if (url.endsWith("robots.txt")) return "User-agent: *\nAllow: /";
-        if (url.endsWith("feed/"))
+        if (/\/feed\/?$/.test(url))
           return `<rss><item><title>シティリーグ</title><link>https://pokekameshi.com/cityleague20261227/</link><pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate></item></rss>`;
         return html;
       },
