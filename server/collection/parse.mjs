@@ -111,7 +111,39 @@ export function parseArticle(html, input) {
     subheading = "",
     lastImageAlt = "",
     current;
-  walk(doc, (n) => {
+  const body = find(doc, (n) =>
+    /(?:^|\s)entry-content(?:\s|$)/.test(n.attribs?.class ?? ""),
+  );
+  if (!body) throw Error("unsupported_article");
+  const excluded = (n) =>
+    /wp-block-embed|blogcard|related-entry|related-entries/.test(
+      n.attribs?.class ?? "",
+    ) ||
+    Boolean(
+      ancestor(n, (x) =>
+        /wp-block-embed|blogcard|related-entry|related-entries/.test(
+          x.attribs?.class ?? "",
+        ),
+      ),
+    );
+  // Pagination is a sibling of entry-content on the current providers.
+  walk(ancestor(body, (n) => n.name === "article") ?? body, (n) => {
+    if (
+      n.name !== "a" ||
+      excluded(n) ||
+      !(n.attribs?.class ?? "").includes("post-page-numbers")
+    )
+      return;
+    try {
+      const next = sourceURL(new globalThis.URL(n.attribs.href, url).href);
+      if (next.source === source) pagination.push(next.url);
+    } catch {
+      pagination.push("unsupported");
+    }
+  });
+  walk(body, (n) => {
+    // Exclude all state changes, including event/heading/image, before reading anchors.
+    if (excluded(n)) return;
     if (n.name === "h2") {
       heading = clean(txt(n)).slice(0, 160);
       current = undefined;
@@ -122,14 +154,6 @@ export function parseArticle(html, input) {
     if (n.name === "img") lastImageAlt = clean(n.attribs?.alt ?? "");
     if (n.name !== "a") return;
     const href = n.attribs?.href ?? "";
-    if ((n.attribs?.class ?? "").includes("post-page-numbers")) {
-      try {
-        const next = sourceURL(new globalThis.URL(href, url).href);
-        if (next.source === source) pagination.push(next.url);
-      } catch {
-        pagination.push("unsupported");
-      }
-    }
     const official = href.match(
       /^https:\/\/players\.pokemon-card\.com\/event\/detail\/(\d{4,20})\/result\/?$/,
     );

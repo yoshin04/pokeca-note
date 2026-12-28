@@ -16,13 +16,13 @@ function article({
   extra = "",
   source = "meshi",
 } = {}) {
-  return `<html><head><meta property="article:published_time" content="2026-12-27T01:00:00Z"></head><body><h1>シティリーグ12/27 結果</h1><a href="https://www.pokemon-card.com/deck/confirm.html/deckID/introduction/">紹介</a><h2>架空の会場</h2><a href="https://players.pokemon-card.com/event/detail/${event}/result">公式結果</a>${ranks
+  return `<html><head><meta property="article:published_time" content="2026-12-27T01:00:00Z"></head><body><article><h1>シティリーグ12/27 結果</h1><a href="https://www.pokemon-card.com/deck/confirm.html/deckID/introduction/">紹介</a><div class="entry-content"><h2>架空の会場</h2><a href="https://players.pokemon-card.com/event/detail/${event}/result">公式結果</a>${ranks
     .slice(0, missing ? 15 : 16)
     .map(
       (r, i) =>
         `<figure class="o_${String(r).padStart(3, "0")}"><a href="https://www.pokemon-card.com/deck/confirm.html/deckID/fixture-${i}/"><img alt="${source === "book" ? "" : `${r === 1 ? "優勝" : r === 2 ? "準優勝" : "ベスト" + r} 架空分類のデッキリスト`}"/></a><figcaption>${r === 1 ? "優勝" : r === 2 ? "準優勝" : "TOP" + r}</figcaption></figure>`,
     )
-    .join("")}${extra}</body></html>`;
+    .join("")}${extra}</div></article></body></html>`;
 }
 test("strict source URL allowlist rejects alternate protocol, credentials, port, IP, encoded path and redirects targets", () => {
   for (const u of [
@@ -421,4 +421,42 @@ test("retry of failed discovery re-fetches only that source feed, then candidate
   );
   assert.equal(result.records.length, 1);
   assert(hit.every((u) => new URL(u).hostname === "pokekameshi.com"));
+});
+
+test("related event, heading and image cannot hijack a valid result section", async () => {
+  for (const marker of ["blogcard", "wp-block-embed", "related-entries"]) {
+    const bait = `<div class="${marker}"><h2>別の記事</h2><a href="https://players.pokemon-card.com/event/detail/9999999/result">関連記事</a><img alt="優勝 別分類のデッキリスト"></div>`;
+    const html = article().replace(">公式結果</a>", ">公式結果</a>" + bait);
+    const parsed = parseArticle(html, root);
+    assert.deepEqual(
+      parsed.events.map((e) => e.eventId),
+      ["1170207"],
+    );
+    assert.equal(parsed.events[0].results.length, 16);
+    assert.equal(parsed.events[0].title, "架空の会場");
+    assert.deepEqual(parsed.events[0].issues, []);
+    const result = await collect(
+      { kind: "manual", source_url: root, knownEventIds: [], recentPages: [] },
+      {
+        now: Date.parse("2026-12-28"),
+        pause: async () => {},
+        consume: async () => {},
+        fetchPage: async (url) =>
+          url.endsWith("robots.txt") ? "User-agent: *\nAllow: /" : html,
+      },
+    );
+    assert.deepEqual(
+      result.records.map((r) => r.event.eventId),
+      ["1170207"],
+    );
+    assert.deepEqual(result.records[0].issues, []);
+  }
+  assert.throws(
+    () =>
+      parseArticle(
+        article().replace('class="entry-content"', 'class="unknown-template"'),
+        root,
+      ),
+    /unsupported_article/,
+  );
 });

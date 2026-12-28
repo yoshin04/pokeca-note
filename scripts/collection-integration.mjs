@@ -146,13 +146,14 @@ try {
   );
   const ranks = [1, 2, 4, 4, 8, 8, 8, 8, 16, 16, 16, 16, 16, 16, 16, 16];
   const html =
-    `<h1>シティリーグ12/27</h1><h2>架空会場</h2><a href="https://players.pokemon-card.com/event/detail/${eventId}/result">公式結果</a>` +
+    `<h1>シティリーグ12/27</h1><div class="entry-content"><h2>架空会場</h2><a href="https://players.pokemon-card.com/event/detail/${eventId}/result">公式結果</a>` +
     ranks
       .map(
         (r, i) =>
           `<figure class="o_${String(r).padStart(3, "0")}"><a href="https://www.pokemon-card.com/deck/confirm.html/deckID/test-${i}/"><img alt="${r === 1 ? "優勝" : r === 2 ? "準優勝" : "ベスト" + r} 架空分類のデッキリスト"/></a></figure>`,
       )
-      .join("");
+      .join("") +
+    "</div>";
   const result = await collect(claim, {
     now: Date.parse("2026-12-28T00:00:00Z"),
     pause: async () => {},
@@ -314,7 +315,7 @@ try {
       },
     },
   );
-  assert.equal(entry.duplicates, 16,JSON.stringify(entry));
+  assert.equal(entry.duplicates, 16, JSON.stringify(entry));
   for (const x of await ok(
     service
       .from("metagame_collection_candidates")
