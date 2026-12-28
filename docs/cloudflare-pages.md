@@ -91,6 +91,6 @@ HTTPS の `/`、`/auth/callback`、hash route、招待 URL、静的 assets を�
 
 一次資料：[Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)・[Pages limits](https://developers.cloudflare.com/pages/platform/limits/)・[Rollback](https://developers.cloudflare.com/pages/configuration/rollbacks/)・[Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)・[Google provider](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)。確認日：2026-12-19。
 
-## item155の未配信拡張
+## item155の自動収集構成
 
-日次の重い解析は公開repo標準Actionsへ分け、Pages Functionsは `/api/metagame/collection` のadmin controlだけ。現在の本番へは未配信で、有効化は別承認。`build:collection` がFunctions bundleとAPI限定route/秘密非同梱を検査し、production guardでも実行する。`_routes.json` で静的pathをFunctions対象にせず、架空demoは全Functionsを除外する。旧「Functionsを作らない」は初回静的配信の範囲を指す。新運用/無料枠の制約は [collection.md](metagame/collection.md) を参照。
+日次の重い解析は公開repo標準Actionsへ分け、Pages Functionsは `/api/metagame/collection` のadmin controlだけ。有効化は独立review/CIの確認後に行い、配信と初回実行の結果をPR38と運用報告へ記録する。`build:collection` がFunctions bundleとAPI限定route/秘密非同梱を検査し、production guardでも実行する。`_routes.json` で静的pathをFunctions対象にせず、架空demoは全Functionsを除外する。旧「Functionsを作らない」は初回静的配信の範囲を指す。新運用/無料枠の制約は [collection.md](metagame/collection.md) を参照。

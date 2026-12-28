@@ -1,4 +1,4 @@
-> item155: 日次収集/URL補助のコードと隔離previewは [collection.md](collection.md) を参照。本番有効化は別承認。以下のCSV中心の記述はitem153/154で配信済みの基盤と保守手順を含む。
+> item155: 日次収集/URL補助のコードと隔離previewは [collection.md](collection.md) を参照。本番有効化は独立review/CI通過を条件として本人承認済み。実際の配信・初回実行結果はPR38と運用報告を参照。以下のCSV中心の記述はitem153/154で配信済みの基盤と保守手順を含む。
 
 # 環境考察（item153、preview）
 
