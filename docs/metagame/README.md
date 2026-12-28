@@ -35,12 +35,21 @@ CSVの列は `record_kind,event_id,event_date,event_title,format,regulation,cove
 
 ## 検証と適用
 
-UI担当の完成モックと事前受入を基準に実装。SP320/375/430/PC1440で条件/推移/型/構築/根拠/追加取消/座学draft、empty/no-cards/gap/stale、管理者再取込を実操作。unitで分母/前期間/重複/紹介除外/カード差分、隔離SQLと実Auth/RESTでadmin/会員/匿名/停止条件、衝突rollback、再送、60枚、本人練習候補を確認する。独立UI実画面/技術reviewは固定headとguard previewが揃った段階で別途記録する。
+UI担当の完成モックと事前受入を基準に実装。SP320/375/430/PC1440で条件/推移/型/構築/根拠/追加取消/座学draft、empty/no-cards/gap/stale、管理者再取込を実操作。unitで分母/前期間/重複/紹介除外/カード差分、隔離SQLと実Auth/RESTでadmin/会員/匿名/停止条件、衝突rollback、再送、60枚、本人練習候補を確認する。技術独立reviewでCSV P2を解消し、UI独立reviewでSP推移P2を解消。固定ce4bb18のSP320/375/430/PC1440公開実画面を再確認し、blocking指摘なし。SP全文考察が一覧前に長い点は非blocking改善候補として残す。
 
-migration `202612280003_metagame_analysis.sql` は隔離DBだけ。本番には未適用。cloud previewで未適用RPCなら取得エラーを表示し架空値へ落とさない。架空専用demoのみseedを持ちCSP connect-src none/端末内保存/本番非接続を維持する。本人Google・物理OS・実支援技術・本番実会員の操作は未検証。
+migration `202612280003_metagame_analysis.sql` は対象project・履歴・既存tableの非公開fingerprintを照合し、transactionのrollback予行と権限検証後に適用する。初期本番には結果を投入せず、取込0件は「まだ入賞結果がありません」と表示する。未適用RPCや取得失敗を空データや架空値に置き換えない。架空専用demoのみseedを持ちCSP connect-src none/端末内保存/本番非接続を維持する。本人Google・物理OS・実支援技術・本番実会員の操作は未検証。
 
 独立技術reviewのCSV P2（閉じ引用符後の文字連結）を状態機械で修正し、delimiter/newline/EOF以外を拒否する。escaped quote/カンマ/quoted newline/CRLF/EOFとrank/eventID変形拒否をunitで確認し、構文失敗はRPC前に停止して成功済みdata・remote履歴・入力を保持する。
 
 候補追加のserver応答が成功した後に一覧再取得だけ失敗した場合は「追加は完了」と明示し、成功応答の本人候補を保持する。追加/取消より古い一覧応答は候補状態を巻き戻さない。
 
 比較期間は7日単位でも観測を確認し、28日比較の片側に観測のない週があれば、観測済み件数自体は示しても差pt/過去順位を計算しない。週に1件以上あることは全大会の網羅や統計精度の保証ではない。
+
+## 本番リリースと切戻し（item154）
+
+item153のpreview完成と、本番反映item154を分離する。PR36の本人承認済head `ce4bb18bac35bdae795dc99e5b437d9c492d6688` をmergeしたmainは `37bd392f7ced2438c074048e056cac911bef9363`。配信の最終SHA/CI/deploy IDと監査結果はPR36および本番反映報告に記録し、ここへ秘密情報・本人値・固定IDを載せない。
+
+- schema追加は新規3tableと限定RPC/RLSだけ。既存会員・資料・画像・コメント・確認状態・Auth/siteURLに書換を行わない。同一snapshot内の既存全table fingerprint一致をtransaction内で検証し、migration本文のhashも照合する。
+- `metagame_events` / `metagame_imports` / `metagame_practice_targets` の初期件数はすべて0。架空seedはdemo専用で本番へ投入しない。実データの取込開始は管理者が出典条件とCSVを確認して別途行う。cron/大量自動取得/有料AIは起動しない。
+- 最終clean mainと同SHAの両CI成功をproduction guardで照合し、既存無料Pages Production/mainへ配信する。正規/固定URLの全asset bytes・security/cache headers・callback、匿名REST/RPC拒否とSP/PCの空表示を確認する。公開asset＋完全に隔離したAuth/REST fixtureは本人アカウントの実確認とは区別する。
+- 適用前のtransaction rollback予行ではschema/history/権限と既存内容fingerprintの復元を確認する。公開後の障害では、機能表示を停止するforward修正または旧UI相当のrevertを新main/CI/guard経由で配信し、新tableの事実/履歴/本人候補を削除しない。未使用の追加schemaは残してよい。DDL削除を行うなら新tableが空で依存なしの再監査と別判断が必要。Authや既存資料を復旧目的で書き戻さない。
