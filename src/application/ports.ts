@@ -57,6 +57,11 @@ export type CalendarInput =
   };
 export interface AppServices
   extends Repository, Authentication, StudyNotificationReader {
+  parseMetagameCSV(input: string): {
+    events: import("../domain/metagame/metagame").Event[];
+    excluded: number;
+  };
+  metagameCSVTemplate: string;
   drafts: DraftStore;
   calendar(input: CalendarInput): { ics: string; google: string };
   pokemonCatalog: PokemonCatalog;

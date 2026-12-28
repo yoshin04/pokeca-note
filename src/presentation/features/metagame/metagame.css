@@ -1,0 +1,242 @@
+.metagame {
+  min-width: 0;
+}
+.metagame-title,
+.metagame-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.metagame h2 {
+  margin: 8px 0;
+}
+.metagame h3 {
+  margin: 16px 0 8px;
+}
+.metagame h4 {
+  margin: 12px 0 4px;
+}
+.metagame p {
+  line-height: 1.65;
+}
+.metagame-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+.metagame-filters > label {
+  flex: 1 1 150px;
+  margin: 0;
+  min-width: 0;
+}
+.metagame-filters > div {
+  display: flex;
+  gap: 4px;
+}
+.metagame button,
+.metagame-dialog button {
+  min-height: 48px;
+}
+.metagame-meta {
+  font-size: 13px;
+  color: var(--muted);
+}
+.metagame-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0;
+}
+.metagame-tabs > button {
+  flex: 1;
+  min-width: 0;
+}
+.metagame button[aria-pressed="true"] {
+  background: var(--navy);
+  color: white;
+  border-color: var(--navy);
+}
+.metagame-grid {
+  display: grid;
+  gap: 16px;
+}
+.metagame-grid > div,
+.metagame-grid > section,
+.metagame-grid > aside {
+  min-width: 0;
+}
+.metagame-next {
+  order: -1;
+  display: grid;
+  gap: 12px;
+}
+.metagame-next > section {
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.metagame-next > section:first-child {
+  border-left: 4px solid var(--navy);
+}
+.metagame-next > section > button {
+  margin: 4px 4px 4px 0;
+}
+.metagame-ranking {
+  order: 1;
+}
+.metagame .metagame-rank {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  text-align: left;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 12px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+.metagame-rank small,
+.metagame-table small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.metagame-table {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.metagame-table table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 14px;
+}
+.metagame-table th,
+.metagame-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px 5px;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.metagame-table th:first-child {
+  width: 34%;
+}
+.metagame-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+.metagame-chart {
+  width: 100%;
+  max-width: 660px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.metagame-chart svg {
+  display: block;
+  width: 100%;
+  height: 300px;
+  font-size: 13px;
+}
+.metagame-chart [role="button"] {
+  cursor: pointer;
+}
+.metagame-chart [role="button"]:focus {
+  outline: 3px solid var(--navy);
+}
+.metagame-chart-data {
+  margin: 10px 0;
+}
+.metagame-chart-data > div {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.metagame-chart-data b {
+  display: block;
+}
+.metagame-chart-data button {
+  margin: 4px 4px 0 0;
+}
+.metagame-tag {
+  font-size: 12px;
+  background: var(--info-surface);
+  border-radius: 5px;
+  padding: 4px 6px;
+}
+.metagame-admin {
+  margin-top: 24px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.metagame-admin summary,
+.metagame-chart-data summary {
+  min-height: 48px;
+  align-content: center;
+  cursor: pointer;
+}
+.metagame-admin pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.metagame-dialog {
+  max-width: min(620px, calc(100vw - 24px));
+  width: 100%;
+  max-height: 85dvh;
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.metagame-dialog::backdrop {
+  background: #0007;
+}
+.metagame-dialog section {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.metagame-dialog a,
+.metagame-dialog p,
+.metagame-dialog b {
+  overflow-wrap: anywhere;
+}
+.metagame-targets {
+  margin: 16px 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.metagame-targets p {
+  margin: 6px 0;
+}
+.metagame [data-tone="error"] {
+  background: var(--error-surface);
+  color: var(--error-ink);
+}
+.metagame [data-tone="success"] {
+  background: var(--success-surface);
+  color: var(--success-ink);
+}
+@media (min-width: 1100px) {
+  .metagame-grid {
+    grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+    align-items: start;
+  }
+  .metagame-next {
+    order: 1;
+  }
+  .metagame-ranking {
+    order: 0;
+  }
+}

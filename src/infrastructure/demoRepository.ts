@@ -1,3 +1,4 @@
+import { demoMetagame, fictionalMetagame } from "./metagame/demoMetagame";
 import { reviewDemoSeed } from "./reviewDemoSeed";
 import {
   notificationPageSize,
@@ -43,7 +44,19 @@ export function createDemoRepository(
       { id: "true", environment_id: "00000000-0000-0000-0000-000000000001" },
     ],
     profiles: [{ id: "demo", role: "admin" }],
-    ...(reviewDemo ? reviewDemoSeed() : {}),
+    ...(reviewDemo
+      ? {
+          ...reviewDemoSeed(),
+          metagame_events: fictionalMetagame(),
+          metagame_imports: [
+            {
+              id: "fictional-import",
+              status: "success",
+              created_at: new Date().toISOString(),
+            },
+          ],
+        }
+      : {}),
   };
   // Visual review fixtures are accepted only by the offline fictional build.
   if (reviewDemo && typeof window !== "undefined") {
@@ -504,8 +517,26 @@ export function createDemoRepository(
     name: string,
     args: Record<string, unknown>,
   ): Promise<unknown> {
+    if (
+      [
+        "metagame_snapshot",
+        "import_metagame",
+        "my_metagame_practice_targets",
+        "add_metagame_practice_target",
+        "remove_metagame_practice_target",
+      ].includes(name)
+    ) {
+      const state = local();
+      const result = demoMetagame(name, args, state, localId);
+      persist(state);
+      return result;
+    }
     if (name === "reset_review_demo" && reviewDemo) {
-      persist({ ...initial, ...reviewDemoSeed() });
+      persist({
+        ...initial,
+        ...reviewDemoSeed(),
+        metagame_events: fictionalMetagame(),
+      });
       return;
     }
     if (
