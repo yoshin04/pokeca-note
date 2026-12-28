@@ -102,10 +102,24 @@ export function App() {
       >
         <header className="app-header">
           <strong>
-            <span className="brand-mark" aria-hidden="true">
-              ◈{" "}
+            <svg
+              className="brand-mark"
+              width="20"
+              height="20"
+              viewBox="0 0 20 20"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                fill="currentColor"
+                fillRule="evenodd"
+                d="M10 0 20 10 10 20 0 10Zm0 3L3 10l7 7 7-7Z"
+              />
+              <path fill="currentColor" d="m10 7 3 3-3 3-3-3Z" />
+            </svg>
+            <span className="brand-name">
+              ポケカ<span>ノート</span>
             </span>
-            ポケカ<span>ノート</span>
           </strong>
           {user ? (
             <div className="header-actions">

@@ -249,3 +249,16 @@ Auth configのdry-run read-only監査では、既存production Site URLと完全
 公開assetのbellと招待案内は架空Auth/RESTで操作し、実匿名RPC／REST／Storageの拒否と区別して検証しました。本番の有効tokenを新しく試験発行せず、実会員や資料への試験投稿・削除をしていません。本人Google／物理OS／本人アカウント通しは未検証です。
 
 静的UIの機能rollback先は初回配信直前の既知正常 `9bdc0da5-cd94-4f77-90b2-c7d0e4e590e8`（source `f19d25e94115edac26cb3b26fa4d2123c311cb63`）です。schemaのnullable案内名や新しいリンクを削除せず、旧descriptorの非公開テーマ非出力も維持します。必要な限定停止は新projectionのexecuteをanon/authenticatedから取り消す方法で、旧参加・会員・本文・画像を巻き戻しません。
+
+
+## 明示下書き・デッキ入口・ブランド整列（2026-12-28、PR33〜35）
+
+本人が3PRのmerge、承認時固定24件のcore共有統一、本番反映を承認。PR33→34→35をhead固定で統合し、main取込後の競合/局所操作と最新両CIを確認してから、clean main同SHAを既存guardで無料Pages Production/mainへ配信する。Auth/siteURLや会員roleを変更せず、本番実会員への試験投稿/削除を行わない。
+
+必要schemaは`202612280002_explicit_publication.sql`。内部準備flagとは別の業務公開状態、guestは参加回へのprivate原本+grant、coreはcore公開を保持する。旧固定コピーのpractice FKと回別comment/review contextは統合しない。既存24件だけを固定manifest・版/scope/内容条件でcoreへ変え、将来draftを巻き込まない。欠損/未完了/競合があれば中止する。schemaとscope更新は同一transactionで内容/owner/FK/他表不変、再実行無更新を確認する。非公開manifest/rollback記録は公開repoへ含めない。
+
+適用/公開の最終main・各merge・CI・migration・固定件数/不変証拠・deploy IDとimmutable URLは[PR35運用記録](https://github.com/yoshin04/pokeca-note/pull/35)に維持する。自己参照SHAだけの追加PRは作らない。直前の配信は`05fa71de-869a-4fbe-b4a4-9c20ec938fee` / source `b123e2ea1286d9c46d5ddb3cd27aaff144db9e9e`。
+
+公開後のrollbackは公開履歴をdraftへ戻したりschema/本文/画像/会員を削除しない。scope rollbackは同じ固定集合と内容条件に限定し、公開後の個別変更があれば停止する。旧UIへ単純に戻すと新backendの安全なdraft既定と明示操作が一致しないため、下書き対応済みの配信をUI rollback先にするか書込みを止めた復旧buildをguardで配信する。旧UI・旧保存RPCを無条件復活させない。transaction予行は全体rollbackでschema/historyまで復元したが、公開後の実rollbackを実行済みとはしない。
+
+公開asset+架空Auth/REST/Storageで下書き→公開→更新/画像/連続作成、デッキdialog、brand整列、既存bell/中央配置を確認し、実匿名拒否と本番read-only監査を別の証拠として扱う。本人Google・物理OS・実支援技術・本人アカウント通しは未検証。
