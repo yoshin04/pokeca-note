@@ -143,6 +143,7 @@ export function reviewDemoSeed(): Record<string, StoredRecord[]> {
     practice_join_links: [
       {
         id: "review-demo-link",
+        public_name: "【架空】週末の公開練習会",
         practice_id: "review-demo-join",
         created_by: "review-demo-peer",
         token_hash:

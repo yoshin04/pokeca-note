@@ -74,6 +74,9 @@ for (const width of [320, 375, 1440])
     await page.goto(base + "/#/practices/future-p");
     await page.reload();
     await page
+      .getByLabel("公開用の案内名", { exact: true })
+      .fill("公開用の週末練習");
+    await page
       .getByRole("button", { name: "参加リンクを発行", exact: true })
       .click();
     const invite = await page
@@ -94,7 +97,7 @@ for (const width of [320, 375, 1440])
     });
     await page.goto(invite);
     await expect(
-      page.getByRole("heading", { name: "練習リンクから参加", exact: true }),
+      page.getByRole("heading", { name: "公開用の週末練習", exact: true }),
     ).toBeVisible();
     expect(page.url()).not.toContain("practiceInvite");
     expect(

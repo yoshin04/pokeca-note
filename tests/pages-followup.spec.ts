@@ -115,8 +115,16 @@ for (const width of [320, 375, 1440])
           notifications[0].read_at = q.seen ? new Date().toISOString() : null;
           return route.fulfill({ json: null });
         }
-        if (name === "practice_join_link_info")
-          return route.fulfill({ json: { ...p, expires_at: p.starts } });
+        if (name === "practice_invitation_preview")
+          return route.fulfill({
+            json: {
+              title: p.title,
+              starts: p.starts,
+              ends: p.ends,
+              location: "架空の会場",
+              time_zone: "Asia/Tokyo",
+            },
+          });
         if (name === "join_practice_link") {
           joined = true;
           joinCalls++;
@@ -151,6 +159,15 @@ for (const width of [320, 375, 1440])
       if (path.endsWith("/study_notifications")) {
         const query = new URL(route.request().url()).searchParams;
         expect(query.get("recipient")).toBe(`eq.${user}`);
+        if (query.get("select") === "id") {
+          expect(query.get("limit")).toBe("100");
+          expect(query.get("read_at")).toBe("is.null");
+          return route.fulfill({
+            json: notifications
+              .filter((n) => !n.read_at)
+              .map((n) => ({ id: n.id })),
+          });
+        }
         expect(query.get("order")).toBe("created_at.desc,id.desc");
         return route.fulfill({
           json: notifications
@@ -253,7 +270,7 @@ for (const width of [320, 375, 1440])
     ).toBeVisible();
     await page.goto(base + "/?practiceInvite=" + "a".repeat(64));
     await expect(
-      page.getByRole("heading", { name: "練習リンクから参加", exact: true }),
+      page.getByRole("heading", { name: p.title, exact: true }),
     ).toBeVisible();
     expect(page.url()).not.toContain("practiceInvite");
     expect(joinCalls).toBe(0);
