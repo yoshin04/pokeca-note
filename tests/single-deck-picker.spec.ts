@@ -110,3 +110,96 @@ for (const width of [320, 375, 430, 1440]) {
     ).toBe(false);
   });
 }
+
+for (const width of [375, 1440])
+  test(`removed catalog types retain their stored selection and can be cleared on both sides ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 812 });
+    await page.goto(base);
+    await page.evaluate(() => {
+      const state = JSON.parse(localStorage.getItem("pokeca-demo-v1")!);
+      const selected = {
+        id: "removed-type",
+        family: "削除済みの架空種類",
+        name: "削除済みの架空種類",
+        icon: "仮",
+      };
+      state.documents = [
+        {
+          id: "stored-choice",
+          owner: "demo",
+          title: "過去のデッキ選択",
+          kind: "matchup",
+          scope: "private",
+          published: true,
+          revision: 1,
+          content_version: 1,
+          environment_id: state.settings[0].environment_id,
+          body: {
+            type: "doc",
+            content: [
+              {
+                type: "paragraph",
+                content: [{ type: "text", text: "保存済み本文" }],
+              },
+            ],
+          },
+          plain: "保存済み本文",
+          metadata: {
+            deckTypeVersion: 1,
+            used_type: selected,
+            opponent_type: selected,
+          },
+        },
+      ];
+      state.deck_types = state.deck_types.filter(
+        (type: { id: string }) => type.id !== selected.id,
+      );
+      localStorage.setItem("pokeca-demo-v1", JSON.stringify(state));
+    });
+    await page.goto(`${base}/#/studies/stored-choice`);
+    await page.reload();
+    const edit = page.getByRole("button", {
+      name: "この座学を編集",
+      includeHidden: true,
+    });
+    await edit.evaluate((el: HTMLButtonElement) =>
+      el.closest("details")?.setAttribute("open", ""),
+    );
+    await edit.click();
+    for (const name of ["使用デッキ", "相手デッキ"]) {
+      const picker = page.getByRole("combobox", { name, exact: true });
+      await expect(picker).toContainText("削除済みの架空種類");
+      await picker.click();
+      await expect(
+        page
+          .getByRole("dialog")
+          .locator('[role="option"][data-value="removed-type"]'),
+      ).toHaveCount(1);
+      await page
+        .getByRole("dialog")
+        .getByRole("option")
+        .filter({ hasNotText: "未指定" })
+        .filter({ hasNotText: "削除済みの架空種類" })
+        .first()
+        .click();
+      await expect(picker).not.toContainText("削除済みの架空種類");
+      await picker.click();
+      await page
+        .getByRole("dialog")
+        .getByRole("option", { name: "未指定", exact: true })
+        .click();
+      await expect(picker).toContainText("未指定");
+    }
+    await page.getByRole("button", { name: "保存する", exact: true }).click();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            JSON.parse(localStorage.getItem("pokeca-demo-v1")!).documents[0]
+              .metadata,
+        ),
+      )
+      .toMatchObject({ used_type: null, opponent_type: null });
+  });

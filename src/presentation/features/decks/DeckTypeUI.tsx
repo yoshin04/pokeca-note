@@ -24,6 +24,9 @@ export function DeckTypePicker({
   value?: StoredRecord;
   onChange: (type: StoredRecord | undefined) => void;
 }) {
+  const shown = value
+    ? [value, ...types.filter((type) => type.id !== value.id)]
+    : types;
   return (
     <div className="type-picker">
       <label>
@@ -31,7 +34,7 @@ export function DeckTypePicker({
         <SelectControl
           searchable
           renderOption={(id) => {
-            const type = types.find((type) => type.id === id);
+            const type = shown.find((type) => type.id === id);
             return type ? (
               <DeckDisplay type={type} environments={environments} />
             ) : (
@@ -39,12 +42,12 @@ export function DeckTypePicker({
             );
           }}
           value={value?.id ?? ""}
-          onChange={(e) => onChange(types.find((t) => t.id === e.target.value))}
+          onChange={(e) => onChange(shown.find((t) => t.id === e.target.value))}
         >
           <option value="">未指定</option>
-          {[...new Set(types.map((t) => String(t.family)))].map((family) => (
+          {[...new Set(shown.map((t) => String(t.family)))].map((family) => (
             <optgroup key={family} label={family}>
-              {types
+              {shown
                 .filter((t) => t.family === family)
                 .map((t) => (
                   <option key={t.id} value={t.id}>
