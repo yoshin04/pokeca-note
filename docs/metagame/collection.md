@@ -2,9 +2,9 @@
 
 ## 範囲
 
-通常は日次で公開大会ページを発見し、検証できた正常結果だけ自動登録する。管理者は例外を確認する。補助のURL取得/再実行は候補保存までで、「確認して登録」まで公開集計を変更しない。CSVは保守用の開閉欄に残し、通常運用で作成を要求しない。
+通常は日次で公開大会ページを発見し、検証できた正常結果だけ自動登録する。管理者は例外を確認する。補助のURL取得予約/再予約は次回定期更新で候補保存までを処理し、「確認して登録」まで公開集計を変更しない。CSVは保守用の開閉欄に残し、通常運用で作成を要求しない。
 
-本PRはコード・隔離検証・previewのみ。本番schema/Functions/secret/cron設定・merge/deployは別承認で、現在の本番main766eb67/Production6d042c9cは変更しない。架空demoは端末内保存/connect-src noneを維持し、全Functions routeを除外する。接続版の未設定/未適用を架空値へ置き換えない。
+本番適用は独立技術/UI確認と固定head両CI成功を条件として本人承認済み。適用・配信・初回実行の完了はPRと運用報告へ記録する。架空demoは端末内保存/connect-src noneを維持し、全Functions routeを除外する。接続版の未設定/未適用を架空値へ置き換えない。
 
 ## 架構
 
@@ -12,7 +12,7 @@
 flowchart LR
   A[管理者UI] -->|同一origin Bearer| P[Pages 薄いAPI]
   P -->|live admin確認/予約| D[Supabase run/候補/予算]
-  P -->|固定workflow/main起動| G[公開repo 標準Actions runner]
+  G[公開repo 標準Actions runner] -->|日次発見後に予約を処理| D
   C[日次06:17 JST] --> G
   G -->|service専用lease/予算| D
   G -->|固定HTTPS先のみ| S[公開feed/大会ページ]
@@ -48,19 +48,21 @@ robotsは各run・hostの最初に再取得し、agent/最長一致/Allow・Disa
 
 ## SSRF・予算・権限
 
-- 同一origin POST/Bearer必須。DBのlive active admin RPCで権限確認し、任意server-fetch APIを公開しない。固定repo/workflow/mainの起動だけ許可。
+- 同一origin POST/Bearer必須。DBのlive active admin RPCで権限確認し、任意server-fetch APIを公開しない。Pagesは予約だけを保存し、GitHub資格情報を持たない。
 - HTTPS固定host/path、port/資格情報/query/hash/encoded path/正規化差分を拒否。IP直書き/別host/redirect追従不可。TLS検証を外さず、接続時DNSをpublic IPv4へ検証・pin。private/loopback/link-local/shared/reserved/multicast/IPv6を返さない。Cookie/Authorization/Refererや環境credentialを取得先へ転送しない。
 - 1request8秒/3MB（robots64KB）、1run30request/合計15MB・12記事・40大会、全run40request/UTC日。取得前のDB原子的予算予約と最低1秒間隔が必須。失敗や上限を0件登録成功と呼ばない。
-- 管理者予約は5回/UTC日・最低30秒間隔、request UUID再送は同じrun。worker12分lease、Actions concurrency1・timeout10分。期限切れ/別leaseを書込拒否。browserへlease/secret/request_key/会員IDを返さない。
+- 管理者予約は5回/UTC日・最低30秒間隔、request UUID再送は同じrun。同じ未処理URLの別requestも同じ予約へ集約し、URLを変えた同じrequestは拒否。予約TTL48時間、worker12分lease（期限切れは新tokenで再取得）、Actions concurrency1・timeout10分。期限切れ/別leaseを書込拒否。browserへlease/secret/request_key/会員IDを返さない。
 - 新5tableは会員raw読書き不可。adminの状態/確認RPCとservice専用claim/consume/storeを分離。候補は公開集計と別。正常だけ既存transaction engineへ、schedulerはactor_kind=collector/created_by=nullとし会員をなりすまさない。通常importのlive admin wrapperと既存Auth/role/本文/画像は維持。
 - 確認直前も衝突を再検証。同内容は既登録、観測出典/構築の補完は既存engineのunion、矛盾は上書きしない。候補閲覧APIはカード配列を送らず取得件数と差の要約を返す。既存解析RPCの直近256大会上限は変更せず、到達時は集計不可/欠損と差分抑制で明示する。収集履歴はDBへ保持し、6週/28日を常に全大会で表示できる保証はしない。大会数増加時のserver集計/ページングは別の保守課題。
 
 ## 本番有効化（別承認）と運用費用
 
-対象ref/historyを監査し、004 migrationのrollback予行・既存fingerprint・権限確認後に適用する。現在は本番未適用。
+対象ref/historyを監査し、004 migrationのrollback予行・既存fingerprint・権限確認後に適用する。適用前には以下の監査を行う。
 
-Pages server env: `COLLECTION_SUPABASE_URL` / `COLLECTION_PUBLISHABLE_KEY` / `COLLECTION_GITHUB_TOKEN` / `METAGAME_COLLECTION_ENABLED`。GitHub tokenは固定repoのActions起動だけの最小権限。client buildへ渡さない。
+Pages server env: `COLLECTION_SUPABASE_URL` / `COLLECTION_PUBLISHABLE_KEY` / `METAGAME_COLLECTION_ENABLED`。新しいGitHub tokenは不要。client buildへserver設定を渡さない。
 Actions Secrets: `COLLECTION_SUPABASE_URL` / `COLLECTION_SERVICE_KEY`。Variables: `METAGAME_COLLECTION_ENABLED` / 必要時の `COLLECTION_DISABLED_SOURCES`。service keyは対象専用projectだけ、PR/forkやbrowserへ渡さない。
+
+日次discoveryの後に最大5件の予約を順次処理する。短周期cron/PagesからのGitHub起動は行わない。管理者開発操作は既存workflow_dispatchで補助可能。予算不足の未処理予約は保持し、TTL超過は実行せず期限切れを表示する。
 
 global variable未設定では収集jobを実行しない。承認後に設定する。cronは21:17 UTC（翌06:17 JST）。[GitHub schedule](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) は遅延/欠落やpublic repo60日無活動時の停止があり、厳密な定時保証ではない。実worker heartbeatがない間に自動運用/次回予定を捏造しない。
 

@@ -6,6 +6,7 @@ import type {
   CollectionCandidate,
 } from "../../../domain/metagame/collection";
 const reasons: Record<string, string> = {
+  queue_expired: "取得予約の期限が切れました。必要なら再予約してください。",
   no_candidates: "取得対象の大会が見つかりませんでした。",
   classification_missing: "分類を取得できません",
   ranking_unknown: "順位を確認できません",
@@ -29,7 +30,7 @@ const reasons: Record<string, string> = {
 };
 const label = (s: string) =>
   ({
-    queued: "取得待ち",
+    queued: "取得予約済み",
     fetching: "取得中",
     review: "要確認",
     partial: "一部完了・要確認",
@@ -88,7 +89,7 @@ export function CollectionPanel({
   const current = state?.runs.find((r) => r.id === (run || state.runs[0]?.id));
   const running = Boolean(
     current &&
-    ["queued", "fetching"].includes(current.status) &&
+    current.status === "fetching" &&
     Date.now() - Date.parse(current.created_at) < 20 * 60_000 &&
     (!current.lease_until || Date.parse(current.lease_until) > Date.now()),
   );
@@ -131,7 +132,7 @@ export function CollectionPanel({
       setRun(result.run);
       setDetail("");
       setSelected([]);
-      setNotice("取得を受け付けました。登録はまだ行っていません。");
+      setNotice("取得を予約しました。登録はまだ行っていません。");
       if (result.run === run) await load();
     });
   }
@@ -157,14 +158,17 @@ export function CollectionPanel({
   return (
     <section aria-label="データ更新" className="collection-panel">
       <h3>データ更新</h3>
+      {state?.simulation && (
+        <p className="muted">架空デモでは予約後すぐに候補を表示します。</p>
+      )}
       <p role="status">
         {busy
           ? phase === "register"
             ? "登録中…"
-            : "取得を予約中…"
+            : "予約中…"
           : running
             ? label(current!.status)
-            : current && ["queued", "fetching"].includes(current.status)
+            : current && current.status === "fetching"
               ? "更新が停止しています"
               : state?.automationConfigured
                 ? current
@@ -183,6 +187,9 @@ export function CollectionPanel({
             ? ` · 次回予定 ${stamp(state.runtime.next_planned)}`
             : ""}
         </p>
+      )}
+      {current?.status === "queued" && (
+        <p>次回の定期更新で処理します。予定時刻は前後する場合があります。</p>
       )}
       {current && (
         <p>
@@ -435,7 +442,7 @@ export function CollectionPanel({
                     disabled={busy || !state.manualConfigured}
                     onClick={() => enqueue(current.id)}
                   >
-                    失敗分を再実行
+                    失敗分を再予約
                   </Button>
                 )}
             </details>
@@ -450,11 +457,13 @@ export function CollectionPanel({
                   enqueue(current?.failures.length ? current.id : undefined)
                 }
               >
-                {current?.failures.length ? "失敗分を再実行" : "再実行"}
+                {current?.failures.length
+                  ? "失敗分を再予約"
+                  : "全体の取得を予約"}
               </Button>
             )}
           <details>
-            <summary>URLで再取得</summary>
+            <summary>URLで取得予約</summary>
             <Form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -473,13 +482,13 @@ export function CollectionPanel({
                 />
               </label>
               <p className="muted">
-                ポケカブック・ポケカ飯の大会ページに対応。取得後は未登録の候補を確認できます。
+                ポケカブック・ポケカ飯の大会ページに対応。次回の定期更新で処理後、未登録の候補を確認できます。予定時刻は前後する場合があります。
               </p>
               <Button
                 type="submit"
                 disabled={busy || running || !state.manualConfigured}
               >
-                取得する
+                取得を予約
               </Button>
             </Form>
           </details>

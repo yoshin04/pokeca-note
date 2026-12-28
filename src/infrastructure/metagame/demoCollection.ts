@@ -1,4 +1,29 @@
-import type { Event } from "../../domain/metagame/metagame";
+import {
+  normalize,
+  mergeEvents,
+  type Event,
+  type Observation,
+} from "../../domain/metagame/metagame";
+const canonical = (event: Event) =>
+  normalize(
+    event.results.flatMap((result) =>
+      result.sources.map(
+        (source) => ({ ...event, ...result, ...source }) as Observation,
+      ),
+    ),
+  ).events[0];
+function comparison(previous: Event | undefined, candidate: Event) {
+  if (!previous) return "ready";
+  try {
+    const old = canonical(previous);
+    return JSON.stringify(mergeEvents([old], [canonical(candidate)])[0]) ===
+      JSON.stringify(old)
+      ? "duplicate"
+      : "ready";
+  } catch {
+    return "conflict";
+  }
+}
 import type { StoredRecord } from "../../application/records/stored-record";
 import { fictionalMetagame, demoMetagame } from "./demoMetagame";
 export function demoCollection(
@@ -14,6 +39,7 @@ export function demoCollection(
     candidates = (state.collection_candidates ??= []);
   if (action === "status")
     return {
+      simulation: true,
       automationConfigured: true,
       manualConfigured: true,
       runtime: { enabled: false, last_seen: null, next_planned: null },
@@ -40,41 +66,39 @@ export function demoCollection(
     const facts = fictionalMetagame()
       .slice(0, 2)
       .map((x) => x.data as Event);
-    const next = facts.map((payload, i) => ({
-      id: id(),
-      run_id: run,
-      event_id: payload.eventId,
-      label: "【架空】確認用大会" + (i + 1),
-      payload,
-      status: state.metagame_events?.some(
-        (e) => JSON.stringify(e.data) === JSON.stringify(payload),
-      )
-        ? "duplicate"
-        : "ready",
-      previous:
-        state.metagame_events?.find(
-          (e) => (e.data as Event).eventId === payload.eventId,
-        )?.data ?? null,
-      issues: [],
-      registered: 0,
-      duplicates: state.metagame_events?.some(
-        (e) => JSON.stringify(e.data) === JSON.stringify(payload),
-      )
-        ? payload.results.length
-        : 0,
-    }));
+    const next = facts.map((payload, i) => {
+      const previous = state.metagame_events?.find(
+        (e) => (e.data as Event).eventId === payload.eventId,
+      )?.data as Event | undefined;
+      const status = comparison(previous, payload);
+      return {
+        id: id(),
+        run_id: run,
+        event_id: payload.eventId,
+        label: "【架空】確認用大会" + (i + 1),
+        payload,
+        status,
+        previous: previous ?? null,
+        issues: status === "conflict" ? ["existing_conflict"] : [],
+        registered: 0,
+        duplicates: status === "duplicate" ? payload.results.length : 0,
+      };
+    });
     state.collection_runs = [
       {
         id: run,
         request: args.request,
         kind: "manual",
-        status: next.some((c) => c.status === "ready") ? "review" : "completed",
+        status: next.some((c) => ["ready", "conflict"].includes(c.status))
+          ? "review"
+          : "completed",
         created_at: now,
         failures: [],
         summary: {
           registered: 0,
           duplicates: next.reduce((n, c) => n + c.duplicates, 0),
-          review: next.filter((c) => c.status === "ready").length,
+          review: next.filter((c) => ["ready", "conflict"].includes(c.status))
+            .length,
           events: next.length,
         },
       },
@@ -106,7 +130,14 @@ export function demoCollection(
         JSON.stringify(
           state.metagame_events?.find(
             (e) => (e.data as Event).eventId === (c.payload as Event).eventId,
-          )?.data,
+          )?.data
+            ? canonical(
+                state.metagame_events.find(
+                  (e) =>
+                    (e.data as Event).eventId === (c.payload as Event).eventId,
+                )!.data as Event,
+              )
+            : undefined,
         ),
       ]),
     );

@@ -19,6 +19,7 @@ select set_config('request.jwt.claims','{"sub":"ac100000-0000-4000-8000-00000000
 select throws_ok($$select collection_enqueue(gen_random_uuid(),'http://127.0.0.1/')$$,'22023','unsupported url','arbitrary server URL is rejected in database too');
 select set_config('test.job',collection_enqueue('ac200000-0000-4000-8000-000000000001','https://pokecabook.com/archives/123')::text,true);
 select is(collection_enqueue('ac200000-0000-4000-8000-000000000001','https://pokecabook.com/archives/123')::text,current_setting('test.job'),'enqueue retry is idempotent');
+select is(collection_enqueue('ac200000-0000-4000-8000-000000000002','https://pokecabook.com/archives/123')::text,current_setting('test.job'),'same pending URL does not create a second reservation');
 select throws_ok($$select collection_enqueue('ac200000-0000-4000-8000-000000000001','https://pokecabook.com/archives/456')$$,'22023','request key conflict','same request key cannot change URL');
 select is((select count(*)from metagame_events),0::bigint,'queueing never registers results');
 select throws_ok($$select collection_claim()$$,'42501','permission denied for function collection_claim','admin cannot impersonate scheduler');
@@ -44,6 +45,25 @@ select lives_ok($$select collection_store((current_setting('test.daily')::jsonb-
 select is((select count(*)from metagame_events),1::bigint,'daily repeated result does not double count');
 select is((select count(*)from metagame_imports where actor_kind='collector'and created_by is null),1::bigint,'system import has no impersonated member owner');
 select is((select revision from metagame_events where event_id='999155001'),1,'same data has no update revision');
+reset role;
+insert into metagame_collection_runs(id,request_key,kind,source_url)values('ac400000-0000-4000-8000-000000000005','isolated-pending','manual','https://pokecabook.com/archives/123');
+set local role service_role;
+select set_config('test.pending',collection_claim(null,true)::text,true);
+select is(current_setting('test.pending')::jsonb->>'id','ac400000-0000-4000-8000-000000000005','scheduler processes pending URL after daily discovery');
+select is(collection_claim(null,true)::text,null::text,'active reservation lease prevents another worker');
+reset role;
+update metagame_collection_runs set lease_until=now()-interval'1 minute'where id='ac400000-0000-4000-8000-000000000005';
+set local role service_role;
+select set_config('test.reclaimed',collection_claim(null,true)::text,true);
+select isnt(current_setting('test.pending')::jsonb->>'lease',current_setting('test.reclaimed')::jsonb->>'lease','expired lease is reclaimed with a new token');
+select throws_ok($$select collection_store('ac400000-0000-4000-8000-000000000005',(current_setting('test.pending')::jsonb->>'lease')::uuid,'[]','[]','[]')$$,'42501','expired worker','previous lease cannot finish a reclaimed reservation');
+select lives_ok($$select collection_store('ac400000-0000-4000-8000-000000000005',(current_setting('test.reclaimed')::jsonb->>'lease')::uuid,'[]','[{"reason":"no_candidates"}]','[]')$$,'reclaimed reservation can finish safely');
+reset role;
+insert into metagame_collection_runs(id,request_key,kind,created_at)values('ac400000-0000-4000-8000-000000000006','isolated-expired','manual',now()-interval'49 hours');
+set local role service_role;
+select collection_claim(null,true);
+select is((select status from metagame_collection_runs where id='ac400000-0000-4000-8000-000000000006'),'blocked','48h reservation expires without fetching');
+
 reset role;
 insert into metagame_collection_runs(id,request_key,kind)values('ac400000-0000-4000-8000-000000000001','isolated-conflict','daily');
 set local role service_role;

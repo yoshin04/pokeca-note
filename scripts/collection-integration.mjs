@@ -1,5 +1,5 @@
 import { runCollector } from "../server/collection/run.mjs";
-const { URL, fetch, Response, Request, structuredClone } = globalThis;
+const { URL, fetch, Request, structuredClone } = globalThis;
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import process from "node:process";
@@ -46,21 +46,16 @@ const web = {
   COLLECTION_SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co",
   COLLECTION_PUBLISHABLE_KEY: status.PUBLISHABLE_KEY || status.ANON_KEY,
   METAGAME_COLLECTION_ENABLED: "true",
-  COLLECTION_GITHUB_TOKEN: "isolated-not-real",
 };
-let dispatches = 0;
+let unexpectedRequests = 0;
 const fetcher = async (url, options) => {
   if (url.startsWith(web.COLLECTION_SUPABASE_URL))
     return fetch(
       status.API_URL + url.slice(web.COLLECTION_SUPABASE_URL.length),
       options,
     );
-  assert.equal(
-    url,
-    "https://api.github.com/repos/yoshin04/pokeca-note/actions/workflows/metagame-collection.yml/dispatches",
-  );
-  dispatches++;
-  return new Response(null, { status: 204 });
+  unexpectedRequests++;
+  throw Error("No provider or GitHub access allowed from thin API");
 };
 function request(token, body) {
   return new Request("https://fixture.pages.dev/api/metagame/collection", {
@@ -111,7 +106,7 @@ try {
       (await collectionControl(request(token), web, fetcher)).status,
       403,
     );
-  assert.equal(dispatches, 0);
+  assert.equal(unexpectedRequests, 0);
   const req = key();
   const queued = await collectionControl(
     request(tokens[0], {
@@ -125,7 +120,7 @@ try {
   assert.equal(queued.status, 202);
   const job = (await queued.json()).run;
   jobs.push(job);
-  assert.equal(dispatches, 1);
+  assert.equal(unexpectedRequests, 0);
   const ack = await ok(
     owner.rpc("collection_enqueue", {
       request_key: req,

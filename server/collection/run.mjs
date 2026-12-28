@@ -73,8 +73,22 @@ export async function runCollector(
     failures: result.failures,
   });
 }
+export async function runScheduledCollector(
+  env = process.env,
+  dependencies = {},
+) {
+  const summaries = [];
+  // One daily discovery, then at most five pending manual/retry reservations.
+  // Both transport and SQL keep the shared daily request budget authoritative.
+  for (let i = 0; i < (env.COLLECTION_RUN_ID ? 1 : 6); i++) {
+    const summary = await runCollector(env, dependencies);
+    summaries.push(summary);
+    if (summary.disabled || summary.alreadyRunningOrFinished) break;
+  }
+  return { runs: summaries };
+}
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
-  runCollector()
+  runScheduledCollector()
     .then((summary) => console.log(JSON.stringify(summary)))
     .catch(() => {
       console.error(

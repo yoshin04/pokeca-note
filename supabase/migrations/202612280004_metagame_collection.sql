@@ -79,19 +79,26 @@ create function public.collection_enqueue(request_key uuid,source_url text defau
  select *into prior from metagame_collection_runs where metagame_collection_runs.request_key=auth.uid()::text||':'||collection_enqueue.request_key::text;if found then if prior.source_url is distinct from collection_enqueue.source_url or prior.retry_of is distinct from collection_enqueue.retry_of then raise exception 'request key conflict'using errcode='22023';end if;return prior.id;end if;
  if source_url is not null and source_url!~'^https://(pokecabook[.]com/archives/[0-9]{1,12}(/([1-8]))?/?|pokekameshi[.]com/cityleague[0-9]{8}(/([1-8]))?/)$'then raise exception 'unsupported url'using errcode='22023';end if;
  if retry_of is not null and not exists(select 1 from metagame_collection_runs r where r.id=collection_enqueue.retry_of and jsonb_array_length(r.failures)>0)then raise exception 'nothing to retry'using errcode='22023';end if;
+ select id into found_id from metagame_collection_runs r where r.kind in('manual','retry')and r.status='queued'and r.created_at>now()-interval'48 hours'and r.source_url is not distinct from collection_enqueue.source_url and r.retry_of is not distinct from collection_enqueue.retry_of order by r.created_at limit 1;
+ if found_id is not null then return found_id;end if;
  if(select count(*)from metagame_collection_runs r where r.created_by=auth.uid()and r.created_at>=current_date)>=5 or exists(select 1 from metagame_collection_runs r where r.created_by=auth.uid()and r.created_at>now()-interval'30 seconds')then raise exception 'rate limited'using errcode='54000';end if;
- if exists(select 1 from metagame_collection_runs where status in('queued','fetching')and created_at>now()-interval'20 minutes')then raise exception 'already running'using errcode='55000';end if;
+ if exists(select 1 from metagame_collection_runs where status='fetching'and lease_until>now())then raise exception 'already running'using errcode='55000';end if;
  insert into metagame_collection_runs(request_key,kind,created_by,source_url,retry_of)values(auth.uid()::text||':'||collection_enqueue.request_key::text,case when collection_enqueue.retry_of is null then 'manual'else 'retry'end,auth.uid(),collection_enqueue.source_url,collection_enqueue.retry_of)returning id into found_id;return found_id;
 end$$;
 create function public.collection_claim(target uuid default null,schedule_enabled boolean default false)returns jsonb language plpgsql security definer set search_path=public as $$declare r metagame_collection_runs;token uuid=gen_random_uuid();begin
  perform pg_advisory_xact_lock(hashtext('pokeca.collection.queue'));
  update metagame_collection_runtime set enabled=schedule_enabled,last_seen=now(),next_planned=case when schedule_enabled then date_trunc('day',now())+interval'21 hours 17 minutes'+case when now()>=date_trunc('day',now())+interval'21 hours 17 minutes'then interval'1 day'else interval'0'end else null end where id;
+ update metagame_collection_runs set status='blocked',finished_at=now(),lease=null,lease_until=null,failures='[{"reason":"queue_expired"}]' where status in('queued','fetching')and created_at<=now()-interval'48 hours'and(lease_until is null or lease_until<=now());
  if target is null then
+  if coalesce((select requests from metagame_collection_budget where day=current_date),0)>=40 then return null;end if;
   if exists(select 1 from metagame_collection_runs where status='fetching'and lease_until>now())then return null;end if;
   insert into metagame_collection_runs(request_key,kind)values('daily:'||(now()at time zone'Asia/Tokyo')::date::text,'daily')on conflict(request_key)do nothing;
   select *into r from metagame_collection_runs where request_key='daily:'||(now()at time zone'Asia/Tokyo')::date::text for update;
+  if r.status not in('queued','fetching')then
+   select *into r from metagame_collection_runs where kind in('manual','retry')and(status='queued'or(status='fetching'and lease_until<=now()))and created_at>now()-interval'48 hours'order by created_at,id limit 1 for update;
+  end if;
  else select *into r from metagame_collection_runs where id=target for update;end if;
- if r.id is null or r.status in('completed','partial','review')or(r.status='fetching'and r.lease_until>now())then return null;end if;
+ if r.id is null or r.status in('completed','partial','review','blocked')or(r.status='fetching'and r.lease_until>now())then return null;end if;
  update metagame_collection_runs set status='fetching',lease=token,lease_until=now()+interval'12 minutes',started_at=now()where id=r.id returning *into r;
  return (to_jsonb(r)-'request_key'-'created_by')||jsonb_build_object('pendingPages',coalesce((select jsonb_agg(url)from(select distinct value->>'url'as url from metagame_collection_runs j,lateral jsonb_array_elements(j.failures)where j.created_at>now()-interval'3 days'and value->>'reason'in('page_limit','budget_exceeded','fetch_timeout','fetch_or_parse_failed')and value->>'url'~'^https://(pokecabook[.]com/archives/[0-9]{1,12}(/[1-8])?/?|pokekameshi[.]com/cityleague[0-9]{8}(/[1-8])?/)$'limit 12)pending),'[]'),'knownEventIds',coalesce((select jsonb_agg(event_id)from(select event_id from metagame_events order by updated_at desc limit 512)known),'[]'),'recentPages',coalesce((select jsonb_agg(url)from(select url from metagame_collection_pages where event_date>=(now()at time zone'Asia/Tokyo')::date-3 order by event_date desc limit 12)p),'[]'),'retryURLs',coalesce((select jsonb_agg(value->>'url')from metagame_collection_runs j,lateral jsonb_array_elements(j.failures)where j.id=r.retry_of),'[]'));
 end$$;
@@ -170,9 +177,6 @@ create function public.collection_confirm(target uuid,candidates uuid[],request_
  update metagame_collection_runs set status=case when exists(select 1 from metagame_collection_candidates where run_id=target and status in('ready','incomplete','conflict'))then 'review'else 'completed'end,summary=(select jsonb_build_object('registered',coalesce(sum(registered),0),'duplicates',coalesce(sum(duplicates),0),'review',count(*)filter(where status in('ready','incomplete','conflict')),'events',count(*),'failures',jsonb_array_length(metagame_collection_runs.failures))from metagame_collection_candidates where run_id=target)where id=target;
  return result;
 end$$;
-create function public.collection_dispatch_failed(target uuid)returns void language plpgsql security definer set search_path=public as $$begin
- if not is_active_member()or member_role()<>'admin'then raise exception 'forbidden'using errcode='42501';end if;
- update metagame_collection_runs set status='blocked',failures='[{"reason":"runner_unavailable"}]',finished_at=now()where id=target and created_by=auth.uid()and status='queued';end$$;
-revoke all on function public.collection_status(uuid),public.collection_enqueue(uuid,text,uuid),public.collection_confirm(uuid,uuid[],uuid),public.collection_dispatch_failed(uuid),public.collection_claim(uuid,boolean),public.collection_consume(uuid,uuid),public.collection_store(uuid,uuid,jsonb,jsonb,jsonb)from public,anon,authenticated,service_role;
-grant execute on function public.collection_status(uuid),public.collection_enqueue(uuid,text,uuid),public.collection_confirm(uuid,uuid[],uuid),public.collection_dispatch_failed(uuid)to authenticated;
+revoke all on function public.collection_status(uuid),public.collection_enqueue(uuid,text,uuid),public.collection_confirm(uuid,uuid[],uuid),public.collection_claim(uuid,boolean),public.collection_consume(uuid,uuid),public.collection_store(uuid,uuid,jsonb,jsonb,jsonb)from public,anon,authenticated,service_role;
+grant execute on function public.collection_status(uuid),public.collection_enqueue(uuid,text,uuid),public.collection_confirm(uuid,uuid[],uuid)to authenticated;
 grant execute on function public.collection_claim(uuid,boolean),public.collection_consume(uuid,uuid),public.collection_store(uuid,uuid,jsonb,jsonb,jsonb)to service_role;

@@ -7,6 +7,7 @@ import { sourceURL, robotsAllows } from "./source-policy.mjs";
 import { publicIPv4, boundedFetch } from "./safe-fetch.mjs";
 import { parseArticle, parseFeed, parseOfficialCards } from "./parse.mjs";
 import { combineReceipts, collect } from "./engine.mjs";
+import { runScheduledCollector } from "./run.mjs";
 import { collectionControl } from "./control.mjs";
 const ranks = [1, 2, 4, 4, 8, 8, 8, 8, 16, 16, 16, 16, 16, 16, 16, 16];
 const root = "https://pokekameshi.com/cityleague20261227/";
@@ -220,14 +221,13 @@ const env = {
   COLLECTION_SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co",
   COLLECTION_PUBLISHABLE_KEY: "public",
   METAGAME_COLLECTION_ENABLED: "true",
-  COLLECTION_GITHUB_TOKEN: "server-only-github",
 };
 const auth = {
   Authorization: "Bearer " + "a".repeat(24),
   "Content-Type": "application/json",
   Origin: "https://fixture.pages.dev",
 };
-test("control plane requires same origin, admin RPC before dispatch, bounded body and fixed workflow/ref", async () => {
+test("control plane requires same origin, admin RPC before queue, bounded body and no GitHub credential", async () => {
   const calls = [];
   const fake = async (url, options) => {
     calls.push({ url, options });
@@ -238,7 +238,6 @@ test("control plane requires same origin, admin RPC before dispatch, bounded bod
       return Response.json({ runs: [], candidates: [] });
     if (url.includes("collection_enqueue"))
       return Response.json("11111111-1111-4111-8111-111111111111");
-    if (url.includes("dispatches")) return new Response(null, { status: 204 });
     throw Error("unexpected");
   };
   const request = (body) =>
@@ -257,17 +256,9 @@ test("control plane requires same origin, admin RPC before dispatch, bounded bod
     fake,
   );
   assert.equal(r.status, 202);
-  assert.equal(calls.length, 3);
-  assert(
-    calls[2].url.startsWith(
-      "https://api.github.com/repos/yoshin04/pokeca-note/",
-    ),
-  );
-  assert.equal(JSON.parse(calls[2].options.body).ref, "main");
-  assert(!calls[2].options.headers.Authorization.includes("a".repeat(24)));
-  assert(
-    !calls[0].options.headers.Authorization.includes("server-only-github"),
-  );
+  assert.equal(calls.length, 2);
+  assert(calls.every((c) => c.url.startsWith(env.COLLECTION_SUPABASE_URL)));
+  assert(calls[1].url.endsWith("collection_enqueue"));
   r = await collectionControl(
     new Request("https://fixture.pages.dev/api/metagame/collection", {
       method: "POST",
@@ -459,4 +450,58 @@ test("related event, heading and image cannot hijack a valid result section", as
       ),
     /unsupported_article/,
   );
+});
+
+test("scheduled entry processes discovery and a queued URL with a bounded number of claims", async () => {
+  const jobs = [
+    {
+      id: "11111111-1111-4111-8111-111111111111",
+      lease: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      kind: "daily",
+      knownEventIds: [],
+      recentPages: [],
+    },
+    {
+      id: "22222222-2222-4222-8222-222222222222",
+      lease: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      kind: "manual",
+      source_url: root,
+    },
+    null,
+  ];
+  let claims = 0,
+    stores = 0;
+  const answer = await runScheduledCollector(
+    { ...env, COLLECTION_SERVICE_KEY: "isolated-service" },
+    {
+      now: Date.parse("2026-12-28"),
+      pause: async () => {},
+      rpcFetch: async (url, options) => {
+        assert(url.startsWith(env.COLLECTION_SUPABASE_URL + "/rest/v1/rpc/"));
+        if (url.endsWith("collection_claim")) {
+          claims++;
+          return Response.json(jobs.shift());
+        }
+        if (url.endsWith("collection_consume"))
+          return new Response(null, { status: 204 });
+        if (url.endsWith("collection_store")) {
+          stores++;
+          assert.equal(JSON.parse(options.body).records.length, 1);
+          return Response.json({ registered: 16 });
+        }
+        throw Error("unexpected");
+      },
+      fetchPage: async (url, { consume }) => {
+        await consume();
+        return url.endsWith("robots.txt")
+          ? "User-agent: *\nAllow: /"
+          : url.endsWith("feed/")
+            ? `<rss><item><title>シティリーグ</title><link>${root}</link><pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate></item></rss>`
+            : article();
+      },
+    },
+  );
+  assert.equal(claims, 3);
+  assert.equal(stores, 2);
+  assert.equal(answer.runs.length, 3);
 });

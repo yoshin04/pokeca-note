@@ -25,10 +25,12 @@ for (const width of [320, 375, 430, 1440])
     await open(page);
     const panel = page.getByRole("region", { name: "データ更新", exact: true });
     await expect(panel).toContainText("実行履歴はありません");
-    await panel.getByText("URLで再取得", { exact: true }).click();
+    await panel.getByText("URLで取得予約", { exact: true }).click();
     const input = panel.getByLabel("大会ページURL");
     await input.fill("https://evil.example/path");
-    await panel.getByRole("button", { name: "取得する", exact: true }).click();
+    await panel
+      .getByRole("button", { name: "取得を予約", exact: true })
+      .click();
     await expect(panel.getByRole("alert")).toContainText(
       "対応する大会ページURL",
     );
@@ -40,7 +42,7 @@ for (const width of [320, 375, 430, 1440])
       ),
     );
     await panel
-      .getByRole("button", { name: "取得する", exact: true })
+      .getByRole("button", { name: "取得を予約", exact: true })
       .evaluate((b: HTMLButtonElement) => {
         b.click();
         b.click();
@@ -93,6 +95,18 @@ for (const width of [320, 375, 430, 1440])
     await page.getByRole("button", { name: "環境", exact: true }).click();
     await page.getByText("データ更新（管理者）", { exact: true }).click();
     await expect(panel).toContainText("登録済み");
+    await panel.getByText("URLで取得予約", { exact: true }).click();
+    await panel
+      .getByLabel("大会ページURL")
+      .fill("https://pokekameshi.com/cityleague20261227/");
+    await panel
+      .getByRole("button", { name: "取得を予約", exact: true })
+      .click();
+    await expect(panel).toContainText("既登録 16件");
+    await expect(panel).toContainText("要確認 1大会");
+    await expect(panel.getByRole("checkbox").first()).toBeDisabled();
+    await expect(panel.getByRole("checkbox").nth(1)).toBeEnabled();
+    await expect(panel).toContainText("既登録・変更なし");
   });
 test("core member never sees operational controls", async ({ page }) => {
   await page.goto(base);
@@ -109,7 +123,7 @@ test("core member never sees operational controls", async ({ page }) => {
   ).toHaveCount(0);
   await expect(page.getByLabel("大会ページURL")).toHaveCount(0);
 });
-for (const mode of ["fetching", "incomplete", "conflict", "failed"])
+for (const mode of ["queued", "fetching", "incomplete", "conflict", "failed"])
   test(`collection ${mode} stays distinct and keeps safe actions`, async ({
     page,
   }) => {
@@ -148,12 +162,16 @@ for (const mode of ["fetching", "incomplete", "conflict", "failed"])
             id,
             kind: "daily",
             status:
-              mode === "fetching"
-                ? "fetching"
-                : mode === "failed"
-                  ? "failed"
-                  : "partial",
-            created_at: new Date().toISOString(),
+              mode === "queued"
+                ? "queued"
+                : mode === "fetching"
+                  ? "fetching"
+                  : mode === "failed"
+                    ? "failed"
+                    : "partial",
+            created_at: new Date(
+              Date.now() - (mode === "queued" ? 2 * 3600000 : 0),
+            ).toISOString(),
             lease_until:
               mode === "fetching"
                 ? new Date(Date.now() + 600000).toISOString()
@@ -213,7 +231,11 @@ for (const mode of ["fetching", "incomplete", "conflict", "failed"])
     await page.getByRole("button", { name: "環境", exact: true }).click();
     await page.getByText("データ更新（管理者）", { exact: true }).click();
     const panel = page.getByRole("region", { name: "データ更新", exact: true });
-    if (mode === "fetching") {
+    if (mode === "queued") {
+      await expect(panel).toContainText("取得予約済み");
+      await expect(panel).toContainText("次回の定期更新で処理します");
+      await expect(panel).not.toContainText("更新が停止しています");
+    } else if (mode === "fetching") {
       await expect(panel.getByRole("status").first()).toHaveText("取得中");
       await expect(
         panel.getByRole("button", { name: "確認して登録", exact: true }),
@@ -221,7 +243,7 @@ for (const mode of ["fetching", "incomplete", "conflict", "failed"])
     } else if (mode === "failed") {
       await expect(panel).toContainText("取得失敗");
       await panel
-        .getByRole("button", { name: "失敗分を再実行", exact: true })
+        .getByRole("button", { name: "失敗分を再予約", exact: true })
         .click();
       await expect(panel).toContainText("登録はまだ行っていません");
     } else {

@@ -57,11 +57,11 @@ test("collection status failure recovers and post-registration read failure does
     .getByRole("button", { name: "状態を再読込", exact: true })
     .click();
   await expect(panel).toContainText("実行履歴はありません");
-  await panel.getByText("URLで再取得", { exact: true }).click();
+  await panel.getByText("URLで取得予約", { exact: true }).click();
   await panel
     .getByLabel("大会ページURL")
     .fill("https://pokekameshi.com/cityleague20261227/");
-  await panel.getByRole("button", { name: "取得する", exact: true }).click();
+  await panel.getByRole("button", { name: "取得を予約", exact: true }).click();
   await expect(panel.getByRole("checkbox")).toHaveCount(2);
   await panel.getByRole("checkbox").first().check();
   await panel

@@ -106,7 +106,7 @@ export async function collectionControl(
         ? await rpc("collection_status", { target: target || null })
         : await rpc("collection_authorize", {});
     const configured = env.METAGAME_COLLECTION_ENABLED === "true",
-      manualReady = configured && Boolean(env.COLLECTION_GITHUB_TOKEN);
+      manualReady = configured;
     if (request.method === "GET")
       return reply(200, {
         ...status,
@@ -147,28 +147,6 @@ export async function collectionControl(
       source_url: source,
       retry_of: body.retry || null,
     });
-    try {
-      const response = await fetcher(
-        "https://api.github.com/repos/yoshin04/pokeca-note/actions/workflows/metagame-collection.yml/dispatches",
-        {
-          method: "POST",
-          redirect: "error",
-          signal: globalThis.AbortSignal.timeout(8000),
-          headers: {
-            Authorization: "Bearer " + env.COLLECTION_GITHUB_TOKEN,
-            Accept: "application/vnd.github+json",
-            "Content-Type": "application/json",
-            "User-Agent": "pokeca-note-collection",
-            "X-GitHub-Api-Version": "2022-11-28",
-          },
-          body: JSON.stringify({ ref: "main", inputs: { run_id: id } }),
-        },
-      );
-      if (response.status !== 204) throw Error("runner_unavailable");
-    } catch {
-      await rpc("collection_dispatch_failed", { target: id });
-      return reply(503, { error: "runner_unavailable", run: id });
-    }
     return reply(202, { run: id, status: "queued" });
   } catch (error) {
     const code = [

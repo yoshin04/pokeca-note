@@ -35,6 +35,7 @@ export type CollectionCandidate = {
   duplicates: number;
 };
 export type CollectionState = {
+  simulation?: boolean;
   runtime: {
     enabled: boolean;
     last_seen?: string;
