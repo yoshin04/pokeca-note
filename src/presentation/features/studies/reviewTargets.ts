@@ -11,7 +11,12 @@ export function reviewTargets(
   role: string,
   rows: (name: string) => StoredRecord[],
 ): ReviewTarget[] {
-  if (document.owner === user || document.published === false) return [];
+  if (
+    document.owner === user ||
+    document.published === false ||
+    document.publication_state === "draft"
+  )
+    return [];
   const attends = (id: unknown) =>
     rows("participants").some(
       (p) => p.user_id === user && p.practice_id === id,

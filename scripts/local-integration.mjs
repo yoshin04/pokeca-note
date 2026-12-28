@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import process from "node:process";
 // Local-only HTTP round-trip. Test credentials stay in memory.
 import { execFileSync } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
@@ -8,10 +10,12 @@ import crypto from "node:crypto";
 import console from "node:console";
 const { fetch } = globalThis;
 const status = JSON.parse(
-  execFileSync("npx", ["supabase", "status", "-o", "json"], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  }),
+  process.env.POKECA_LOCAL_STATUS_FILE
+    ? readFileSync(process.env.POKECA_LOCAL_STATUS_FILE, "utf8")
+    : execFileSync("npx", ["supabase", "status", "-o", "json"], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      }),
 );
 assert.equal(new URL(status.API_URL).hostname, "127.0.0.1");
 const options = { auth: { persistSession: false, autoRefreshToken: false } };
@@ -43,7 +47,12 @@ try {
       admin.auth.admin.createUser({ email, password, email_confirm: true }),
     );
     ids.push(data.user.id);
-    await ok(admin.from("profiles").update({status:"active"}).eq("id",data.user.id));
+    await ok(
+      admin
+        .from("profiles")
+        .update({ status: "active" })
+        .eq("id", data.user.id),
+    );
     const client = createClient(status.API_URL, status.ANON_KEY, options);
     await ok(client.auth.signInWithPassword({ email, password }));
     clients.push(client);
@@ -271,7 +280,17 @@ try {
   }
   await ok(owner.rpc("finish_snapshot", { target: job.id }));
   // Seed an immutable historic fixture; production RPCs no longer create these.
-  await ok(admin.from("documents").update({ snapshot: true, scope: "practice", practice_id: practice }).eq("id", job.id));
+  await ok(
+    admin
+      .from("documents")
+      .update({
+        snapshot: true,
+        scope: "practice",
+        practice_id: practice,
+        publication_state: "published",
+      })
+      .eq("id", job.id),
+  );
   const shared = await ok(
     participant.from("documents").select("*").eq("id", job.id).single(),
   );
@@ -363,7 +382,13 @@ try {
     ).plain,
     "対面テスト",
   );
-  await ok(owner.rpc("delete_study", { target: d.id, expected_revision: d.revision + 1, expected_practices: [] }));
+  await ok(
+    owner.rpc("delete_study", {
+      target: d.id,
+      expected_revision: d.revision + 1,
+      expected_practices: [],
+    }),
+  );
   await ok(owner.storage.from("study-images").remove([path, frozenPath]));
   await ok(owner.rpc("finish_study_deletion", { target: d.id }));
   await ok(owner.storage.from("deck-images").remove([deckPath]));

@@ -2120,6 +2120,20 @@ main[data-page="notifications"] h2 {
   }
 }
 
+.study-save-actions > button,
+.study-continuation > button {
+  min-height: 48px;
+}
+.study-continuation > summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  cursor: pointer;
+}
+.visibility-badge[data-state="draft"] {
+  color: var(--ink);
+  background: var(--subtle);
+}
 .practice-invitation {
   max-width: 768px;
   margin-inline: auto;

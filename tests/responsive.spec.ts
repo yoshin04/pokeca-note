@@ -73,7 +73,12 @@ for (const width of [320, 375, 390, 430, 1440])
     await page
       .locator(".tiptap")
       .fill("保存してレビューと共有の配置を確認する本文");
-    await page.getByRole("button", { name: "保存する", exact: true }).click();
+    await page
+      .getByRole("button", {
+        name: /^(?:下書きとして保存|変更を保存)$/,
+        exact: true,
+      })
+      .click();
     await inspect("review");
     await page.getByRole("button", { name: "練習", exact: true }).click();
     await inspect("practice");
@@ -151,7 +156,10 @@ test("short mobile viewport keeps focused editor and save above navigation", asy
   await page.getByRole("button", { name: "＋ 座学を書く" }).click();
   await page.getByLabel("タイトル", { exact: true }).fill("短い表示領域");
   await page.locator(".tiptap").fill("入力領域をスクロールして保存");
-  const save = page.getByRole("button", { name: "保存する", exact: true });
+  const save = page.getByRole("button", {
+    name: /^(?:下書きとして保存|変更を保存)$/,
+    exact: true,
+  });
   await save.scrollIntoViewIfNeeded();
   const box = await save.boundingBox(),
     nav = await page.locator("nav").boundingBox();

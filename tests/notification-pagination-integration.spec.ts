@@ -62,6 +62,7 @@ test("real REST notification pages survive 1000 read rows, ties, new arrivals an
     const repository = createSupabaseRepository(member);
     await checked(
       admin.from("documents").insert({
+        publication_state: "published",
         id: documentId,
         owner: ids[0],
         title: "Pagination fixture",
@@ -407,6 +408,7 @@ test("real REST notification pages survive 1000 read rows, ties, new arrivals an
     );
     await checked(
       admin.from("documents").insert({
+        publication_state: "published",
         id: sharedDocument,
         owner: ids[1],
         title: "Shared context",

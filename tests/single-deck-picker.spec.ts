@@ -71,7 +71,12 @@ for (const width of [320, 375, 430, 1440]) {
     await page.locator(".tiptap").fill("選択した使用デッキを保持");
     await picker.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `/tmp/pokeca-item147-after-${width}.png` });
-    await page.getByRole("button", { name: "保存する", exact: true }).click();
+    await page
+      .getByRole("button", {
+        name: /^(下書きとして保存|変更を保存)$/,
+        exact: true,
+      })
+      .click();
     await expect(
       page.getByRole("heading", { name: "入口を整理した座学", exact: true }),
     ).toBeVisible();
@@ -93,7 +98,12 @@ for (const width of [320, 375, 430, 1440]) {
       .getByRole("option", { name: "未指定", exact: true })
       .click();
     await expect(picker).toContainText("未指定");
-    await page.getByRole("button", { name: "保存する", exact: true }).click();
+    await page
+      .getByRole("button", {
+        name: /^(下書きとして保存|変更を保存)$/,
+        exact: true,
+      })
+      .click();
     await expect
       .poll(() =>
         page.evaluate(
@@ -192,7 +202,12 @@ for (const width of [375, 1440])
         .click();
       await expect(picker).toContainText("未指定");
     }
-    await page.getByRole("button", { name: "保存する", exact: true }).click();
+    await page
+      .getByRole("button", {
+        name: /^(下書きとして保存|変更を保存)$/,
+        exact: true,
+      })
+      .click();
     await expect
       .poll(() =>
         page.evaluate(

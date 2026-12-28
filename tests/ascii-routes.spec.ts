@@ -23,7 +23,12 @@ for (const width of [375, 1440])
     await expect(page.getByLabel("タイトル", { exact: true })).toHaveValue(
       "英語ルート確認",
     );
-    await page.getByRole("button", { name: "保存する", exact: true }).click();
+    await page
+      .getByRole("button", {
+        name: /^(?:下書きとして保存|変更を保存)$/,
+        exact: true,
+      })
+      .click();
     await expect(page).toHaveURL(/#\/studies\/[a-z0-9-]+$/);
     const detail = page.url();
     await page.reload();

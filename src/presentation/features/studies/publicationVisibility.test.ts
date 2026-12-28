@@ -37,3 +37,39 @@ it("never calls an incomplete upload public or an indirectly readable private so
   expect(studyVisibility(privateStudy, "other", []).label).toBe("共有中");
   expect(studyVisibility(privateStudy, "me", [], false).label).toBe("保存済み");
 });
+it("separates explicit draft and irreversible publication from the current audience", () => {
+  const completed = { ...privateStudy, publication_state: "published" };
+  expect(
+    studyVisibility({ ...completed, publication_state: "draft" }, "me", [])
+      .label,
+  ).toBe("下書き");
+  expect(studyVisibility(completed, "me", [])).toMatchObject({
+    label: "公開済み",
+    audience: "現在は自分のみ",
+  });
+  const grants = [{ id: "g", document_id: "d", practice_id: "p" }];
+  expect(
+    studyVisibility(completed, "me", grants, true, {
+      practices: [],
+      participants: [],
+    }),
+  ).toMatchObject({
+    label: "公開済み",
+    audience: "共有先を再確認してください",
+  });
+  expect(
+    studyVisibility(completed, "me", grants, true, {
+      practices: [{ id: "p" }],
+      participants: [{ id: "s", practice_id: "p", user_id: "me" }],
+    }),
+  ).toMatchObject({
+    label: "公開済み",
+    audience: "共有設定あり・現在は自分のみ",
+  });
+  expect(
+    studyVisibility(completed, "me", grants, true, {
+      practices: [{ id: "p" }],
+      participants: [{ id: "s", practice_id: "p", user_id: "other" }],
+    }).label,
+  ).toBe("共有中");
+});

@@ -5,7 +5,7 @@ update profiles set status='active' where id::text like 'd1000000-%';
 insert into auth.sessions(id,user_id) select id,id from auth.users where id::text like 'd1000000-%';
 insert into practices(id,owner,title,starts,ends,environment_id) values('d2000000-0000-4000-8000-000000000001','d1000000-0000-4000-8000-000000000001','Review P','2020-01-01','2020-01-02','00000000-0000-0000-0000-000000000001'),('d2000000-0000-4000-8000-000000000002','d1000000-0000-4000-8000-000000000001','Review Q','2020-01-01','2020-01-02','00000000-0000-0000-0000-000000000001');
 insert into participants values('d2000000-0000-4000-8000-000000000001','d1000000-0000-4000-8000-000000000001'),('d2000000-0000-4000-8000-000000000001','d1000000-0000-4000-8000-000000000002'),('d2000000-0000-4000-8000-000000000002','d1000000-0000-4000-8000-000000000001'),('d2000000-0000-4000-8000-000000000002','d1000000-0000-4000-8000-000000000003');
-insert into documents(id,owner,title,kind,environment_id,body,plain) values('d3000000-0000-4000-8000-000000000001','d1000000-0000-4000-8000-000000000001','selected','video','00000000-0000-0000-0000-000000000001','{}',E'😀同じ\n同じ');
+insert into documents(publication_state,id,owner,title,kind,environment_id,body,plain) values('published','d3000000-0000-4000-8000-000000000001','d1000000-0000-4000-8000-000000000001','selected','video','00000000-0000-0000-0000-000000000001','{}',E'😀同じ\n同じ');
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"d1000000-0000-4000-8000-000000000001","session_id":"d1000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 select share_study_reference('d3000000-0000-4000-8000-000000000001','d2000000-0000-4000-8000-000000000001',1);
@@ -25,7 +25,7 @@ insert into comments(id,thread_id,body) values('d4000000-0000-4000-8000-00000000
 select throws_ok($$select post_study_review('d3000000-0000-4000-8000-000000000001','d2000000-0000-4000-8000-000000000001',null,'collision','d4000000-0000-4000-8000-000000000004')$$,'P0001','conflicting review request','comment insert conflict rolls back new thread');
 select is((select count(*)::int from threads where id='d4000000-0000-4000-8000-000000000004'),0,'no partial thread after comment failure');
 reset role;
-insert into documents(id,owner,title,kind,environment_id,body,plain,snapshot,scope,practice_id,metadata) values('d3000000-0000-4000-8000-000000000002','d1000000-0000-4000-8000-000000000001','legacy review','video','00000000-0000-0000-0000-000000000001','{}','legacy',true,'practice','d2000000-0000-4000-8000-000000000001','{"matchup":"d3000000-0000-4000-8000-000000000001"}');
+insert into documents(publication_state,id,owner,title,kind,environment_id,body,plain,snapshot,scope,practice_id,metadata) values('published','d3000000-0000-4000-8000-000000000002','d1000000-0000-4000-8000-000000000001','legacy review','video','00000000-0000-0000-0000-000000000001','{}','legacy',true,'practice','d2000000-0000-4000-8000-000000000001','{"matchup":"d3000000-0000-4000-8000-000000000001"}');
 set local role authenticated;
 select lives_ok($$select post_study_review('d3000000-0000-4000-8000-000000000002',null,null,'legacy attendee review','d4000000-0000-4000-8000-000000000005')$$,'legacy snapshot attendee retains comment rights');
 select set_config('request.jwt.claims','{"sub":"d1000000-0000-4000-8000-000000000003","session_id":"d1000000-0000-4000-8000-000000000003","role":"authenticated"}',true);

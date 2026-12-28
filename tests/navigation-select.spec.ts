@@ -78,7 +78,12 @@ for (const width of [320, 375, 390, 430, 1440])
     await expect(page.getByLabel("タイトル", { exact: true })).toHaveValue(
       "未保存の座学",
     );
-    await page.getByRole("button", { name: "保存する", exact: true }).click();
+    await page
+      .getByRole("button", {
+        name: /^(?:下書きとして保存|変更を保存)$/,
+        exact: true,
+      })
+      .click();
     await expect(
       page.getByRole("heading", { name: "未保存の座学", exact: true }),
     ).toBeVisible();

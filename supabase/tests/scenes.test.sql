@@ -1,7 +1,7 @@
 begin;
 select plan(13);
 insert into auth.users(id) values('77777777-7777-7777-7777-777777777777');
-insert into documents(id,owner,title,kind,environment_id,body,plain,metadata) values('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee','77777777-7777-7777-7777-777777777777','場面検証','video','00000000-0000-0000-0000-000000000001','{}','本文','{"scenes":[{"id":"a","game":"1","player":"A","turn":"1","action":"😀行動","inference":"推測","alternative":"別案"},{"id":"b","game":"2","player":"B","turn":"1","action":"😀行動","inference":"推測","alternative":"別案"}]}');
+insert into documents(publication_state,id,owner,title,kind,environment_id,body,plain,metadata) values('published','eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee','77777777-7777-7777-7777-777777777777','場面検証','video','00000000-0000-0000-0000-000000000001','{}','本文','{"scenes":[{"id":"a","game":"1","player":"A","turn":"1","action":"😀行動","inference":"推測","alternative":"別案"},{"id":"b","game":"2","player":"B","turn":"1","action":"😀行動","inference":"推測","alternative":"別案"}]}');
 update profiles set status='active';
 insert into auth.sessions(id,user_id) select id,id from auth.users on conflict do nothing;
 set local role authenticated;

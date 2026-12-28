@@ -5,7 +5,7 @@ update profiles set status='active',role=case when id::text like '%004' then 'ad
 insert into auth.sessions(id,user_id) select id,id from auth.users where id::text like 'e1000000-%';
 insert into practices(id,owner,title,starts,ends,environment_id) values('e2000000-0000-4000-8000-000000000001','e1000000-0000-4000-8000-000000000001','Review P','2020-01-01','2020-01-02','00000000-0000-0000-0000-000000000001'),('e2000000-0000-4000-8000-000000000002','e1000000-0000-4000-8000-000000000001','Review Q','2020-01-01','2020-01-02','00000000-0000-0000-0000-000000000001');
 insert into participants values('e2000000-0000-4000-8000-000000000001','e1000000-0000-4000-8000-000000000001'),('e2000000-0000-4000-8000-000000000001','e1000000-0000-4000-8000-000000000002'),('e2000000-0000-4000-8000-000000000002','e1000000-0000-4000-8000-000000000001'),('e2000000-0000-4000-8000-000000000002','e1000000-0000-4000-8000-000000000003');
-insert into documents(id,owner,title,kind,environment_id,body,plain) values('e3000000-0000-4000-8000-000000000001','e1000000-0000-4000-8000-000000000001','Personal review','video','00000000-0000-0000-0000-000000000001','{}','original');
+insert into documents(publication_state,id,owner,title,kind,environment_id,body,plain) values('published','e3000000-0000-4000-8000-000000000001','e1000000-0000-4000-8000-000000000001','Personal review','video','00000000-0000-0000-0000-000000000001','{}','original');
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"e1000000-0000-4000-8000-000000000001","session_id":"e1000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 select share_study_reference('e3000000-0000-4000-8000-000000000001','e2000000-0000-4000-8000-000000000001',1);
@@ -53,7 +53,7 @@ select lives_ok($$select post_versioned_study_reply('e4000000-0000-4000-8000-000
 select is((select count(*)::int from comments where id='e4000000-0000-4000-8000-000000000003'),1,'one reply after retry');
 select is((select count(*)::int from study_review_states),0,'reply creates no LGTM');
 reset role;
-insert into documents(id,owner,title,kind,environment_id,body,plain,snapshot,scope,practice_id) values('e3000000-0000-4000-8000-000000000002','e1000000-0000-4000-8000-000000000001','independent legacy copy','video','00000000-0000-0000-0000-000000000001','{}','copy',true,'practice','e2000000-0000-4000-8000-000000000001');
+insert into documents(publication_state,id,owner,title,kind,environment_id,body,plain,snapshot,scope,practice_id) values('published','e3000000-0000-4000-8000-000000000002','e1000000-0000-4000-8000-000000000001','independent legacy copy','video','00000000-0000-0000-0000-000000000001','{}','copy',true,'practice','e2000000-0000-4000-8000-000000000001');
 set local role authenticated;
 select lives_ok($$select set_study_review('e3000000-0000-4000-8000-000000000002',null,1,true)$$,'legacy copy has an independent base state');
 reset role;
@@ -78,7 +78,7 @@ delete from documents where id='e3000000-0000-4000-8000-000000000001';
 select is((select count(*)::int from study_review_states),1,'source deletion keeps independent legacy copy state');
 delete from documents where id='e3000000-0000-4000-8000-000000000002';
 select is((select count(*)::int from study_review_states),0,'legacy deletion cascades only its own statuses');
-insert into documents(id,owner,title,kind,environment_id,body,plain,metadata) values('e3000000-0000-4000-8000-000000000003','e1000000-0000-4000-8000-000000000001','legacy metadata','video','00000000-0000-0000-0000-000000000001','{}','preserve','"legacy scalar"');
+insert into documents(publication_state,id,owner,title,kind,environment_id,body,plain,metadata) values('published','e3000000-0000-4000-8000-000000000003','e1000000-0000-4000-8000-000000000001','legacy metadata','video','00000000-0000-0000-0000-000000000001','{}','preserve','"legacy scalar"');
 update documents set title='renamed only' where id='e3000000-0000-4000-8000-000000000003';
 select is((select content_version from documents where id='e3000000-0000-4000-8000-000000000003'),1,'legacy scalar metadata remains editable without false content reset');
 select is((select metadata from documents where id='e3000000-0000-4000-8000-000000000003'),'"legacy scalar"'::jsonb,'existing scalar metadata is not rewritten');
