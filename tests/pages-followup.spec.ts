@@ -261,7 +261,7 @@ for (const width of [320, 375, 1440])
     ).toBeVisible();
     await page.goto(base + "/?practiceInvite=" + "a".repeat(64));
     await expect(
-      page.getByRole("heading", { name: "練習リンクから参加", exact: true }),
+      page.getByRole("heading", { name: p.title, exact: true }),
     ).toBeVisible();
     expect(page.url()).not.toContain("practiceInvite");
     expect(joinCalls).toBe(0);
