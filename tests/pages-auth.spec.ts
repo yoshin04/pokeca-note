@@ -148,11 +148,11 @@ for (const [status, role] of [
     await page.goto(base);
     if (status === "active")
       await expect(
-        page.getByRole("button", { name: "お知らせを開く", exact: true }),
+        page.getByRole("button", { name: /^お知らせを開く/, exact: true }),
       ).toBeVisible();
     else
       await expect(
-        page.getByRole("button", { name: "お知らせを開く", exact: true }),
+        page.getByRole("button", { name: /^お知らせを開く/, exact: true }),
       ).toHaveCount(0);
     const trigger = page.getByRole("button", { name: "プロフィールメニュー" });
     await expect(trigger).toBeVisible();

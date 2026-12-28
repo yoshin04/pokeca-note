@@ -1,3 +1,4 @@
+import { useUnreadNotificationCount } from "./features/studies/useUnreadNotificationCount";
 import { useState } from "react";
 import { useServices } from "./ServicesContext";
 import { PracticeJoinPrompt } from "./features/practices/PracticeJoinPrompt";
@@ -66,6 +67,10 @@ export function App() {
     membershipStatus,
     role,
   } = model;
+  const unreadCount = useUnreadNotificationCount(
+    membershipStatus === "active" ? user : "",
+    model.refreshVersion,
+  );
   return (
     <ActionPending.Provider value={model.pending}>
       <main
@@ -106,8 +111,7 @@ export function App() {
             <div className="header-actions">
               {membershipStatus === "active" && (
                 <NotificationShortcut
-                  userId={user}
-                  refreshVersion={model.refreshVersion}
+                  notice={unreadCount}
                   current={page === "notifications"}
                   onOpen={() => setPage("notifications")}
                 />
@@ -255,7 +259,12 @@ export function App() {
                   <Button onClick={() => model.open()}>＋ 座学を書く</Button>
                 )}
               </div>
-              {page === "notifications" && <NotificationsPage model={model} />}
+              {page === "notifications" && (
+                <NotificationsPage
+                  model={model}
+                  countError={unreadCount.error}
+                />
+              )}
               {page === "practices" && (
                 <>
                   <label className="format-control">

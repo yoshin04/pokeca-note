@@ -45,6 +45,27 @@ export function createDemoRepository(
     profiles: [{ id: "demo", role: "admin" }],
     ...(reviewDemo ? reviewDemoSeed() : {}),
   };
+  // Visual review fixtures are accepted only by the offline fictional build.
+  if (reviewDemo && typeof window !== "undefined") {
+    const raw = new URLSearchParams(window.location.search).get("bellCount");
+    const count = raw === null ? -1 : Number(raw);
+    if ([0, 1, 5, 9, 10, 50, 99, 100, 1000].includes(count)) {
+      const state = structuredClone(initial);
+      const sample = state.study_notifications[0];
+      state.comments = Array.from({ length: count }, (_, i) => ({
+        id: `bell-fixture-comment-${i}`,
+        thread_id: sample.thread_id,
+        author: "review-demo-peer",
+        body: `【架空】未読件数確認用コメント${i + 1}`,
+      }));
+      state.study_notifications = state.comments.map((comment, i) => ({
+        ...sample,
+        id: `bf000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+        comment_id: comment.id,
+      }));
+      persist(state);
+    }
+  }
   function local(): Record<string, StoredRecord[]> {
     if (!demo)
       throw Error(
@@ -177,6 +198,23 @@ export function createDemoRepository(
   async function list(table: string): Promise<StoredRecord[]> {
     return local()[table] ?? [];
   }
+  const unreadNotificationCount: StudyNotificationReader["unreadNotificationCount"] =
+    async (userId) => {
+      const state = local();
+      if (
+        userId !== "demo" ||
+        !(state.profiles ?? []).some(
+          (p) => p.id === "demo" && p.status === "active",
+        )
+      )
+        return 0;
+      return Math.min(
+        100,
+        (state.study_notifications ?? []).filter(
+          (n) => n.recipient === userId && !n.read_at,
+        ).length,
+      );
+    };
   const studyNotifications: StudyNotificationReader["studyNotifications"] =
     async ({ userId, onlyUnread, before }) => {
       const state = local();
@@ -911,6 +949,7 @@ export function createDemoRepository(
     rpc,
     localId,
     studyNotifications,
+    unreadNotificationCount,
     notificationConversation,
     threadComments,
   };
