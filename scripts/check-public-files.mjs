@@ -21,6 +21,17 @@ for (const path of files) {
     continue;
   }
   const text = body.toString("utf8");
+  // RFC1918 deny-list constants and synthetic rejection fixtures are public
+  // security test data. Exempt only these exact literals in these two files.
+  const addressAuditText =
+    path === "server/collection/safe-fetch.mjs"
+      ? text.replace(/"(?:10\.0\.0\.0|192\.168\.0\.0)"/g, '"reserved-subnet"')
+      : path === "server/collection/collection.test.mjs"
+        ? text.replace(
+            /"(?:10\.0\.0\.1|192\.168\.1\.1)"/g,
+            '"synthetic-rejected-host"',
+          )
+        : text;
   for (const [rule, pattern] of [
     ["private-network-address", /\b(?:192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)\b/],
     ["personal-filesystem-path", /\/(?:Users|home)\/[A-Za-z0-9_.-]+\//],
@@ -31,7 +42,10 @@ for (const path of files) {
       /eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/,
     ],
   ])
-    if (pattern.test(text)) errors.push(`${path}: ${rule}`);
+    if (
+      pattern.test(rule === "private-network-address" ? addressAuditText : text)
+    )
+      errors.push(`${path}: ${rule}`);
 }
 if (errors.length) {
   for (const error of errors) console.error(error);

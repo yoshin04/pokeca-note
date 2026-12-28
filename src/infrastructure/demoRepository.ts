@@ -1,3 +1,4 @@
+import { demoCollection } from "./metagame/demoCollection";
 import { demoMetagame, fictionalMetagame } from "./metagame/demoMetagame";
 import { reviewDemoSeed } from "./reviewDemoSeed";
 import {
@@ -528,6 +529,17 @@ export function createDemoRepository(
     ) {
       const state = local();
       const result = demoMetagame(name, args, state, localId);
+      persist(state);
+      return result;
+    }
+    if (name.startsWith("demo_collection_")) {
+      const state = local();
+      const result = demoCollection(
+        name.slice("demo_collection_".length),
+        args,
+        state,
+        localId,
+      );
       persist(state);
       return result;
     }

@@ -1,0 +1,37 @@
+name: Bounded daily public result collection
+on:
+  schedule:
+    - cron: '17 21 * * *'
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Existing admin-created run UUID; blank for daily discovery'
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: metagame-collection
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main' && github.repository == 'yoshin04/pokeca-note' && vars.METAGAME_COLLECTION_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Confirm existing repository is public before collecting
+        run: test "$(gh api repos/yoshin04/pokeca-note --jq .private)" = false
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: node server/collection/run.mjs
+        env:
+          METAGAME_COLLECTION_ENABLED: ${{ vars.METAGAME_COLLECTION_ENABLED }}
+          COLLECTION_SUPABASE_URL: ${{ secrets.COLLECTION_SUPABASE_URL }}
+          COLLECTION_SERVICE_KEY: ${{ secrets.COLLECTION_SERVICE_KEY }}
+          COLLECTION_DISABLED_SOURCES: ${{ vars.COLLECTION_DISABLED_SOURCES }}
+          COLLECTION_RUN_ID: ${{ inputs.run_id }}

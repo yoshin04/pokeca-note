@@ -1,3 +1,5 @@
+> item155: 日次収集/URL補助のコードと隔離previewは [collection.md](collection.md) を参照。本番有効化は独立review/CI通過を条件として本人承認済み。実際の配信・初回実行結果はPR38と運用報告を参照。以下のCSV中心の記述はitem153/154で配信済みの基盤と保守手順を含む。
+
 # 環境考察（item153、preview）
 
 PR33〜35/items146・147・149はmain `245805a93776d6ace8513928eb9fa59912ddbff4`、両CI52227324214、Production `81445058-47a8-4e5e-b1c3-553de3c7d28e`で反映・公開確認済み。今回の環境考察は別item/branchで、本番schema・merge・deployの承認を含まない。

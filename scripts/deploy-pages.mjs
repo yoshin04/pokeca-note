@@ -69,6 +69,9 @@ try {
   execFileSync(process.execPath, ["scripts/build-pages.mjs"], {
     stdio: "inherit",
   });
+  execFileSync(process.execPath, ["scripts/build-collection.mjs"], {
+    stdio: "inherit",
+  });
   if (productionHead() !== head) throw Error("Main changed during build");
   execFileSync(
     "npx",

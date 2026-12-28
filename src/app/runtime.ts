@@ -1,3 +1,4 @@
+import { createCollectionClient } from "../infrastructure/metagame/collectionClient";
 import {
   csvAdapter,
   csvTemplate,
@@ -45,6 +46,7 @@ const repository = db
   : createDemoRepository(demo, configurationError, reviewDemo);
 const images = createImages(db, repository.localId);
 export const services: AppServices = {
+  collection: createCollectionClient(db, repository, demo),
   parseMetagameCSV: csvAdapter.parse,
   metagameCSVTemplate: csvTemplate,
   drafts,

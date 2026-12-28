@@ -55,6 +55,7 @@ test("Pages build excludes ambient/env-file settings, public copies and source m
     assert.deepEqual(readdirSync(resolve(dir, "dist")).sort(), [
       "_headers",
       "_redirects",
+      "_routes.json",
       "assets",
       "index.html",
     ]);

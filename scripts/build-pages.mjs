@@ -33,6 +33,14 @@ try {
     const result = spawnSync(process.execPath, args, { env, stdio: "inherit" });
     if (result.status !== 0) process.exit(result.status ?? 1);
   }
+  writeFileSync(
+    "dist/_routes.json",
+    JSON.stringify({
+      version: 1,
+      include: ["/api/metagame/collection"],
+      exclude: [],
+    }),
+  );
   // Pages' built-in SPA fallback retains the callback path and query. Rewriting
   // to index.html instead triggers its canonical 308 redirect to the root.
   writeFileSync(
