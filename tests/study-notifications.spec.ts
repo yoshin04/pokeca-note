@@ -251,7 +251,7 @@ test("notification UI pages beyond read history and stays consistent across new 
     page
       .getByRole("button", { name: /^お知らせを開く/, exact: true })
       .locator(".notification-count"),
-  ).toHaveText("50+");
+  ).toHaveText("99+");
   await page.evaluate(
     ({ concurrent }) => {
       const s = JSON.parse(localStorage.getItem("pokeca-demo-v1")!);
@@ -507,9 +507,9 @@ test("notification count failures keep the shortcut usable and never show a fals
   await page.evaluate(async () => {
     const path = "/src/app/runtime.ts";
     const { services } = await import(path);
-    services.studyNotifications = () =>
-      new Promise((resolve) => {
-        setTimeout(() => resolve({ items: [] }), 700);
+    services.unreadNotificationCount = () =>
+      new Promise<number>((resolve) => {
+        setTimeout(() => resolve(0), 700);
       });
     window.dispatchEvent(new Event("focus"));
   });
@@ -524,6 +524,9 @@ test("notification count failures keep the shortcut usable and never show a fals
     const path = "/src/app/runtime.ts";
     const { services } = await import(path);
     services.studyNotifications = async () => {
+      throw Error("fixture notification count failure");
+    };
+    services.unreadNotificationCount = async () => {
       throw Error("fixture notification count failure");
     };
     window.dispatchEvent(new Event("focus"));
@@ -574,7 +577,7 @@ for (const width of [320, 375, 430, 1440])
       expect(after!.height).toBe(before!.height);
       expect(after!.height).toBeLessThanOrEqual(70);
     };
-    for (const total of [1, 9, 50, 51]) {
+    for (const total of [1, 5, 9, 10, 50, 99, 100, 1000]) {
       await page.evaluate((total) => {
         const s = JSON.parse(localStorage.getItem("pokeca-demo-v1")!);
         const d = {
@@ -602,7 +605,7 @@ for (const width of [320, 375, 430, 1440])
         localStorage.setItem("pokeca-demo-v1", JSON.stringify(s));
         window.dispatchEvent(new Event("focus"));
       }, total);
-      await expect(badge).toHaveText(total > 50 ? "50+" : String(total));
+      await expect(badge).toHaveText(total >= 100 ? "99+" : String(total));
       await sameHeight();
       const bounds = await badge.boundingBox();
       const icon = await button.locator("svg").boundingBox();
@@ -616,10 +619,10 @@ for (const width of [320, 375, 430, 1440])
       );
       expect(bounds!.width).toBeLessThanOrEqual(32);
       expect(bounds!.height).toBe(18);
-      await expect(badge).toHaveCSS("background-color", "rgb(180, 35, 35)");
+      await expect(badge).toHaveCSS("background-color", "rgb(211, 47, 47)");
       await expect(badge).toHaveCSS("color", "rgb(255, 255, 255)");
       await expect(button).toHaveAccessibleName(
-        total > 50 ? /50件超/ : new RegExp(`${total}件`),
+        total >= 100 ? /100件以上/ : new RegExp(`${total}件`),
       );
       await page.screenshot({
         path: `test-results/bell-overlay-${width}-${total}.png`,
@@ -646,7 +649,7 @@ for (const width of [320, 375, 430, 1440])
       await page.evaluate(async () => {
         const path = "/src/app/runtime.ts";
         const { services } = await import(path);
-        services.studyNotifications = () => new Promise(() => {});
+        services.unreadNotificationCount = () => new Promise<number>(() => {});
         window.dispatchEvent(new Event("focus"));
       });
       await expect(badge).toHaveCount(0);
@@ -656,7 +659,7 @@ for (const width of [320, 375, 430, 1440])
       await page.evaluate(async () => {
         const path = "/src/app/runtime.ts";
         const { services } = await import(path);
-        services.studyNotifications = async () => {
+        services.unreadNotificationCount = async () => {
           throw Error("fixture count failure");
         };
         window.dispatchEvent(new Event("focus"));
@@ -667,3 +670,82 @@ for (const width of [320, 375, 430, 1440])
       await expect(button).toBeEnabled();
     }
   });
+
+test("unread count ignores late refresh responses and recovers without a false zero", async ({
+  page,
+}) => {
+  test.skip(
+    !/^http:\/\/(localhost|127\.0\.0\.1):/.test(base),
+    "Local module fault fixture only",
+  );
+  await page.goto(base);
+  await expect(
+    page.getByRole("button", { name: /^お知らせを開く/ }),
+  ).toHaveAccessibleName(/\d+件/);
+  await page.evaluate(async () => {
+    const { services } = await import("/src/app/runtime.ts");
+    const w = window as unknown as { countResolvers: ((n: number) => void)[] };
+    w.countResolvers = [];
+    services.unreadNotificationCount = () =>
+      new Promise<number>((resolve) => w.countResolvers.push(resolve));
+    window.dispatchEvent(new Event("focus"));
+  });
+  const bell = page.getByRole("button", { name: /^お知らせを開く/ }),
+    badge = bell.locator(".notification-count");
+  await expect(bell).toHaveAccessibleName(/取得中/);
+  await expect(badge).toHaveCount(0);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as unknown as { countResolvers: unknown[] }).countResolvers
+            .length,
+      ),
+    )
+    .toBeGreaterThanOrEqual(2);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+  await page.evaluate(() =>
+    (
+      window as unknown as { countResolvers: ((n: number) => void)[] }
+    ).countResolvers.at(-1)!(5),
+  );
+  await expect(badge).toHaveText("5");
+  await page.evaluate(() =>
+    (
+      window as unknown as { countResolvers: ((n: number) => void)[] }
+    ).countResolvers
+      .slice(0, -1)
+      .forEach((resolve) => resolve(99)),
+  );
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+  );
+  await expect(badge).toHaveText("5");
+  await page.evaluate(async () => {
+    const { services } = await import("/src/app/runtime.ts");
+    services.unreadNotificationCount = async () => {
+      throw Error("count failed");
+    };
+    window.dispatchEvent(new Event("focus"));
+  });
+  await expect(bell).toHaveAccessibleName(/取得できません/);
+  await expect(badge).toHaveCount(0);
+  await bell.click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "未読件数を取得できませんでした。お知らせを更新して再試行してください。",
+  );
+  await page.evaluate(async () => {
+    const { services } = await import("/src/app/runtime.ts");
+    services.unreadNotificationCount = async () => 1;
+    window.dispatchEvent(new Event("focus"));
+  });
+  await expect(badge).toHaveText("1");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});

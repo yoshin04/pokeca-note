@@ -18,7 +18,13 @@ type Model = Pick<
   | "refreshVersion"
   | "openNotificationStudy"
 >;
-export function NotificationsPage({ model }: { model: Model }) {
+export function NotificationsPage({
+  model,
+  countError = "",
+}: {
+  model: Model;
+  countError?: string;
+}) {
   const { rows, user, role, open, run, refresh } = model;
   const { rpc } = useServices();
   const [onlyUnread, setOnlyUnread] = useState(true);
@@ -57,6 +63,11 @@ export function NotificationsPage({ model }: { model: Model }) {
         </Button>
         <p aria-live="polite">{notifications.items.length}件を表示</p>
         {notifications.error && <p role="alert">{notifications.error}</p>}
+        {countError && !notifications.error && (
+          <p role="alert">
+            未読件数を取得できませんでした。お知らせを更新して再試行してください。
+          </p>
+        )}
         {notifications.loading && (
           <p role="status">お知らせを読み込んでいます…</p>
         )}

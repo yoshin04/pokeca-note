@@ -1,26 +1,21 @@
 import { Button } from "../../../shared/ui/Controls";
-import { useStudyNotifications } from "../studies/useStudyNotifications";
 export function NotificationShortcut({
-  userId,
-  refreshVersion,
+  notice,
   current,
   onOpen,
 }: {
-  userId: string;
-  refreshVersion: number;
+  notice: { count?: number; loading: boolean; error: string };
   current: boolean;
   onOpen: () => void;
 }) {
-  const notice = useStudyNotifications(userId, true, refreshVersion);
   const state = notice.loading ? "loading" : notice.error ? "error" : "ready";
-  const count = notice.next
-    ? `${notice.items.length}+`
-    : String(notice.items.length);
+  const value = notice.count;
+  const count = value === 100 ? "99+" : String(value);
   const detail = notice.loading
     ? "未読のコメント・返信を取得中"
     : notice.error
       ? "未読のコメント・返信の件数を取得できません。お知らせを開いて再試行できます。"
-      : `未読のコメント・返信：${notice.items.length}件${notice.next ? "超" : ""}。`;
+      : `未読のコメント・返信：${value === 100 ? "100件以上" : `${value}件`}。`;
   return (
     <>
       <Button
@@ -33,18 +28,19 @@ export function NotificationShortcut({
         <svg
           aria-hidden="true"
           width="24"
-          height="24"
-          viewBox="0 0 24 24"
+          height="26"
+          viewBox="0 0 24 26"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2"
+          strokeWidth="2.2"
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-          <path d="M10 21h4" />
+          <path d="M10 4V3a2 2 0 0 1 4 0v1" />
+          <path d="M5 11a7 7 0 0 1 14 0c0 6 1 7 3 10H2c2-3 3-4 3-10Z" />
+          <path d="M9 21a3 3 0 0 0 6 0" />
         </svg>
-        {state === "ready" && notice.items.length > 0 && (
+        {state === "ready" && value !== undefined && value > 0 && (
           <span className="notification-count" aria-hidden="true">
             {count}
           </span>
