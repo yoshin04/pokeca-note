@@ -1,7 +1,7 @@
 import { revealControl } from "./reveal-control";
 import { test, expect } from "@playwright/test";
 const base = process.env.POKECA_UI_URL || "http://127.0.0.1:5187";
-for (const width of [320, 375, 430, 999, 1000, 1280, 1440])
+for (const width of [320, 375, 430, 999, 1000, 1280, 1440, 1920])
   test(`selection review preserves duplicate offsets and retries ${width}`, async ({
     page,
   }) => {

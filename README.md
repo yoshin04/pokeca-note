@@ -131,3 +131,5 @@ domainの業務別配置と保存DTOの分離は [ADR 0003](docs/adr/0003-busine
 新規座学は[保存して次を書く](docs/consecutive-studies.md)から、使用・対面の条件を引き継いで続けて作成できます。
 
 座学の一覧・詳細・編集には[実際の公開状態](docs/study-publication.md)を表示します。保存済みの下書き管理とは区別します。
+
+[PCコンテンツの中央配置](docs/desktop-content-layout.md)に、左ナビを除く中央寄せ・ページ幅・SP維持と検証範囲をまとめています。
