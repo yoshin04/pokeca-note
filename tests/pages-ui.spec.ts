@@ -107,7 +107,12 @@ for (const width of [320, 360, 375, 390, 430, 1440]) {
     await page
       .locator(".tiptap")
       .fill("本文を読み、保存して戻る操作を確認する架空の記録です。");
-    await page.getByRole("button", { name: "保存する", exact: true }).click();
+    await page
+      .getByRole("button", {
+        name: /^(?:下書きとして保存|変更を保存)$/,
+        exact: true,
+      })
+      .click();
     await expect(page.getByRole("status")).toHaveText("保存しました");
     await page.getByRole("button", { name: "練習", exact: true }).click();
     await page.getByRole("button", { name: "＋ 練習会を登録" }).click();

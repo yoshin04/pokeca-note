@@ -663,15 +663,13 @@ button[aria-pressed="true"] {
   background: var(--surface);
   border-radius: 10px;
 }
-.pokemon-options,
-.type-image-choices {
+.pokemon-options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
   gap: 8px;
   margin: 12px 0;
 }
-.pokemon-options button,
-.type-image-choices button {
+.pokemon-options button {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -850,12 +848,6 @@ button[aria-pressed="true"] {
 }
 .pokemon-empty {
   visibility: hidden;
-}
-.type-image-choices {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-}
-.type-image-choices button {
-  align-items: stretch;
 }
 .type-grid article,
 .member-grid article {
@@ -2147,6 +2139,20 @@ main[data-page="notifications"] h2 {
   }
 }
 
+.study-save-actions > button,
+.study-continuation > button {
+  min-height: 48px;
+}
+.study-continuation > summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  cursor: pointer;
+}
+.visibility-badge[data-state="draft"] {
+  color: var(--ink);
+  background: var(--subtle);
+}
 .practice-invitation {
   max-width: 768px;
   margin-inline: auto;

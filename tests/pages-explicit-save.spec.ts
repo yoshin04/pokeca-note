@@ -187,7 +187,10 @@ for (const width of [320, 375, 1440])
     expect(creates).toBe(0);
     expect(uploads).toBe(0);
     await page
-      .getByRole("button", { name: "保存する", exact: true })
+      .getByRole("button", {
+        name: /^(?:下書きとして保存|変更を保存)$/,
+        exact: true,
+      })
       .evaluate((button: HTMLButtonElement) => {
         button.click();
         button.click();
@@ -237,7 +240,12 @@ for (const width of [320, 375, 1440])
       .getByRole("button", { includeHidden: true, name: "この座学を編集" })
       .click();
     await page.getByLabel("タイトル", { exact: true }).fill("同じ資料を更新");
-    await page.getByRole("button", { name: "保存する", exact: true }).click();
+    await page
+      .getByRole("button", {
+        name: /^(?:下書きとして保存|変更を保存)$/,
+        exact: true,
+      })
+      .click();
     await expect(
       page.getByRole("heading", { name: "同じ資料を更新", exact: true }),
     ).toBeVisible();

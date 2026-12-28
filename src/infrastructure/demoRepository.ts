@@ -196,7 +196,12 @@ export function createDemoRepository(
     }
   }
   async function list(table: string): Promise<StoredRecord[]> {
-    return local()[table] ?? [];
+    const records = local()[table] ?? [];
+    return table === "documents"
+      ? records.filter(
+          (d) => d.publication_state !== "draft" || d.owner === "demo",
+        )
+      : records;
   }
   const unreadNotificationCount: StudyNotificationReader["unreadNotificationCount"] =
     async (userId) => {
@@ -320,6 +325,50 @@ export function createDemoRepository(
     const old = rows.find((r) => r.id === id);
     if (table === "documents" && old && row.id && row.revision === undefined)
       return old;
+    let publicationPractice: string | undefined;
+    if (table === "documents") {
+      const profile = state.profiles.find((p) => p.id === "demo");
+      if (profile?.status !== "active" || (old && old.owner !== "demo"))
+        throw Error("forbidden");
+      const wasPublished = Boolean(old && old.publication_state !== "draft");
+      const intent = String(
+        row.publication_intent ?? (wasPublished ? "update" : "draft"),
+      );
+      if (intent === "draft" && wasPublished)
+        throw Error("公開した座学は下書きに戻せません");
+      if (old && row.request_id && old.last_save_request === row.request_id)
+        return old;
+      if (intent === "publish" && wasPublished)
+        throw Error("公開済みの座学は変更を保存してください");
+      let scope = String(row.scope ?? old?.scope ?? "private");
+      if (intent === "draft") scope = "private";
+      else if (intent === "publish") {
+        if (["core", "admin"].includes(String(profile.role))) scope = "core";
+        else {
+          const round = String(row.publication_practice ?? "");
+          if (
+            !state.participants.some(
+              (p) => p.practice_id === round && p.user_id === "demo",
+            )
+          )
+            throw Error("参加中の練習会を選んでください");
+          scope = "private";
+          publicationPractice = round;
+        }
+      } else if (intent !== "update" || !wasPublished)
+        throw Error("下書き保存または公開を選んでください");
+      row = {
+        ...row,
+        scope,
+        publication_state: intent === "draft" ? "draft" : "published",
+        published:
+          old && row.revision !== undefined ? true : (row.published ?? true),
+        last_save_request: row.request_id ?? null,
+      };
+      delete row.publication_intent;
+      delete row.publication_practice;
+      delete row.request_id;
+    }
     if (
       table === "documents" &&
       old &&
@@ -327,6 +376,7 @@ export function createDemoRepository(
         "title",
         "kind",
         "scope",
+        "publication_state",
         "environment_id",
         "body",
         "plain",
@@ -426,6 +476,20 @@ export function createDemoRepository(
       revision: Number(old?.revision ?? 0) + 1,
     };
     state[table] = [...rows.filter((r) => r.id !== id), next];
+    if (publicationPractice) {
+      state.practice_studies ??= [];
+      if (
+        !state.practice_studies.some(
+          (g) => g.document_id === id && g.practice_id === publicationPractice,
+        )
+      )
+        state.practice_studies.push({
+          id: localId(),
+          document_id: id,
+          practice_id: publicationPractice,
+          shared_by: "demo",
+        });
+    }
     if (table === "comments" && !old) notifyComment(state, next);
     persist(state);
     return next as StoredRecord;
@@ -807,7 +871,11 @@ export function createDemoRepository(
     if (name === "share_study_reference") {
       const state = local();
       const d = (state.documents ?? []).find(
-        (d) => d.id === args.source && d.owner === "demo" && !d.snapshot,
+        (d) =>
+          d.id === args.source &&
+          d.owner === "demo" &&
+          !d.snapshot &&
+          d.publication_state !== "draft",
       );
       if (
         !d ||

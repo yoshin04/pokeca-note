@@ -1,5 +1,5 @@
 begin;
-select plan(22);
+select plan(25);
 insert into auth.users(id) values('a1000000-0000-4000-8000-000000000001'),('a1000000-0000-4000-8000-000000000002');
 update profiles set status='active',role='core' where id in('a1000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000002');
 insert into auth.sessions(id,user_id) select id,id from auth.users where id in('a1000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000002');
@@ -9,8 +9,8 @@ select lives_ok($$select create_document_once('a2000000-0000-4000-8000-000000000
 select lives_ok($$select create_document_once('a2000000-0000-4000-8000-000000000001','{"title":"fixture","kind":"matchup","scope":"core","environment_id":"00000000-0000-0000-0000-000000000001","body":{},"plain":"","metadata":{}}')$$,'lost-create-response replay succeeds');
 select is((select count(*)::integer from documents where id='a2000000-0000-4000-8000-000000000001'),1,'one create operation is one row');
 select is((select scope from documents where id='a2000000-0000-4000-8000-000000000001'),'private','intermediate create stays private regardless of requested scope');
-select lives_ok($$select edit_document('a2000000-0000-4000-8000-000000000001',1,'{"request_id":"a3000000-0000-4000-8000-000000000001","title":"saved","kind":"matchup","scope":"core","environment_id":"00000000-0000-0000-0000-000000000001","body":{},"plain":"text","metadata":{"unifiedBodyVersion":1}}')$$,'explicit final save publishes requested scope');
-select lives_ok($$select edit_document('a2000000-0000-4000-8000-000000000001',1,'{"request_id":"a3000000-0000-4000-8000-000000000001","title":"saved","kind":"matchup","scope":"core","environment_id":"00000000-0000-0000-0000-000000000001","body":{},"plain":"text","metadata":{"unifiedBodyVersion":1}}')$$,'lost-edit-response replays the same operation');
+select lives_ok($$select edit_document('a2000000-0000-4000-8000-000000000001',1,'{"publication_intent":"publish","request_id":"a3000000-0000-4000-8000-000000000001","title":"saved","kind":"matchup","scope":"core","environment_id":"00000000-0000-0000-0000-000000000001","body":{},"plain":"text","metadata":{"unifiedBodyVersion":1}}')$$,'explicit final save publishes requested scope');
+select lives_ok($$select edit_document('a2000000-0000-4000-8000-000000000001',1,'{"publication_intent":"publish","request_id":"a3000000-0000-4000-8000-000000000001","title":"saved","kind":"matchup","scope":"core","environment_id":"00000000-0000-0000-0000-000000000001","body":{},"plain":"text","metadata":{"unifiedBodyVersion":1}}')$$,'lost-edit-response replays the same operation');
 select is((select revision from documents where id='a2000000-0000-4000-8000-000000000001'),2,'replay does not create another revision');
 select throws_ok($$select edit_document('a2000000-0000-4000-8000-000000000001',1,'{"request_id":"a3000000-0000-4000-8000-000000000002","title":"different","kind":"matchup","scope":"core","environment_id":"00000000-0000-0000-0000-000000000001","body":{},"plain":"text","metadata":{}}')$$,'P0001','別の編集が保存されています。再読込してください','a distinct stale edit still conflicts');
 select lives_ok($$insert into study_pending_uploads(path,document_id) values('a2000000-0000-4000-8000-000000000001/upload-fixture','a2000000-0000-4000-8000-000000000001')$$,'owner journals a pending upload');
@@ -24,6 +24,10 @@ select throws_ok($$select create_document_once('a2000000-0000-4000-8000-00000000
 select set_config('request.jwt.claims','{"sub":"a1000000-0000-4000-8000-000000000001","session_id":"a1000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 select lives_ok($$select edit_document('a2000000-0000-4000-8000-000000000001',2,'{"request_id":"a3000000-0000-4000-8000-000000000003","title":"saved image","kind":"matchup","scope":"core","environment_id":"00000000-0000-0000-0000-000000000001","body":{"type":"doc","content":[{"type":"image","attrs":{"src":"a2000000-0000-4000-8000-000000000001/upload-fixture"}}]},"plain":"","metadata":{}}')$$,'successful save atomically attaches image');
 select is((select count(*)::integer from study_pending_uploads),0,'committed image leaves pending journal in same transaction');
+select lives_ok($$insert into study_pending_uploads(path,document_id) values('a2000000-0000-4000-8000-000000000001/upload-fixture','a2000000-0000-4000-8000-000000000001')$$,'lost-response retry may journal an already attached image');
+select lives_ok($$select edit_document('a2000000-0000-4000-8000-000000000001',2,'{"request_id":"a3000000-0000-4000-8000-000000000003","title":"saved image","kind":"matchup","scope":"core","environment_id":"00000000-0000-0000-0000-000000000001","body":{"type":"doc","content":[{"type":"image","attrs":{"src":"a2000000-0000-4000-8000-000000000001/upload-fixture"}}]},"plain":"","metadata":{}}')$$,'idempotent replay acknowledges existing attachment');
+select is((select count(*)::integer from study_pending_uploads),0,'replay clears attached journal so authorized readers retain image access');
+
 select set_config('request.jwt.claims','{"sub":"a1000000-0000-4000-8000-000000000002","session_id":"a1000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
 select is((select count(*)::integer from storage.objects where name='a2000000-0000-4000-8000-000000000001/upload-fixture'),1,'core image becomes readable only after explicit save');
 reset role;

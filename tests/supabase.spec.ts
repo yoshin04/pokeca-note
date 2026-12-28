@@ -223,7 +223,14 @@ test("real Supabase adapter saves, freezes construction, uploads, reviews and sh
   await page.locator(".tiptap").fill(`ゲーム1・B視点・1ターン
 準備する
 実接続の本文`);
-  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await chooseSelect(page.getByLabel("共有する練習会", { exact: true }), {
+    index: 1,
+  });
+  await page.getByRole("button", { name: "練習会に共有", exact: true }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "練習会に共有", exact: true })
+    .click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await revealControl(
     page.getByRole("button", { includeHidden: true, name: "この座学を編集" }),
@@ -240,7 +247,12 @@ test("real Supabase adapter saves, freezes construction, uploads, reviews and sh
     ),
   });
   await expect(page.locator(".tiptap img")).toBeVisible();
-  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: /^(?:下書きとして保存|変更を保存)$/,
+      exact: true,
+    })
+    .click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await page
     .getByRole("button", { name: "コメントを開く", exact: true })
@@ -352,6 +364,7 @@ test("real legacy conversion keeps images, old snapshot and review identity", as
   const created = await admin
     .from("documents")
     .insert({
+      publication_state: "published",
       owner: userId,
       title: "旧実資料",
       kind: "video",
@@ -441,6 +454,7 @@ test("real legacy conversion keeps images, old snapshot and review identity", as
   const frozen = await admin
     .from("documents")
     .insert({
+      publication_state: "published",
       owner: userId,
       title: "旧固定版",
       kind: "video",
@@ -483,7 +497,12 @@ test("real legacy conversion keeps images, old snapshot and review identity", as
     .click();
   await expect(page.locator("form[data-study-form] textarea")).toHaveCount(0);
   await expect(page.getByText("旧実レビュー", { exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: /^(?:下書きとして保存|変更を保存)$/,
+      exact: true,
+    })
+    .click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await page
     .getByRole("button", { name: "コメントを開く", exact: true })
@@ -612,7 +631,12 @@ test("desktop real DB type edit and both-side dictionary search", async ({
     { label: "ラ タケルライコ" },
   );
   await page.locator(".tiptap").fill("PCで残す本文");
-  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: /^(?:下書きとして保存|変更を保存)$/,
+      exact: true,
+    })
+    .click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await page
     .getByRole("button", { name: "座学ライブラリ", exact: true })
@@ -767,7 +791,12 @@ for (const width of [1440, 375])
       { label: "ド ボムドラパ（ドラパルト）" },
     );
     await page.locator(".tiptap").fill("2匹を使う動画研究");
-    await page.getByRole("button", { name: "保存する", exact: true }).click();
+    await page
+      .getByRole("button", {
+        name: /^(?:下書きとして保存|変更を保存)$/,
+        exact: true,
+      })
+      .click();
     await expect(page.getByRole("status")).toHaveText("保存しました");
     const stored = await admin
       .from("documents")
@@ -1410,7 +1439,12 @@ test("first-save image failure, slow retry, duplicate activation and lost respon
     }
     await route.fulfill({ response });
   });
-  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: /^(?:下書きとして保存|変更を保存)$/,
+      exact: true,
+    })
+    .click();
   await expect(page.getByRole("status")).not.toHaveText("処理中です…");
   await expect(page.locator("[data-study-form]")).toBeVisible();
   const initial = await admin
@@ -1428,7 +1462,12 @@ test("first-save image failure, slow retry, duplicate activation and lost respon
     }
     await route.continue();
   });
-  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: /^(?:下書きとして保存|変更を保存)$/,
+      exact: true,
+    })
+    .click();
   await expect(page.getByRole("status")).not.toHaveText("処理中です…");
   await expect(page.locator(".tiptap img")).toBeVisible();
   expect(
@@ -1452,7 +1491,10 @@ test("first-save image failure, slow retry, duplicate activation and lost respon
     await route.fulfill({ response });
   });
   await page
-    .getByRole("button", { name: "保存する", exact: true })
+    .getByRole("button", {
+      name: /^(?:下書きとして保存|変更を保存)$/,
+      exact: true,
+    })
     .evaluate((button: HTMLButtonElement) => {
       button.click();
       button.click();
@@ -1475,7 +1517,12 @@ test("first-save image failure, slow retry, duplicate activation and lost respon
     .eq("title", title);
   expect(committed.data).toHaveLength(1);
   expect(editRequests).toBe(1);
-  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: /^(?:下書きとして保存|変更を保存)$/,
+      exact: true,
+    })
+    .click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await expect(page.locator(".tiptap img")).toBeVisible();
   const retried = await admin
@@ -1500,7 +1547,12 @@ test("first-save image failure, slow retry, duplicate activation and lost respon
     .getByRole("button", { includeHidden: true, name: "この座学を編集" })
     .click();
   await page.getByLabel("タイトル", { exact: true }).fill(title + "-edited");
-  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: /^(?:下書きとして保存|変更を保存)$/,
+      exact: true,
+    })
+    .click();
   await expect(
     page.getByRole("heading", { name: title + "-edited", exact: true }),
   ).toBeVisible();
@@ -1518,7 +1570,12 @@ test("first-save image failure, slow retry, duplicate activation and lost respon
   await page
     .getByLabel("タイトル", { exact: true })
     .fill(title + "-left-editor");
-  await page.getByRole("button", { name: "保存する", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: /^(?:下書きとして保存|変更を保存)$/,
+      exact: true,
+    })
+    .click();
   await expect(page.locator(".tiptap")).toHaveAttribute(
     "contenteditable",
     "false",
@@ -1539,4 +1596,170 @@ test("first-save image failure, slow retry, duplicate activation and lost respon
     .toBe(title + "-left-editor");
   await setTimeout(1000);
   await expect(page).toHaveURL(/#\/studies$/);
+});
+
+test("explicit publication keeps real draft images private and retries failed upload before publishing", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  const email = `publication-viewer-${randomUUID()}@example.invalid`,
+    password = randomUUID() + "Aa1!";
+  const created = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+  });
+  if (created.error) throw created.error;
+  const viewerId = created.data.user.id;
+  const viewer = createClient(status.API_URL, status.ANON_KEY, options);
+  try {
+    const profiles = await admin
+      .from("profiles")
+      .update({ status: "active", role: "core" })
+      .in("id", [userId, viewerId]);
+    if (profiles.error) throw profiles.error;
+    const login = await viewer.auth.signInWithPassword({ email, password });
+    if (login.error) throw login.error;
+    await page.addInitScript(
+      ({ session }) =>
+        localStorage.setItem("sb-127-auth-token", JSON.stringify(session)),
+      { session },
+    );
+    await page.goto("http://127.0.0.1:5184");
+    await page
+      .getByRole("button", { name: "＋ 座学を書く", exact: true })
+      .click();
+    const title = `explicit-publication-${randomUUID()}`;
+    await page.getByLabel("タイトル", { exact: true }).fill(title);
+    await page.locator(".tiptap").fill("公開前に守る本文と画像");
+    const pixel = {
+      name: "publication.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aKh8AAAAASUVORK5CYII=",
+        "base64",
+      ),
+    };
+    await page
+      .getByLabel("本文画像（保存前に選択できます）")
+      .setInputFiles(pixel);
+    await expect(page.locator(".tiptap img")).toHaveCount(1);
+    await page
+      .getByRole("button", { name: "下書きとして保存", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: title, exact: true }),
+    ).toBeVisible();
+    const draftResult = await admin
+      .from("documents")
+      .select("*")
+      .eq("owner", userId)
+      .eq("title", title)
+      .single();
+    if (draftResult.error) throw draftResult.error;
+    const draft = draftResult.data;
+    expect(draft).toMatchObject({
+      publication_state: "draft",
+      scope: "private",
+    });
+    const image = draft.body.content.find(
+      (n: { type: string }) => n.type === "image",
+    ).attrs.src;
+    const hidden = await viewer
+      .from("documents")
+      .select("id")
+      .eq("id", draft.id);
+    expect(hidden.error).toBeNull();
+    expect(hidden.data).toEqual([]);
+    expect(
+      (await viewer.storage.from("study-images").download(image)).error,
+    ).toBeTruthy();
+    const edit = page.getByRole("button", {
+      name: "この座学を編集",
+      includeHidden: true,
+    });
+    await revealControl(edit);
+    await edit.click();
+    await page
+      .getByLabel("本文画像（保存前に選択できます）")
+      .setInputFiles({ ...pixel, name: "publication-second.png" });
+    await expect(page.locator(".tiptap img")).toHaveCount(2);
+    const uploadPattern = `${status.API_URL}/storage/v1/object/study-images/**`;
+    await page.route(uploadPattern, (route) =>
+      ["POST", "PUT"].includes(route.request().method())
+        ? route.fulfill({
+            status: 500,
+            json: {
+              message: "fixture upload failure",
+              error: "fixture",
+              statusCode: "500",
+            },
+          })
+        : route.continue(),
+    );
+    await page.getByRole("button", { name: "公開する", exact: true }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "公開する", exact: true })
+      .click();
+    await expect(page.locator("[data-study-form]")).toBeVisible();
+    await expect(page.getByRole("status")).toHaveAttribute(
+      "data-tone",
+      "error",
+    );
+    const failed = await admin
+      .from("documents")
+      .select("publication_state,scope,body")
+      .eq("id", draft.id)
+      .single();
+    expect(failed.data).toEqual({
+      publication_state: "draft",
+      scope: "private",
+      body: draft.body,
+    });
+    await expect(page.getByLabel("タイトル", { exact: true })).toHaveValue(
+      title,
+    );
+    await expect(page.locator(".tiptap img")).toHaveCount(2);
+    await page.unroute(uploadPattern);
+    await page.getByRole("button", { name: "公開する", exact: true }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "公開する", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: title, exact: true }),
+    ).toBeVisible();
+    await expect(page.getByLabel("公開状態")).toHaveText("公開中コアメンバー");
+    const visible = await viewer
+      .from("documents")
+      .select("*")
+      .eq("id", draft.id)
+      .single();
+    if (visible.error) throw visible.error;
+    expect(visible.data).toMatchObject({
+      publication_state: "published",
+      scope: "core",
+    });
+    expect(
+      (await viewer.storage.from("study-images").download(image)).error,
+    ).toBeNull();
+    const copies = await admin
+      .from("documents")
+      .select("id")
+      .eq("owner", userId)
+      .eq("title", title);
+    expect(copies.data).toHaveLength(1);
+    await expect(
+      page.getByRole("heading", { name: title, exact: true }),
+    ).toBeFocused();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await page.screenshot({
+      path: "/tmp/pokeca-item146-real-published-375.png",
+      fullPage: true,
+    });
+  } finally {
+    await admin.from("profiles").update({ role: "guest" }).eq("id", userId);
+    await admin.auth.admin.deleteUser(viewerId);
+  }
 });

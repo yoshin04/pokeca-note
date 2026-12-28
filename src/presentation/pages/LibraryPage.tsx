@@ -101,12 +101,18 @@ export function LibraryPage({
   } = model;
   const { drafts } = useServices();
   const [unreviewedOnly, setUnreviewedOnly] = useState(false);
+  const [draftsOnly, setDraftsOnly] = useState(false);
   const results = useRef<HTMLParagraphElement>(null);
   const reviewItems = (d: StoredRecord) =>
     reviewTargets(d, model.user, model.role, rows);
-  const displayedDocuments = unreviewedOnly
-    ? visibleDocuments.filter((d) => reviewItems(d).some((r) => !r.reviewed))
-    : visibleDocuments;
+  const displayedDocuments = visibleDocuments.filter(
+    (d) =>
+      (!draftsOnly ||
+        (d.owner === model.user &&
+          d.publication_state === "draft" &&
+          d.published !== false)) &&
+      (!unreviewedOnly || reviewItems(d).some((r) => !r.reviewed)),
+  );
   const index = dictionary(
     displayedDocuments,
     rows("deck_types"),
@@ -166,11 +172,25 @@ export function LibraryPage({
         <Input
           type="checkbox"
           checked={unreviewedOnly}
-          onChange={(e) => setUnreviewedOnly(e.target.checked)}
+          onChange={(e) => {
+            setUnreviewedOnly(e.target.checked);
+            if (e.target.checked) setDraftsOnly(false);
+          }}
         />
         自分が未確認の他の人の座学だけ
       </label>
 
+      <label>
+        <Input
+          type="checkbox"
+          checked={draftsOnly}
+          onChange={(e) => {
+            setDraftsOnly(e.target.checked);
+            if (e.target.checked) setUnreviewedOnly(false);
+          }}
+        />
+        自分の下書きだけ
+      </label>
       <section className="study-dictionary" aria-label="使用デッキの索引">
         <h2>使用デッキから座学を探す</h2>
         <p className="muted">
@@ -356,7 +376,7 @@ export function LibraryPage({
         {displayedDocuments.length}件の座学 / 閲覧可能な
         {new Set(model.libraryDocuments.map((d) => d.id)).size}件
       </p>
-      {(fromFilter || query || unreviewedOnly) && (
+      {(fromFilter || query || unreviewedOnly || draftsOnly) && (
         <div className="document-grid">
           {displayedDocuments.map((r) => (
             <article key={r.id}>
@@ -370,6 +390,8 @@ export function LibraryPage({
                 document={r}
                 user={model.user}
                 shares={rows("practice_studies")}
+                practices={rows("practices")}
+                participants={rows("participants")}
               />
               <div className="dictionary-types">
                 {(["used", "opponent"] as const).map((side) => {

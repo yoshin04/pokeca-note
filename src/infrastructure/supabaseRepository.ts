@@ -12,6 +12,23 @@ export function createSupabaseRepository(
   db: SupabaseClient,
 ): Repository & StudyNotificationReader {
   const localId = () => globalThis.crypto.randomUUID();
+  let publicationReady = false;
+  async function requirePublicationSchema() {
+    if (publicationReady) return;
+    const { error } = await db
+      .from("documents")
+      .select("publication_state")
+      .limit(0);
+    if (error) {
+      if (["42703", "PGRST204"].includes(error.code))
+        throw Error(
+          "下書き機能のDB準備が完了していません。入力は保持されています。操作確認用デモを利用するか、準備完了後に再試行してください。",
+        );
+      throw error;
+    }
+    publicationReady = true;
+  }
+
   async function list(table: string): Promise<StoredRecord[]> {
     const { data, error } = await db.from(table).select("*");
     if (error) throw error;
@@ -160,6 +177,7 @@ export function createSupabaseRepository(
     };
   };
   async function save(table: string, row: Record<string, unknown>) {
+    if (table === "documents") await requirePublicationSchema();
     if (table === "deck_types" && row.representative_pokemon !== undefined)
       validatePokemonChoices(row.representative_pokemon);
     if (table === "documents" && row.id && row.revision === undefined) {

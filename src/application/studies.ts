@@ -61,6 +61,8 @@ export function createStudyUseCases(
         practice_id: target,
         snapshot: Boolean(target),
         published: true,
+        publication_state: "draft",
+        publication_intent: "draft",
       });
       return copy.id;
     }
@@ -99,6 +101,10 @@ export function createStudyUseCases(
       base = await save("documents", {
         ...input,
         scope: "private",
+        publication_state: "draft",
+        publication_intent: "draft",
+        published: false,
+        request_id: undefined,
         body: { type: "doc", content: [{ type: "paragraph" }] },
         plain: "",
         metadata: {},

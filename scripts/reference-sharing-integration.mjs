@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import process from "node:process";
 // Disposable local Auth/REST/Storage integration. Never accepts a cloud target.
 import { execFileSync } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
@@ -8,11 +10,13 @@ import console from "node:console";
 import { URL } from "node:url";
 const { fetch } = globalThis;
 const status = JSON.parse(
-  execFileSync("npx", ["supabase", "status", "-o", "json"], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-    timeout: 15000,
-  }),
+  process.env.POKECA_LOCAL_STATUS_FILE
+    ? readFileSync(process.env.POKECA_LOCAL_STATUS_FILE, "utf8")
+    : execFileSync("npx", ["supabase", "status", "-o", "json"], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+        timeout: 15000,
+      }),
 );
 assert.equal(new URL(status.API_URL).hostname, "127.0.0.1");
 const config = { auth: { persistSession: false, autoRefreshToken: false } };
@@ -110,6 +114,18 @@ try {
       .eq("id", source.id)
       .select()
       .single(),
+  );
+  source = await ok(
+    owner.rpc("edit_document", {
+      target: source.id,
+      expected_revision: source.revision,
+      payload: {
+        ...source,
+        publication_intent: "publish",
+        publication_practice: practice,
+        request_id: crypto.randomUUID(),
+      },
+    }),
   );
   const share = {
     source: source.id,

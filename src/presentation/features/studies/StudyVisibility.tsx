@@ -5,17 +5,28 @@ export function StudyVisibility({
   user,
   shares,
   editing = false,
+  practices,
+  participants,
 }: {
   document: StoredRecord;
   user: string;
   shares: StoredRecord[];
   editing?: boolean;
+  practices?: StoredRecord[];
+  participants?: StoredRecord[];
 }) {
-  const visible = studyVisibility(document, user, shares, shares.length < 1000);
-  const label =
-    editing && visible.state !== "preparing" ? "未保存" : visible.label;
+  const visible = studyVisibility(
+    document,
+    user,
+    shares,
+    shares.length < 1000,
+    practices && participants && document.publication_state === "published"
+      ? { practices, participants }
+      : undefined,
+  );
+  const label = editing && document.id === "new" ? "未保存" : visible.label;
   const audience =
-    editing && visible.state !== "preparing"
+    editing && document.id === "new"
       ? `保存先：${visible.audience || visible.label}`
       : visible.audience;
   return (

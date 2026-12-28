@@ -1,5 +1,4 @@
 import { useLayoutEffect, useState } from "react";
-import { typeLabel } from "./deckViewModel";
 import type { StoredRecord } from "../../../application/records/stored-record";
 import type { PokemonChoice } from "../../../domain/decks/representative-pokemon";
 import {
@@ -25,23 +24,11 @@ export function DeckTypePicker({
   value?: StoredRecord;
   onChange: (type: StoredRecord | undefined) => void;
 }) {
-  const [query, setQuery] = useState("");
-  const candidates = types.filter((t) =>
-    `${t.name} ${typeLabel(t)} ${t.pokemon_name ?? ""}`.includes(query),
-  );
   const shown = value
-    ? [value, ...candidates.filter((t) => t.id !== value.id)]
-    : candidates;
+    ? [value, ...types.filter((type) => type.id !== value.id)]
+    : types;
   return (
     <div className="type-picker">
-      <label>
-        {label}を検索
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="ドラパルト、ボム…"
-        />
-      </label>
       <label>
         {label}
         <SelectControl
@@ -72,22 +59,6 @@ export function DeckTypePicker({
           ))}
         </SelectControl>
       </label>
-      <details>
-        <summary>画像を見て種類を選ぶ</summary>
-        <div className="type-image-choices">
-          {candidates.slice(0, 6).map((type) => (
-            <Button
-              type="button"
-              key={type.id}
-              aria-label={`${label}に${String(type.name)}を選択`}
-              aria-pressed={value?.id === type.id}
-              onClick={() => onChange(type)}
-            >
-              <DeckDisplay type={type} environments={environments} />
-            </Button>
-          ))}
-        </div>
-      </details>
       {value && <DeckDisplay type={value} environments={environments} />}
     </div>
   );

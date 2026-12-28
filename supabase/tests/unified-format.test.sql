@@ -7,7 +7,7 @@ insert into auth.users(id) values('10101010-1010-1010-1010-101010101010'),('4040
 update profiles set role='admin' where id in ('10101010-1010-1010-1010-101010101010','40404040-4040-4040-4040-404040404040');
 insert into practices(id,owner,title,starts,ends,environment_id) values('20202020-2020-2020-2020-202020202020','10101010-1010-1010-1010-101010101010','回',now(),now()+interval '1 hour','00000000-0000-0000-0000-000000000001');
 insert into participants values('20202020-2020-2020-2020-202020202020','10101010-1010-1010-1010-101010101010');
-insert into documents(id,owner,title,kind,environment_id,body,plain,metadata) values('30303030-3030-3030-3030-303030303030','10101010-1010-1010-1010-101010101010','旧資料','video','00000000-0000-0000-0000-000000000001','{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"元本文"}]}]}','元本文','{"unpleasant":"旧嫌なこと","scenes":[{"id":"old-scene","game":"1","player":"A","turn":"2","action":"旧行動"}]}');
+insert into documents(publication_state,id,owner,title,kind,environment_id,body,plain,metadata) values('published','30303030-3030-3030-3030-303030303030','10101010-1010-1010-1010-101010101010','旧資料','video','00000000-0000-0000-0000-000000000001','{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"元本文"}]}]}','元本文','{"unpleasant":"旧嫌なこと","scenes":[{"id":"old-scene","game":"1","player":"A","turn":"2","action":"旧行動"}]}');
 update profiles set status='active';
 insert into auth.sessions(id,user_id) select id,id from auth.users on conflict do nothing;
 set local role authenticated;
@@ -15,8 +15,8 @@ select set_config('request.jwt.claim.sub','10101010-1010-1010-1010-101010101010'
 select set_config('request.jwt.claims','{"sub":"10101010-1010-1010-1010-101010101010","session_id":"10101010-1010-1010-1010-101010101010","role":"authenticated"}',true);
 insert into threads(document_id,scene_id,scene_context,anchor) values('30303030-3030-3030-3030-303030303030','old-scene','{"game":"1","player":"A","turn":"2"}','{"documentId":"30303030-3030-3030-3030-303030303030","revision":1,"from":0,"to":3,"quote":"旧行動","text":"旧行動\n\n\n"}');
 reset role;
-insert into documents(owner,title,kind,scope,practice_id,environment_id,body,plain,metadata,snapshot)
-select owner,title,kind,'practice','20202020-2020-2020-2020-202020202020',environment_id,body,plain,metadata,true from documents where id='30303030-3030-3030-3030-303030303030';
+insert into documents(publication_state,owner,title,kind,scope,practice_id,environment_id,body,plain,metadata,snapshot)
+select 'published',owner,title,kind,'practice','20202020-2020-2020-2020-202020202020',environment_id,body,plain,metadata,true from documents where id='30303030-3030-3030-3030-303030303030';
 set local role authenticated;
 select lives_ok($$select edit_document('30303030-3030-3030-3030-303030303030',1,'{"title":"統合","kind":"video","scope":"private","environment_id":"00000000-0000-0000-0000-000000000001","body":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"元本文と旧行動"}]}]},"plain":"元本文と旧行動","metadata":{"unifiedBodyVersion":1,"unpleasant":"旧嫌なこと","scenes":[{"id":"old-scene","game":"1","player":"A","turn":"2","action":"旧行動"}]}}')$$,'explicit owner save converts unified body');
 select is((select anchor->>'revision' from threads where scene_id='old-scene'),'1','old anchor remains on its original revision');
