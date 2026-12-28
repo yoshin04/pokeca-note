@@ -17,6 +17,18 @@ export function createSupabaseRepository(
     if (error) throw error;
     return data as StoredRecord[];
   }
+  const unreadNotificationCount: StudyNotificationReader["unreadNotificationCount"] =
+    async (userId) => {
+      const { data, error } = await db
+        .from("study_notifications")
+        .select("id")
+        .eq("recipient", userId)
+        .is("read_at", null)
+        .limit(100);
+      if (error) throw error;
+      if (!Array.isArray(data)) throw Error("未読件数を取得できませんでした");
+      return data.length;
+    };
   const studyNotifications: StudyNotificationReader["studyNotifications"] =
     async ({ userId, onlyUnread, before }) => {
       let query = db
@@ -210,6 +222,7 @@ export function createSupabaseRepository(
     rpc,
     localId,
     studyNotifications,
+    unreadNotificationCount,
     notificationConversation,
     threadComments,
   };

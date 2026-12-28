@@ -2,28 +2,39 @@ import { useEffect, useState } from "react";
 import { Button } from "../../../shared/ui/Controls";
 import { useServices } from "../../ServicesContext";
 import { userMessage } from "../../violationMessages";
-import type { StoredRecord } from "../../../application/records/stored-record";
+import {
+  invitationPreview,
+  invitationDate,
+  type InvitationPreview,
+} from "./invitationPreview";
 export function PracticeJoinPrompt({
   token,
+  canJoin = false,
   onJoined,
   onDismiss,
 }: {
   token: string;
+  canJoin?: boolean;
   onJoined: (id: string) => Promise<void>;
   onDismiss: () => void;
 }) {
   const { rpc } = useServices();
-  const [info, setInfo] = useState<StoredRecord>();
+  const [loaded, setLoaded] = useState<{
+    token: string;
+    info: InvitationPreview;
+  }>();
+  const info = loaded?.token === token ? loaded.info : undefined;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
-    setInfo(undefined);
+    setLoaded(undefined);
     setError("");
-    void rpc("practice_join_link_info", { token })
+    void rpc("practice_invitation_preview", { token })
       .then((data) => {
-        if (active) setInfo(data as StoredRecord);
+        const info = invitationPreview(data);
+        if (active) setLoaded({ token, info });
       })
       .catch((e) => {
         if (active) setError(userMessage(e));
@@ -33,30 +44,42 @@ export function PracticeJoinPrompt({
     };
   }, [rpc, token, retry]);
   return (
-    <section aria-label="練習リンクから参加">
-      <h2>練習リンクから参加</h2>
+    <section className="practice-invitation" aria-label="練習リンクから参加">
+      <h2>{info?.title ?? "練習会への招待"}</h2>
       {info ? (
         <>
-          <h3>{String(info.title)}</h3>
-          <p>
-            使用・対面デッキを選び、対応する座学をこの回へ提出してください。未提出でも参加できます。参加しても会員の役割は変わりません。
-          </p>
-          <Button
-            disabled={busy}
-            onClick={() => {
-              if (busy) return;
-              setBusy(true);
-              setError("");
-              void rpc("join_practice_link", { token })
-                .then(async (id) => {
-                  await onJoined(String(id));
-                })
-                .catch((e) => setError(userMessage(e)))
-                .finally(() => setBusy(false));
-            }}
-          >
-            この練習に参加する
-          </Button>
+          <dl className="invitation-details">
+            <dt>開始</dt>
+            <dd>{invitationDate(info.starts)}</dd>
+            <dt>終了</dt>
+            <dd>{invitationDate(info.ends)}</dd>
+            <dt>場所</dt>
+            <dd>{info.location.trim() || "場所未定"}</dd>
+          </dl>
+          <p className="muted">日時は日本時間（Asia/Tokyo・UTC+09:00）です。</p>
+          {canJoin ? (
+            <>
+              <Button
+                variant="primary"
+                disabled={busy}
+                onClick={() => {
+                  if (busy) return;
+                  setBusy(true);
+                  setError("");
+                  void rpc("join_practice_link", { token })
+                    .then(async (id) => {
+                      await onJoined(String(id));
+                    })
+                    .catch((e) => setError(userMessage(e)))
+                    .finally(() => setBusy(false));
+                }}
+              >
+                この練習に参加する
+              </Button>
+            </>
+          ) : (
+            <p>参加するにはログインと会員承認が必要です。</p>
+          )}
         </>
       ) : (
         !error && <p role="status">練習リンクを確認しています…</p>

@@ -1,3 +1,4 @@
+import { useUnreadNotificationCount } from "./features/studies/useUnreadNotificationCount";
 import { useState } from "react";
 import { useServices } from "./ServicesContext";
 import { PracticeJoinPrompt } from "./features/practices/PracticeJoinPrompt";
@@ -66,6 +67,10 @@ export function App() {
     membershipStatus,
     role,
   } = model;
+  const unreadCount = useUnreadNotificationCount(
+    membershipStatus === "active" ? user : "",
+    model.refreshVersion,
+  );
   return (
     <ActionPending.Provider value={model.pending}>
       <main
@@ -106,8 +111,7 @@ export function App() {
             <div className="header-actions">
               {membershipStatus === "active" && (
                 <NotificationShortcut
-                  userId={user}
-                  refreshVersion={model.refreshVersion}
+                  notice={unreadCount}
                   current={page === "notifications"}
                   onOpen={() => setPage("notifications")}
                 />
@@ -139,11 +143,6 @@ export function App() {
             <small>チームの座学と練習を、ひとつに</small>
           )}
         </header>
-        {practiceInvite && practiceInvite !== "invalid" && !model.user && (
-          <aside>
-            練習リンクを受け取りました。承認済みの会員でログイン後、内容を確認して明示参加してください。未提出でも参加できます。
-          </aside>
-        )}
         {practiceInvite === "invalid" && (
           <aside role="alert">
             練習リンクが無効です。発行者に確認してください。
@@ -204,6 +203,22 @@ export function App() {
             {error}
           </p>
         )}
+        {practiceInvite && practiceInvite !== "invalid" && (
+          <PracticeJoinPrompt
+            token={practiceInvite}
+            canJoin={Boolean(user) && membershipStatus === "active"}
+            onDismiss={() => {
+              clearPracticeInvite();
+              setPracticeInvite("");
+            }}
+            onJoined={async (id) => {
+              await refresh();
+              clearPracticeInvite();
+              setPracticeInvite("");
+              setPage("practice-detail", id);
+            }}
+          />
+        )}
         {!user ? (
           <AuthEntry run={run} />
         ) : membershipStatus !== "active" ? (
@@ -218,21 +233,6 @@ export function App() {
           />
         ) : (
           <>
-            {practiceInvite && practiceInvite !== "invalid" && (
-              <PracticeJoinPrompt
-                token={practiceInvite}
-                onDismiss={() => {
-                  clearPracticeInvite();
-                  setPracticeInvite("");
-                }}
-                onJoined={async (id) => {
-                  await refresh();
-                  clearPracticeInvite();
-                  setPracticeInvite("");
-                  setPage("practice-detail", id);
-                }}
-              />
-            )}
             {inviteToken && (
               <aside>
                 このアカウントは承認済みです。招待の再受諾は不要です。
@@ -255,7 +255,12 @@ export function App() {
                   <Button onClick={() => model.open()}>＋ 座学を書く</Button>
                 )}
               </div>
-              {page === "notifications" && <NotificationsPage model={model} />}
+              {page === "notifications" && (
+                <NotificationsPage
+                  model={model}
+                  countError={unreadCount.error}
+                />
+              )}
               {page === "practices" && (
                 <>
                   <label className="format-control">

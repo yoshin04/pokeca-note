@@ -45,6 +45,27 @@ export function createDemoRepository(
     profiles: [{ id: "demo", role: "admin" }],
     ...(reviewDemo ? reviewDemoSeed() : {}),
   };
+  // Visual review fixtures are accepted only by the offline fictional build.
+  if (reviewDemo && typeof window !== "undefined") {
+    const raw = new URLSearchParams(window.location.search).get("bellCount");
+    const count = raw === null ? -1 : Number(raw);
+    if ([0, 1, 5, 9, 10, 50, 99, 100, 1000].includes(count)) {
+      const state = structuredClone(initial);
+      const sample = state.study_notifications[0];
+      state.comments = Array.from({ length: count }, (_, i) => ({
+        id: `bell-fixture-comment-${i}`,
+        thread_id: sample.thread_id,
+        author: "review-demo-peer",
+        body: `【架空】未読件数確認用コメント${i + 1}`,
+      }));
+      state.study_notifications = state.comments.map((comment, i) => ({
+        ...sample,
+        id: `bf000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+        comment_id: comment.id,
+      }));
+      persist(state);
+    }
+  }
   function local(): Record<string, StoredRecord[]> {
     if (!demo)
       throw Error(
@@ -182,6 +203,23 @@ export function createDemoRepository(
         )
       : records;
   }
+  const unreadNotificationCount: StudyNotificationReader["unreadNotificationCount"] =
+    async (userId) => {
+      const state = local();
+      if (
+        userId !== "demo" ||
+        !(state.profiles ?? []).some(
+          (p) => p.id === "demo" && p.status === "active",
+        )
+      )
+        return 0;
+      return Math.min(
+        100,
+        (state.study_notifications ?? []).filter(
+          (n) => n.recipient === userId && !n.read_at,
+        ).length,
+      );
+    };
   const studyNotifications: StudyNotificationReader["studyNotifications"] =
     async ({ userId, onlyUnread, before }) => {
       const state = local();
@@ -473,6 +511,8 @@ export function createDemoRepository(
     if (
       [
         "create_practice_join_link",
+        "create_practice_invitation_link",
+        "practice_invitation_preview",
         "list_practice_join_links",
         "revoke_practice_join_link",
         "practice_join_link_info",
@@ -482,6 +522,7 @@ export function createDemoRepository(
     ) {
       const state = local();
       if (
+        name !== "practice_invitation_preview" &&
         !(state.profiles ?? []).some(
           (p) => p.id === "demo" && p.status === "active",
         )
@@ -499,7 +540,13 @@ export function createDemoRepository(
           .map((b) => b.toString(16).padStart(2, "0"))
           .join("");
       const links = (state.practice_join_links ??= []);
-      if (name === "practice_join_link_info" || name === "join_practice_link") {
+      if (
+        [
+          "practice_invitation_preview",
+          "practice_join_link_info",
+          "join_practice_link",
+        ].includes(name)
+      ) {
         const token = String(args.token ?? "");
         if (!/^[0-9a-f]{64}$/.test(token))
           throw Error("練習リンクが無効・期限切れ・失効済みです");
@@ -516,10 +563,18 @@ export function createDemoRepository(
           Date.parse(String(p.starts)) <= Date.now()
         )
           throw Error("練習リンクが無効・期限切れ・失効済みです");
+        if (name === "practice_invitation_preview")
+          return {
+            title: link.public_name || "練習会への招待",
+            starts: p.starts,
+            ends: p.ends,
+            location: p.location,
+            time_zone: "Asia/Tokyo",
+          };
         if (name === "practice_join_link_info")
           return {
             id: p.id,
-            title: p.title,
+            title: link.public_name || "練習会への招待",
             starts: p.starts,
             environment_id: p.environment_id,
             expires_at: link.expires_at,
@@ -621,6 +676,12 @@ export function createDemoRepository(
             expires_at,
             revoked_at,
           }));
+      const publicName = String(args.invitation_name ?? "").trim();
+      if (
+        name === "create_practice_invitation_link" &&
+        (!publicName || publicName.length > 120)
+      )
+        throw Error("公開用の案内名を120文字以内で入力してください");
       const hours = Number(args.hours);
       if (
         !Number.isInteger(hours) ||
@@ -638,6 +699,7 @@ export function createDemoRepository(
       const link = {
         id: localId(),
         practice_id: p.id,
+        public_name: publicName || null,
         token_hash: await hash(token),
         created_by: "demo",
         expires_at,
@@ -979,6 +1041,7 @@ export function createDemoRepository(
     rpc,
     localId,
     studyNotifications,
+    unreadNotificationCount,
     notificationConversation,
     threadComments,
   };

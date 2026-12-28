@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useId } from "react";
 import type { StoredRecord } from "../../../application/records/stored-record";
 import { Button, Input } from "../../../shared/ui/Controls";
 import { SelectControl } from "../../../shared/ui/Select";
@@ -6,8 +6,10 @@ import { useServices } from "../../ServicesContext";
 import { userMessage } from "../../violationMessages";
 export function PracticeLinks({ practiceId }: { practiceId: string }) {
   const { rpc } = useServices();
+  const nameHelp = useId();
   const [links, setLinks] = useState<StoredRecord[]>([]);
   const [url, setURL] = useState("");
+  const [name, setName] = useState("");
   const [hours, setHours] = useState("72");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,9 +40,23 @@ export function PracticeLinks({ practiceId }: { practiceId: string }) {
   };
   return (
     <section aria-label="練習参加リンクの管理">
-      <h3>承認済み会員向けの参加リンク</h3>
+      <h3>練習会の参加リンク</h3>
       <p>
-        ログイン後に本人が明示参加します。会員承認や役割変更は行いません。リンクの期限は設定時間と練習開始の早い方までです。失効しても参加済みの人は外れません。
+        リンクを持つ人は公開用の案内名・日時・場所をログイン前に確認できます。参加はログイン後に本人が明示します。会員承認や役割変更は行いません。リンクの期限は設定時間と練習開始の早い方までです。失効しても参加済みの人は外れません。
+      </p>
+      <label>
+        公開用の案内名
+        <Input
+          aria-describedby={nameHelp}
+          value={name}
+          maxLength={120}
+          disabled={busy}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="例：週末の練習会"
+        />
+      </label>
+      <p className="muted" id={nameHelp}>
+        リンクを知る人に表示されます。私的な戦略は書かないでください。
       </p>
       <label>
         リンクの有効時間
@@ -57,12 +73,13 @@ export function PracticeLinks({ practiceId }: { practiceId: string }) {
         </SelectControl>
       </label>
       <Button
-        disabled={busy}
+        disabled={busy || !name.trim()}
         onClick={() =>
           void act(async () => {
-            const result = (await rpc("create_practice_join_link", {
+            const result = (await rpc("create_practice_invitation_link", {
               target: practiceId,
               hours: Number(hours),
+              invitation_name: name.trim(),
             })) as { token: string };
             const link = new URL(location.origin + location.pathname);
             link.searchParams.set("practiceInvite", result.token);
