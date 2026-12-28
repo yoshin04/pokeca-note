@@ -117,6 +117,31 @@ for (const width of [320, 375, 430, 1440])
       .getByRole("button", { name: "推移を見る", exact: true })
       .click();
     await expect(page.locator(".metagame-chart")).toBeVisible();
+    const plot = page.locator(".metagame-chart");
+    await expect
+      .poll(() => plot.evaluate((node) => node.scrollWidth <= node.clientWidth))
+      .toBe(true);
+    const latest = plot.getByRole("button", { name: /架空ドラパルト 50%$/ });
+    await expect(latest).toHaveCount(1);
+    const plotBounds = await plot.boundingBox(),
+      latestBounds = await latest.boundingBox();
+    expect(latestBounds!.x).toBeGreaterThanOrEqual(plotBounds!.x);
+    expect(latestBounds!.x + latestBounds!.width).toBeLessThanOrEqual(
+      plotBounds!.x + plotBounds!.width,
+    );
+    expect(
+      await plot
+        .locator("svg")
+        .evaluate((svg) => getComputedStyle(svg).fontSize),
+    ).toBe("13px");
+    await latest.click();
+    await expect(feature.getByRole("status").last()).toContainText(
+      "8/16件 50%",
+    );
+    await plot.scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: `/tmp/pokeca-item153-trend-six-${width}.png`,
+    });
     await chooseSelect(feature.getByLabel("推移の期間", { exact: true }), "4");
     await page.screenshot({
       path: `/tmp/pokeca-item153-trend-${width}.png`,

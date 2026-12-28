@@ -54,6 +54,24 @@ const today = () =>
   }).format(new Date());
 const time = (s: string | null) =>
   s ? new Date(s).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo" }) : "なし";
+function TrendPlot({ children }: { children: (width: number) => ReactNode }) {
+  const container = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(660);
+  useEffect(() => {
+    const node = container.current;
+    if (!node) return;
+    const observer = new ResizeObserver(([entry]) => {
+      setWidth(Math.min(660, entry.contentRect.width));
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div className="metagame-chart" ref={container}>
+      {children(width)}
+    </div>
+  );
+}
 function Modal({
   title,
   onClose,
@@ -954,139 +972,155 @@ export function EnvironmentAnalysis({ model }: Props) {
                         ))}
                       </div>
                       {activeSeries.length ? (
-                        <div
-                          className="metagame-chart"
-                          tabIndex={0}
-                          aria-label="横にスクロールできるグラフ"
-                        >
-                          <svg
-                            viewBox="0 0 660 300"
-                            role="group"
-                            aria-label="入賞シェア推移。縦軸%、横軸各週。点と週別ボタンを選択できます。"
-                          >
-                            {[0, 25, 50, 75, 100].map((n) => (
-                              <g key={n}>
-                                <line
-                                  x1="45"
-                                  x2="640"
-                                  y1={255 - n * 2.2}
-                                  y2={255 - n * 2.2}
-                                  stroke="#cbd2dc"
-                                />
-                                <text x="40" y={259 - n * 2.2} textAnchor="end">
-                                  {n}%
-                                </text>
-                              </g>
-                            ))}
-                            {chartWindows.map((cw, i) => (
-                              <text
-                                key={cw.to}
-                                x={55 + (i * 570) / (weeks - 1)}
-                                y="285"
-                                textAnchor="middle"
+                        <TrendPlot>
+                          {(plotWidth) => {
+                            const left = plotWidth >= 660 ? 55 : 45;
+                            const span = plotWidth - left - 35;
+                            const x = (i: number) =>
+                              left + (i * span) / (weeks - 1);
+                            const hitRadius = Math.min(
+                              24,
+                              span / (weeks - 1) / 2 - 2,
+                            );
+                            return (
+                              <svg
+                                viewBox={`0 0 ${plotWidth} 300`}
+                                role="group"
+                                aria-label="入賞シェア推移。縦軸%、横軸各週。点と週別ボタンを選択できます。"
                               >
-                                {cw.from.slice(5)}
-                              </text>
-                            ))}
-                            {activeSeries.map((g) => {
-                              const index = trendFamilies.indexOf(g),
-                                values = chartWindows.map((cw) => {
-                                  const d = aggregate(events, cw);
-                                  return d.total
-                                    ? (d.groups.find((x) => x.family === g)
-                                        ?.share ?? 0)
-                                    : null;
-                                });
-                              return (
-                                <g
-                                  key={g}
-                                  stroke={
-                                    ["#203b70", "#9b532a", "#586b27"][index]
-                                  }
-                                >
-                                  {values.map((n, i) =>
-                                    n === null ? null : (
-                                      <g key={i}>
-                                        {i > 0 && values[i - 1] !== null && (
-                                          <line
-                                            x1={
-                                              55 + ((i - 1) * 570) / (weeks - 1)
-                                            }
-                                            x2={55 + (i * 570) / (weeks - 1)}
-                                            y1={255 - values[i - 1]! * 2.2}
-                                            y2={255 - n * 2.2}
-                                            strokeWidth="3"
-                                            strokeDasharray={
-                                              ["", "8 5", "2 5"][index]
-                                            }
-                                          />
-                                        )}
-                                        <g
-                                          role="button"
-                                          tabIndex={0}
-                                          aria-label={`${chartWindows[i].from}週 ${g} ${percent(n)}`}
-                                          onClick={() => {
-                                            const cw = chartWindows[i],
-                                              d = aggregate(events, cw),
-                                              prev = aggregate(
-                                                events,
-                                                previousWindow(cw),
-                                              ),
-                                              count =
-                                                d.groups.find(
-                                                  (x) => x.family === g,
-                                                )?.count ?? 0,
-                                              old =
-                                                prev.groups.find(
-                                                  (x) => x.family === g,
-                                                )?.count ?? 0;
-                                            setPoint(
-                                              `${cw.from}週 ${g} ${count}/${d.total}件 ${percent(n)} 前週比${points(prev.total ? n - (old / prev.total) * 100 : null)}`,
-                                            );
-                                          }}
-                                          onKeyDown={(e) => {
-                                            if (
-                                              e.key === "Enter" ||
-                                              e.key === " "
-                                            ) {
-                                              e.preventDefault();
-                                              e.currentTarget.dispatchEvent(
-                                                new MouseEvent("click", {
-                                                  bubbles: true,
-                                                }),
-                                              );
-                                            }
-                                          }}
-                                        >
-                                          <circle
-                                            cx={55 + (i * 570) / (weeks - 1)}
-                                            cy={255 - n * 2.2}
-                                            r="24"
-                                            fill="transparent"
-                                            stroke="none"
-                                          />
-                                          <text
-                                            x={55 + (i * 570) / (weeks - 1)}
-                                            y={260 - n * 2.2}
-                                            textAnchor="middle"
-                                            fill={
-                                              ["#203b70", "#9b532a", "#586b27"][
-                                                index
-                                              ]
-                                            }
-                                            stroke="none"
-                                          >
-                                            {["●", "◆", "▲"][index]}
-                                          </text>
-                                        </g>
-                                      </g>
-                                    ),
-                                  )}
-                                </g>
-                              );
-                            })}
-                          </svg>
-                        </div>
+                                {[0, 25, 50, 75, 100].map((n) => (
+                                  <g key={n}>
+                                    <line
+                                      x1="45"
+                                      x2={plotWidth - 20}
+                                      y1={255 - n * 2.2}
+                                      y2={255 - n * 2.2}
+                                      stroke="#cbd2dc"
+                                    />
+                                    <text
+                                      x="40"
+                                      y={259 - n * 2.2}
+                                      textAnchor="end"
+                                    >
+                                      {n}%
+                                    </text>
+                                  </g>
+                                ))}
+                                {chartWindows.map((cw, i) => (
+                                  <text
+                                    key={cw.to}
+                                    x={x(i)}
+                                    y="285"
+                                    fontSize={plotWidth < 400 ? 11 : 13}
+                                    textAnchor="middle"
+                                  >
+                                    {cw.from.slice(5).replace("-", "/")}
+                                  </text>
+                                ))}
+                                {activeSeries.map((g) => {
+                                  const index = trendFamilies.indexOf(g),
+                                    values = chartWindows.map((cw) => {
+                                      const d = aggregate(events, cw);
+                                      return d.total
+                                        ? (d.groups.find((x) => x.family === g)
+                                            ?.share ?? 0)
+                                        : null;
+                                    });
+                                  return (
+                                    <g
+                                      key={g}
+                                      stroke={
+                                        ["#203b70", "#9b532a", "#586b27"][index]
+                                      }
+                                    >
+                                      {values.map((n, i) =>
+                                        n === null ? null : (
+                                          <g key={i}>
+                                            {i > 0 &&
+                                              values[i - 1] !== null && (
+                                                <line
+                                                  x1={x(i - 1)}
+                                                  x2={x(i)}
+                                                  y1={
+                                                    255 - values[i - 1]! * 2.2
+                                                  }
+                                                  y2={255 - n * 2.2}
+                                                  strokeWidth="3"
+                                                  strokeDasharray={
+                                                    ["", "8 5", "2 5"][index]
+                                                  }
+                                                />
+                                              )}
+                                            <g
+                                              role="button"
+                                              tabIndex={0}
+                                              aria-label={`${chartWindows[i].from}週 ${g} ${percent(n)}`}
+                                              onClick={() => {
+                                                const cw = chartWindows[i],
+                                                  d = aggregate(events, cw),
+                                                  prev = aggregate(
+                                                    events,
+                                                    previousWindow(cw),
+                                                  ),
+                                                  count =
+                                                    d.groups.find(
+                                                      (x) => x.family === g,
+                                                    )?.count ?? 0,
+                                                  old =
+                                                    prev.groups.find(
+                                                      (x) => x.family === g,
+                                                    )?.count ?? 0;
+                                                setPoint(
+                                                  `${cw.from}週 ${g} ${count}/${d.total}件 ${percent(n)} 前週比${points(prev.total ? n - (old / prev.total) * 100 : null)}`,
+                                                );
+                                              }}
+                                              onKeyDown={(e) => {
+                                                if (
+                                                  e.key === "Enter" ||
+                                                  e.key === " "
+                                                ) {
+                                                  e.preventDefault();
+                                                  e.currentTarget.dispatchEvent(
+                                                    new MouseEvent("click", {
+                                                      bubbles: true,
+                                                    }),
+                                                  );
+                                                }
+                                              }}
+                                            >
+                                              <circle
+                                                cx={x(i)}
+                                                cy={255 - n * 2.2}
+                                                r={hitRadius}
+                                                fill="transparent"
+                                                stroke="none"
+                                              />
+                                              <text
+                                                x={x(i)}
+                                                y={260 - n * 2.2}
+                                                textAnchor="middle"
+                                                fill={
+                                                  [
+                                                    "#203b70",
+                                                    "#9b532a",
+                                                    "#586b27",
+                                                  ][index]
+                                                }
+                                                stroke="none"
+                                              >
+                                                {["●", "◆", "▲"][index]}
+                                              </text>
+                                            </g>
+                                          </g>
+                                        ),
+                                      )}
+                                    </g>
+                                  );
+                                })}
+                              </svg>
+                            );
+                          }}
+                        </TrendPlot>
                       ) : (
                         <p>凡例を選択して推移を表示してください。</p>
                       )}
