@@ -1,3 +1,7 @@
+import {
+  csvAdapter,
+  csvTemplate,
+} from "../infrastructure/metagame/importAdapters";
 import { drafts } from "../infrastructure/drafts";
 import { practiceCalendar } from "../infrastructure/calendarExport";
 import { createClient } from "@supabase/supabase-js";
@@ -41,6 +45,8 @@ const repository = db
   : createDemoRepository(demo, configurationError, reviewDemo);
 const images = createImages(db, repository.localId);
 export const services: AppServices = {
+  parseMetagameCSV: csvAdapter.parse,
+  metagameCSVTemplate: csvTemplate,
   drafts,
   calendar: practiceCalendar,
   pokemonCatalog: reviewDemo

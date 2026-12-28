@@ -1,3 +1,4 @@
+import { PracticeTargets } from "../features/metagame/PracticeTargets";
 import { PracticePlan } from "../features/practices/PracticePlan";
 import { PracticeLinks } from "../features/practices/PracticeLinks";
 import { PracticeMembers } from "../features/practices/PracticeMembers";
@@ -172,6 +173,7 @@ export function PracticesPage({
               )}
               {page === "practice-detail" && (
                 <>
+                  <PracticeTargets key={`${user}/${p.id}`} practiceId={p.id} />
                   <small>
                     予定には固定名「ポケカ練習会」・日時・場所のみ含みます。テーマ詳細は出力しません。
                   </small>
