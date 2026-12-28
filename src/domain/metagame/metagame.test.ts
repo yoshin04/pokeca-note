@@ -191,3 +191,38 @@ describe("denominators and construction coverage", () => {
     expect(comparison(e, w).groups.map((g) => g.rank)).toEqual([1, 1]);
   });
 });
+
+it("never compares a truncated boundary or treats its missing coverage as zero share", () => {
+  const e = normalize([
+    row(),
+    row({ eventId: "9000000", date: "2026-12-20" }),
+  ]).events;
+  expect(aggregate(e, { ...w, completeFrom: "2026-12-22" }).available).toBe(
+    false,
+  );
+  const c = comparison(e, { ...w, completeFrom: "2026-12-21" });
+  expect(c.current.total).toBe(1);
+  expect(c.previous.available).toBe(false);
+  expect(c.groups[0].delta).toBe(null);
+  expect(c.groups[0].previousRank).toBe(null);
+});
+
+it("does not compare a28-day period against only two observed weeks", () => {
+  const obs: Observation[] = [];
+  for (let i = 0; i < 6; i++)
+    obs.push(
+      row({
+        eventId: String(9000000 + i),
+        date: new Date(Date.parse("2026-12-27") - i * 7 * 86400000)
+          .toISOString()
+          .slice(0, 10),
+      }),
+    );
+  const x = comparison(normalize(obs).events, { ...w, from: "2026-11-30" });
+  expect(x.current.total).toBe(4);
+  expect(x.previous.total).toBe(2);
+  expect(x.currentObserved).toBe(true);
+  expect(x.previousObserved).toBe(false);
+  expect(x.groups[0].delta).toBe(null);
+  expect(x.groups[0].previousRank).toBe(null);
+});

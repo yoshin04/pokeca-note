@@ -131,3 +131,105 @@ test("late environment response cannot replace a remounted newer view", async ({
     "架空ドラパルト",
   );
 });
+
+test("a truncated boundary never becomes a complete period share", async ({
+  page,
+}) => {
+  await page.goto(base);
+  await page.evaluate((events) => {
+    const state = JSON.parse(localStorage.getItem("pokeca-demo-v1")!);
+    state.metagame_events = events;
+    localStorage.setItem("pokeca-demo-v1", JSON.stringify(state));
+  }, fictionalMetagame());
+  await page.reload();
+  await page.evaluate(async () => {
+    const url = performance
+      .getEntriesByType("resource")
+      .map((e) => e.name)
+      .find((u) => new URL(u).pathname === "/src/app/runtime.ts");
+    if (!url) throw Error("missing runtime");
+    const { services } = await import(/* @vite-ignore */ url);
+    const original = services.rpc;
+    services.rpc = async (name: string, args: Record<string, unknown>) => {
+      const v = await original(name, args);
+      return name === "metagame_snapshot"
+        ? { ...v, events: v.events.slice(0, 1), truncated: true }
+        : v;
+    };
+  });
+  await page.getByRole("button", { name: "環境", exact: true }).click();
+  const f = page.getByRole("region", { name: "環境考察" });
+  await expect(f).toContainText("集計不可（表示上限外）");
+  await expect(f.locator(".metagame-rank")).toHaveCount(0);
+  await expect(
+    f.getByRole("button", { name: "次回の練習に追加", exact: true }),
+  ).toHaveCount(0);
+});
+
+test("acknowledged practice addition survives only the list refresh failing", async ({
+  page,
+}) => {
+  await page.goto(base);
+  await page.evaluate((events) => {
+    const s = JSON.parse(localStorage.getItem("pokeca-demo-v1")!);
+    s.metagame_events = events;
+    s.practices = [
+      {
+        id: "meta-practice",
+        owner: "demo",
+        title: "架空の次回練習",
+        starts: new Date(Date.now() + 86400000).toISOString(),
+        ends: new Date(Date.now() + 90000000).toISOString(),
+        environment_id: s.settings[0].environment_id,
+      },
+    ];
+    s.participants = [{ practice_id: "meta-practice", user_id: "demo" }];
+    localStorage.setItem("pokeca-demo-v1", JSON.stringify(s));
+  }, fictionalMetagame());
+  await page.reload();
+  await page.evaluate(async () => {
+    const url = performance
+      .getEntriesByType("resource")
+      .map((e) => e.name)
+      .find((u) => new URL(u).pathname === "/src/app/runtime.ts");
+    if (!url) throw Error("missing runtime");
+    const { services } = await import(/* @vite-ignore */ url);
+    const original = services.rpc;
+    let saved = false;
+    services.rpc = async (name: string, args: Record<string, unknown>) => {
+      if (name === "my_metagame_practice_targets" && saved)
+        throw Error("fixture list refresh failed");
+      const result = await original(name, args);
+      if (name === "add_metagame_practice_target") saved = true;
+      return result;
+    };
+  });
+  await page.getByRole("button", { name: "環境", exact: true }).click();
+  const f = page.getByRole("region", { name: "環境考察" });
+  await f
+    .getByRole("button", { name: "次回の練習に追加", exact: true })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "追加する", exact: true })
+    .click();
+  await expect(f.getByRole("alert")).toContainText("追加は完了しました");
+  await expect(
+    f.getByRole("button", { name: "追加を取り消す", exact: true }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem("pokeca-demo-v1")!)
+          .metagame_practice_targets.length,
+    ),
+  ).toBe(1);
+  await f.getByRole("button", { name: "追加を取り消す", exact: true }).click();
+  expect(
+    await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem("pokeca-demo-v1")!)
+          .metagame_practice_targets.length,
+    ),
+  ).toBe(0);
+});

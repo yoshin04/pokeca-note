@@ -120,6 +120,7 @@ export function EnvironmentAnalysis({ model }: Props) {
     [notice, setNotice] = useState<{ text: string; error: boolean }>(),
     [practice, setPractice] = useState(""),
     [noteEnvironment, setNoteEnvironment] = useState("");
+  const targetRevision = useRef(0);
   const action = useRef(false),
     request = useRef<{ text: string; id: string } | undefined>(undefined),
     noteRequest = useRef<
@@ -127,6 +128,7 @@ export function EnvironmentAnalysis({ model }: Props) {
     >(undefined);
   useEffect(() => {
     let cancelled = false;
+    const revision = targetRevision.current;
     setFetching(true);
     void Promise.allSettled([
       rpc("metagame_snapshot", {}),
@@ -144,10 +146,12 @@ export function EnvironmentAnalysis({ model }: Props) {
         setFetchError(
           "環境データを取得できません。時間をおいて再読込してください。",
         );
-      if (target.status === "fulfilled" && Array.isArray(target.value)) {
-        setTargets(target.value as StoredRecord[]);
-        setTargetError("");
-      } else setTargetError("練習候補の保存状態を取得できません。");
+      if (revision === targetRevision.current) {
+        if (target.status === "fulfilled" && Array.isArray(target.value)) {
+          setTargets(target.value as StoredRecord[]);
+          setTargetError("");
+        } else setTargetError("練習候補の保存状態を取得できません。");
+      }
       setFetching(false);
     });
     return () => {
@@ -175,6 +179,10 @@ export function EnvironmentAnalysis({ model }: Props) {
     }
   }
   const events = snapshot?.events ?? [];
+  const completeFrom =
+    snapshot?.truncated && events.length
+      ? shift(events.map((e) => e.date).sort()[0], 1)
+      : undefined;
   const formats = [...new Set(events.map((e) => e.format))],
     f = formats.includes(format) ? format : (formats[0] ?? "スタンダード");
   const regs = [
@@ -200,6 +208,7 @@ export function EnvironmentAnalysis({ model }: Props) {
       .at(-1) ||
     today();
   const w: Window = {
+    completeFrom,
     from: shift(to, 1 - period),
     to,
     format: f,
@@ -248,9 +257,11 @@ export function EnvironmentAnalysis({ model }: Props) {
     snapshot?.lastFailure &&
     (!snapshot.lastSuccess || snapshot.lastFailure > snapshot.lastSuccess),
   );
-  const fact = selectedFamily
-    ? `${w.from}〜${w.to}、${f}・${r}・${c}の収集対象${data.current.total}件中、${selectedFamily}は${scoped.rows.length}件（${percent(data.current.total ? (scoped.rows.length / data.current.total) * 100 : null)}）。前期間${oldScoped.rows.length}/${data.previous.total}件との比較は${points(data.previous.total && data.current.total ? (scoped.rows.length / data.current.total) * 100 - (oldScoped.rows.length / data.previous.total) * 100 : null)}。`
-    : "比較できる結果がありません。";
+  const fact = !data.current.available
+    ? "表示上限にかかる期間のため集計・比較できません。"
+    : selectedFamily
+      ? `${w.from}〜${w.to}、${f}・${r}・${c}の収集対象${data.current.total}件中、${selectedFamily}は${scoped.rows.length}件（${percent(data.current.total ? (scoped.rows.length / data.current.total) * 100 : null)}）。${data.previous.total ? `前期間${oldScoped.rows.length}/${data.previous.total}件との比較は` : "前期間の比較データなし · "}${points(data.previousObserved && data.currentObserved ? (scoped.rows.length / data.current.total) * 100 - (oldScoped.rows.length / data.previous.total) * 100 : null)}。`
+      : "比較できる結果がありません。";
   const hypothesis =
     "収集対象の変化が対面機会に関係する可能性があります。増加理由・相性勝率・次週順位はこの集計からは分かりません。";
   const proposal =
@@ -306,24 +317,47 @@ export function EnvironmentAnalysis({ model }: Props) {
     </>
   );
   async function addTarget() {
-    await rpc("add_metagame_practice_target", {
-      target: practiceId,
-      selected_family: selectedFamily,
-      selected_variant: "",
-      starts: w.from,
-      ends: w.to,
-      format_name: f,
-      regulation_name: r,
-      coverage_name: c,
-    });
-    const next = await rpc("my_metagame_practice_targets", {});
-    setTargets(next as StoredRecord[]);
-    setNotice({ text: "練習候補に追加しました。", error: false });
+    const id = String(
+      await rpc("add_metagame_practice_target", {
+        target: practiceId,
+        selected_family: selectedFamily,
+        selected_variant: "",
+        starts: w.from,
+        ends: w.to,
+        format_name: f,
+        regulation_name: r,
+        coverage_name: c,
+      }),
+    );
+    targetRevision.current++;
+    setTargets((previous) => [
+      ...previous.filter((t) => t.id !== id),
+      {
+        id,
+        user_id: user,
+        practice_id: practiceId,
+        family: selectedFamily,
+        variant: "",
+        evidence: { ...w },
+      },
+    ]);
     setDialog("");
+    setNotice({ text: "練習候補に追加しました。", error: false });
+    try {
+      const next = await rpc("my_metagame_practice_targets", {});
+      if (!Array.isArray(next)) throw Error("invalid response");
+      setTargets(next as StoredRecord[]);
+    } catch {
+      setNotice({
+        text: "追加は完了しました。候補一覧の更新に失敗しました。再読込してください。",
+        error: true,
+      });
+    }
   }
   async function removeTarget(id: string) {
     await rpc("remove_metagame_practice_target", { target: id });
-    setTargets(targets.filter((t) => t.id !== id));
+    targetRevision.current++;
+    setTargets((previous) => previous.filter((t) => t.id !== id));
     setNotice({ text: "練習候補への追加を取り消しました。", error: false });
   }
   const practiceAction = (
@@ -379,7 +413,13 @@ export function EnvironmentAnalysis({ model }: Props) {
     to: shift(to, -7 * (weeks - i - 1)),
     from: shift(to, -7 * (weeks - i - 1) - 6),
   }));
-  const trendFamilies = aggregate(events, { ...w, from: shift(to, -41) })
+  const trendFamilies = aggregate(events, {
+    ...w,
+    from:
+      completeFrom && completeFrom > shift(to, -41)
+        ? completeFrom
+        : shift(to, -41),
+  })
     .groups.slice(0, 3)
     .map((g) => g.family);
   const enabled = series === null ? trendFamilies : series;
@@ -504,8 +544,14 @@ export function EnvironmentAnalysis({ model }: Props) {
             {f} · {r} · {c}
           </p>
           <p className="metagame-meta">
-            {w.from}〜{w.to} · <b>{data.current.total}件</b> /{" "}
-            {data.current.events.length}大会
+            {w.from}〜{w.to} ·{" "}
+            {data.current.available ? (
+              <>
+                <b>{data.current.total}件</b> / {data.current.events.length}大会
+              </>
+            ) : (
+              <b>集計不可（表示上限外）</b>
+            )}
             <br />
             最終取込成功 {time(snapshot.lastSuccess)} ·
             全大会・全入賞を網羅していません。
@@ -513,9 +559,16 @@ export function EnvironmentAnalysis({ model }: Props) {
               出典・入力データ
             </Button>
           </p>
+          {events.length > 0 &&
+            (!data.currentObserved || !data.previousObserved) && (
+              <p className="muted">
+                比較期間に観測のない週があるため、前期間差・過去順位は表示しません。
+              </p>
+            )}
           {snapshot.truncated && (
             <p role="status">
-              直近256大会だけの集計です。全履歴ではありません。
+              直近256大会までの表示です。{completeFrom}
+              より前を含む期間は集計・比較しません。最古日の途中切り出しも除外します。
             </p>
           )}
           {lastFailed && (
@@ -612,9 +665,24 @@ export function EnvironmentAnalysis({ model }: Props) {
                       </p>
                       <p>
                         前期間 {cards.before.complete.length}/
-                        {cards.before.rows.length}構築取得 · 今回{" "}
-                        {cards.now.complete.length}/{cards.now.rows.length}
-                        構築取得
+                        {cards.before.rows.length}構築取得（
+                        {percent(
+                          cards.before.rows.length
+                            ? (cards.before.complete.length /
+                                cards.before.rows.length) *
+                                100
+                            : null,
+                        )}
+                        ） · 今回 {cards.now.complete.length}/
+                        {cards.now.rows.length}構築取得（
+                        {percent(
+                          cards.now.rows.length
+                            ? (cards.now.complete.length /
+                                cards.now.rows.length) *
+                                100
+                            : null,
+                        )}
+                        ）
                       </p>
                       {!cards.now.complete.length &&
                       !cards.before.complete.length ? (
@@ -637,14 +705,17 @@ export function EnvironmentAnalysis({ model }: Props) {
                                   <td>
                                     {percent(card.previousShare)}
                                     <small>
-                                      {card.previousCount}/
-                                      {cards.before.complete.length}
+                                      {cards.before.complete.length
+                                        ? `${card.previousCount}/${cards.before.complete.length}`
+                                        : "構築未取得"}
                                     </small>
                                   </td>
                                   <td>
                                     {percent(card.share)}
                                     <small>
-                                      {card.count}/{cards.now.complete.length}
+                                      {cards.now.complete.length
+                                        ? `${card.count}/${cards.now.complete.length}`
+                                        : "構築未取得"}
                                     </small>
                                   </td>
                                   <td>{points(card.delta)}</td>
@@ -774,8 +845,9 @@ export function EnvironmentAnalysis({ model }: Props) {
                         )}
                         {!data.current.total && (
                           <p>
-                            対象期間のデータがないため、シェア・順位・差は —
-                            です。
+                            {data.current.available
+                              ? "対象期間のデータがないため、シェア・順位・差は — です。"
+                              : "表示上限外の期間を含むため、シェア・順位・差は表示しません。"}
                           </p>
                         )}
                       </section>
@@ -1018,7 +1090,14 @@ export function EnvironmentAnalysis({ model }: Props) {
                       ) : (
                         <p>凡例を選択して推移を表示してください。</p>
                       )}
-                      <details className="metagame-chart-data" open>
+                      {chartWindows.some(
+                        (cw) => aggregate(events, cw).total === 0,
+                      ) && (
+                        <p>
+                          欠損または上限外の週があります。0%として補完しません。
+                        </p>
+                      )}
+                      <details className="metagame-chart-data">
                         <summary>週別データを選ぶ</summary>
                         {chartWindows.map((cw) => {
                           const d = aggregate(events, cw);
@@ -1028,7 +1107,11 @@ export function EnvironmentAnalysis({ model }: Props) {
                                 {cw.from}〜{cw.to}
                               </b>
                               {!d.total ? (
-                                <p>欠損週（0%ではありません）</p>
+                                <p>
+                                  {d.available
+                                    ? "欠損週（0%ではありません）"
+                                    : "表示上限外（集計不可）"}
+                                </p>
                               ) : (
                                 activeSeries.map((g) => {
                                   const count =

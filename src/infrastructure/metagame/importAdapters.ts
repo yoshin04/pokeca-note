@@ -15,28 +15,39 @@ export function csvCells(input: string): string[][] {
   const rows: string[][] = [],
     row: string[] = [];
   let cell = "",
-    quoted = false;
+    state: "start" | "unquoted" | "quoted" | "closed" = "start";
+  const field = () => {
+    row.push(cell);
+    cell = "";
+    state = "start";
+  };
   for (let i = 0; i < input.length; i++) {
     const c = input[i];
-    if (c === '"') {
-      if (quoted && input[i + 1] === '"') {
-        cell += '"';
-        i++;
-      } else if (!quoted && cell) throw Error("CSVの引用符が不正です");
-      else quoted = !quoted;
-    } else if (c === "," && !quoted) {
-      row.push(cell);
-      cell = "";
-    } else if ((c === "\n" || c === "\r") && !quoted) {
+    if (state === "quoted") {
+      if (c === '"') {
+        if (input[i + 1] === '"') {
+          cell += '"';
+          i++;
+        } else state = "closed";
+      } else cell += c;
+    } else if (c === ",") field();
+    else if (c === "\n" || c === "\r") {
       if (c === "\r" && input[i + 1] === "\n") i++;
-      row.push(cell);
+      field();
       if (row.some(Boolean)) rows.push([...row]);
       row.length = 0;
-      cell = "";
-    } else cell += c;
+    } else if (c === '"') {
+      if (state !== "start") throw Error("CSVの引用符が不正です");
+      state = "quoted";
+    } else {
+      if (state === "closed")
+        throw Error("CSVの引用符の後に不正な文字があります");
+      cell += c;
+      state = "unquoted";
+    }
   }
-  if (quoted) throw Error("CSVの引用符が閉じていません");
-  row.push(cell);
+  if (state === "quoted") throw Error("CSVの引用符が閉じていません");
+  field();
   if (row.some(Boolean)) rows.push(row);
   return rows;
 }

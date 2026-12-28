@@ -59,4 +59,10 @@ select throws_ok($$select *from metagame_events$$,'42501','permission denied for
 select throws_ok($$select metagame_snapshot()$$,'42501','permission denied for function metagame_snapshot','anonymous snapshot is denied');
 reset role;
 select is((select count(*)from documents),0::bigint,'result analytics did not create or change member studies');
+insert into metagame_events(event_id,data)select '980000'||lpad(i::text,4,'0'),jsonb_set(jsonb_set(pg_temp.batch()->0,'{eventId}',to_jsonb('980000'||lpad(i::text,4,'0'))),'{date}','"1999-01-01"')from generate_series(1,257)i;
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"af100000-0000-4000-8000-000000000002","session_id":"af100000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+select is((metagame_snapshot()->>'truncated')::boolean,true,'bounded snapshot explicitly reports truncation');
+select is(jsonb_array_length(metagame_snapshot()->'events'),256,'bounded snapshot has a hard event count cap');
+reset role;
 select *from finish();rollback;

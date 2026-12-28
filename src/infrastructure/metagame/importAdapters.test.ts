@@ -57,3 +57,29 @@ it("rejects malformed CSV, missing columns and malformed cards instead of partia
 });
 it("never enables scheduled source fetching from robots or personal-use assumptions", () =>
   expect(providers.every((p) => p.automatic === false)).toBe(true));
+
+it("rejects characters after closed quotes before rank/event values can change", () => {
+  for (const suffix of ["0", "x", " ", ";"])
+    expect(() => csvCells('"1"' + suffix + ",tail")).toThrow();
+  expect(() => csvAdapter.parse(csv([line]).replace('"1"', '"1"0'))).toThrow();
+  expect(() =>
+    csvAdapter.parse(csv([line]).replace('"1170207"', '"1170207"5')),
+  ).toThrow();
+});
+it("accepts quoted commas, escaped quotes, CRLF, quoted newlines and EOF", () => {
+  expect(csvCells('"a,b","say ""hello"""\r\n"line\nbreak",tail')).toEqual([
+    ["a,b", 'say "hello"'],
+    ["line\nbreak", "tail"],
+  ]);
+  expect(csvCells('"last"')).toEqual([["last"]]);
+  expect(csvCells('"a\r\nb",c\r\n')).toEqual([["a\r\nb", "c"]]);
+  const data = [...line];
+  data[14] = JSON.stringify(
+    [{ cardId: "a", name: "fixture card", count: 60 }],
+    null,
+    2,
+  );
+  expect(
+    csvAdapter.parse(csv([data])).events[0].results[0].cards![0].count,
+  ).toBe(60);
+});

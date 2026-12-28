@@ -22,6 +22,7 @@ export type Observation = Omit<Event, "results"> &
   Omit<Result, "sources"> &
   Source & { recordKind?: string };
 export type Window = {
+  completeFrom?: string;
   from: string;
   to: string;
   format: string;
@@ -34,7 +35,7 @@ const text = (v: unknown, max = 160) => {
     typeof v !== "string" ||
     !v.trim() ||
     v.length > max ||
-    Array.from(v).some(c=>c.charCodeAt(0)<32)
+    Array.from(v).some((c) => c.charCodeAt(0) < 32)
   )
     throw Error("文字項目が空か長すぎます");
   return v.trim();
@@ -209,14 +210,17 @@ export function aggregate(
   family?: string,
   variant?: string,
 ) {
-  const selected = events.filter(
-    (e) =>
-      e.date >= w.from &&
-      e.date <= w.to &&
-      e.format === w.format &&
-      e.regulation === w.regulation &&
-      e.coverage === w.coverage,
-  );
+  const available = !w.completeFrom || w.from >= w.completeFrom;
+  const selected = available
+    ? events.filter(
+        (e) =>
+          e.date >= w.from &&
+          e.date <= w.to &&
+          e.format === w.format &&
+          e.regulation === w.regulation &&
+          e.coverage === w.coverage,
+      )
+    : [];
   const all = selected.flatMap((e) =>
     e.results.map((r) => ({ ...r, eventId: e.eventId, date: e.date })),
   );
@@ -236,6 +240,7 @@ export function aggregate(
     })
     .sort((a, b) => b.count - a.count || a.family.localeCompare(b.family));
   return {
+    available,
     events: selected,
     all,
     rows,
@@ -244,21 +249,45 @@ export function aggregate(
     complete: rows.filter((r) => r.cards !== null),
   };
 }
+export function hasWeeklyObservations(events: Event[], w: Window): boolean {
+  for (
+    let from = w.from;
+    from <= w.to;
+    from = new Date(Date.parse(from) + 7 * 86400000).toISOString().slice(0, 10)
+  ) {
+    const to = new Date(
+      Math.min(Date.parse(w.to), Date.parse(from) + 6 * 86400000),
+    )
+      .toISOString()
+      .slice(0, 10);
+    const sample = aggregate(events, { ...w, from, to });
+    if (!sample.available || !sample.total) return false;
+  }
+  return true;
+}
 export function comparison(events: Event[], w: Window) {
   const current = aggregate(events, w),
     previous = aggregate(events, previousWindow(w));
+  const currentObserved = hasWeeklyObservations(events, w),
+    previousObserved = hasWeeklyObservations(events, previousWindow(w));
   return {
     current,
     previous,
+    currentObserved,
+    previousObserved,
     groups: current.groups.map((g) => {
       const old = previous.groups.find((p) => p.family === g.family);
       return {
         ...g,
         rank: 1 + current.groups.filter((x) => x.count > g.count).length,
-        previousRank: old
-          ? 1 + previous.groups.filter((x) => x.count > old.count).length
-          : null,
-        delta: previous.total ? g.share! - (old?.share ?? 0) : null,
+        previousRank:
+          old && currentObserved && previousObserved
+            ? 1 + previous.groups.filter((x) => x.count > old.count).length
+            : null,
+        delta:
+          currentObserved && previousObserved
+            ? g.share! - (old?.share ?? 0)
+            : null,
         reference:
           current.total < referenceThresholds.denominator ||
           g.count < referenceThresholds.family,
@@ -274,6 +303,9 @@ export function adoption(
 ) {
   const now = aggregate(events, w, family, variant),
     before = aggregate(events, previousWindow(w), family, variant);
+  const periodsObserved =
+    hasWeeklyObservations(events, w) &&
+    hasWeeklyObservations(events, previousWindow(w));
   const ids = [
     ...new Set(
       [...now.complete, ...before.complete].flatMap((r) =>
@@ -305,7 +337,7 @@ export function adoption(
             ? (p / before.complete.length) * 100
             : null,
           delta:
-            now.complete.length && before.complete.length
+            now.complete.length && before.complete.length && periodsObserved
               ? (n / now.complete.length) * 100 -
                 (p / before.complete.length) * 100
               : null,

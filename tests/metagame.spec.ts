@@ -55,10 +55,22 @@ for (const width of [320, 375, 430, 1440])
     await seed(page);
     const feature = page.getByRole("region", { name: "環境考察" });
     await expect(feature).toContainText("16件");
+    await feature.getByRole("button", { name: "28日間", exact: true }).click();
+    await expect(feature).toContainText("64件");
+    await expect(feature).toContainText("観測のない週");
+    await expect(
+      feature.getByRole("button", { name: "次回の練習に追加", exact: true }),
+    ).toHaveCount(0);
+    await feature.getByRole("button", { name: "7日間", exact: true }).click();
+
     await expect(feature).toContainText("参考");
     await expect(
       feature.getByRole("button", { name: "次回の練習に追加", exact: true }),
     ).toHaveCount(1);
+    await page.screenshot({
+      path: `/tmp/pokeca-item153-overview-${width}.png`,
+      fullPage: true,
+    });
     const ranking = await page.locator(".metagame-ranking").boundingBox(),
       next = await page.locator(".metagame-next").boundingBox();
     if (width < 1100) expect(next!.y).toBeLessThan(ranking!.y);
@@ -106,6 +118,15 @@ for (const width of [320, 375, 430, 1440])
       .click();
     await expect(page.locator(".metagame-chart")).toBeVisible();
     await chooseSelect(feature.getByLabel("推移の期間", { exact: true }), "4");
+    await page.screenshot({
+      path: `/tmp/pokeca-item153-trend-${width}.png`,
+      fullPage: true,
+    });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
     const point = page.locator(".metagame-chart [role=button]").first();
     await point.focus();
     await point.press("Enter");
@@ -218,6 +239,43 @@ test("admin CSV import keeps last successful result on conflict and can retry sa
     .getByRole("button", { name: "確認した結果を取り込む", exact: true })
     .click();
   await expect(page.locator(".metagame-rank")).toContainText("CSV系統");
+  const successful = await page.evaluate(() =>
+    JSON.stringify(
+      JSON.parse(localStorage.getItem("pokeca-demo-v1")!).metagame_events,
+    ),
+  );
+  const successfulRuns = await page.evaluate(
+    () =>
+      JSON.parse(localStorage.getItem("pokeca-demo-v1")!).metagame_imports
+        .length,
+  );
+  for (const malformed of [
+    csv.replace(",1,fictional-a", ',"1"0,fictional-a'),
+    csv.replace(",1170207,", ',"1170207"5,'),
+  ]) {
+    await f.getByLabel("CSVデータ").fill(malformed);
+    await f
+      .getByRole("button", { name: "確認した結果を取り込む", exact: true })
+      .click();
+    await expect(f.getByRole("alert")).toContainText(
+      "CSVの引用符の後に不正な文字",
+    );
+    expect(
+      await page.evaluate(() =>
+        JSON.stringify(
+          JSON.parse(localStorage.getItem("pokeca-demo-v1")!).metagame_events,
+        ),
+      ),
+    ).toBe(successful);
+    expect(
+      await page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("pokeca-demo-v1")!).metagame_imports
+            .length,
+      ),
+    ).toBe(successfulRuns);
+    await expect(f.getByLabel("CSVデータ")).toHaveValue(malformed);
+  }
   await f
     .getByLabel("CSVデータ")
     .fill(csv.replace("fictional-a", "conflicting-deck"));
