@@ -262,7 +262,10 @@ export async function collect(
       b.event.date.localeCompare(a.event.date),
   );
   if (records.length > 40) {
-    failures.push({ url: sources.book.feed, reason: "event_limit" });
+    failures.push({
+      reason: "event_limit",
+      omittedEvents: records.length - 40,
+    });
     records = records.slice(0, 40);
   }
   let cards = 0;

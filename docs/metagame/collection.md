@@ -75,3 +75,11 @@ rollbackは先に自動変数/API実行を停止し、新main/CI/guardでUI停�
 UI担当事前設計: 管理者「データ更新」1パネル、状態/成功日時/例外を先にし、設定/URL/CSVは開閉欄。取得/登録、登録/既登録/要確認/未取得を区別。選択大会だけ明示登録、未取得カードは不採用0にしない。失敗時も成功値/URL/候補/選択を保持、会員へ管理metadataを漏らさない。SP単列/PC2列、主要48px目安、長名/URL、keyboard/focus/戻るを確認する。
 
 最終head/CI/技術・UI独立review/guard previewと実見はPRと作業報告へ記録。本番実取得・実会員認証通し・物理OS/実支援技術・無料枠残量は今回未検証。架空UIやserver隔離試験を本番稼働成功と称しない。
+
+## 初回運用で確認したcanonicalと上限
+
+初回実取得は40大会/640結果（2026-12-26〜27）を登録し、book feedの301と40大会上限を「一部完了」と記録した。`https://pokecabook.com/feed/` の公開Locationは同じHTTPS/hostの `/feed`。以後は固定canonical `https://pokecabook.com/feed` を直接要求し、任意redirect追従や拒否回避は行わない。旧末尾slash URLは履歴の再予約元を識別するためにだけ認識し、discoveryは固定canonicalを使う。
+
+40大会を超えた場合はglobalな `event_limit` と未処理大会数 `omittedEvents` を履歴へ残し、特定providerの失敗と誤認させない。次回は既登録IDより未収集IDを優先するため、常に同じ先頭40大会を処理する方式ではない。隔離回帰で60大会→初回40→再走査で新20（計60）を確認した。直近3日前までの再走査、記事/bytes/日次request上限があるため、全大会回収や期間を越えた遅延掲載の回収は保証せず、未収集を0件や全件取得と扱わない。
+
+Pagesの初回API503は実project互換日2026-12-19とbundle監査日2026-12-28の不一致だった。[Workers Request](https://developers.cloudflare.com/workers/runtime-apis/request/) は `redirect: "error"` の既定対応を2026-12-22以降としている。production/preview互換日を2026-12-28へ揃え、他binding/設定不変を照合して同mainをguard再配信し、実APIの権限拒否を確認した。将来の配信でもbundle監査と実runtime互換日の一致を確認し、redirect拒否を緩めて対処しない。

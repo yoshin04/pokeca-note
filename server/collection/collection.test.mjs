@@ -404,7 +404,7 @@ test("retry of failed discovery re-fetches only that source feed, then candidate
       fetchPage: async (url) => {
         hit.push(url);
         if (url.endsWith("robots.txt")) return "User-agent: *\nAllow: /";
-        if (url.endsWith("feed/"))
+        if (/\/feed\/?$/.test(url))
           return `<rss><item><title>シティリーグ</title><link>${root}</link><pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate></item></rss>`;
         return article();
       },
@@ -495,7 +495,7 @@ test("scheduled entry processes discovery and a queued URL with a bounded number
         await consume();
         return url.endsWith("robots.txt")
           ? "User-agent: *\nAllow: /"
-          : url.endsWith("feed/")
+          : /\/feed\/?$/.test(url)
             ? `<rss><item><title>シティリーグ</title><link>${root}</link><pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate></item></rss>`
             : article();
       },
@@ -504,4 +504,73 @@ test("scheduled entry processes discovery and a queued URL with a bounded number
   assert.equal(claims, 3);
   assert.equal(stores, 2);
   assert.equal(answer.runs.length, 3);
+});
+
+test("book discovery uses its fixed slashless canonical feed without following redirects", async () => {
+  assert.equal(sourceURL("https://pokecabook.com/feed", "feed").source, "book");
+  assert.equal(
+    sourceURL("https://pokecabook.com/feed/", "feed").source,
+    "book",
+  ); // Historical failure reference only.
+  assert.throws(() => sourceURL("https://pokekameshi.com/feed", "feed"));
+  const requested = [];
+  await collect(
+    { kind: "daily", knownEventIds: [], recentPages: [] },
+    {
+      now: Date.parse("2026-12-28"),
+      pause: async () => {},
+      consume: async () => {},
+      fetchPage: async (url) => {
+        requested.push(url);
+        return url.endsWith("robots.txt")
+          ? "User-agent: *\nAllow: /"
+          : "<rss><channel/></rss>";
+      },
+    },
+  );
+  assert(requested.includes("https://pokecabook.com/feed"));
+  assert(!requested.includes("https://pokecabook.com/feed/"));
+});
+test("forty-event cap progresses to unseen events on rescan and reports omitted scope", async () => {
+  const many = (offset) =>
+    `<article><h1>シティリーグ12/27</h1><div class="entry-content">${Array.from({ length: 30 }, (_, i) => article({ event: String(7100000 + offset + i) }).match(/<div class="entry-content">([\s\S]*)<\/div><\/article>/)[1]).join("")}</div></article>`;
+  const body = [many(0), many(30)];
+  const fetchPage = async (url) =>
+    url.endsWith("robots.txt")
+      ? "User-agent: *\nAllow: /"
+      : /\/feed\/?$/.test(url)
+        ? url.includes("pokecabook")
+          ? "<rss><channel/></rss>"
+          : `<rss><item><title>シティリーグ</title><link>${root}</link><pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate></item><item><title>シティリーグ</title><link>https://pokekameshi.com/cityleague20261226/</link><pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate></item></rss>`
+        : body[url === root ? 0 : 1];
+  const deps = {
+    now: Date.parse("2026-12-28"),
+    pause: async () => {},
+    consume: async () => {},
+    fetchPage,
+  };
+  const first = await collect(
+    { kind: "daily", knownEventIds: [], recentPages: [] },
+    deps,
+  );
+  assert.equal(first.records.length, 40);
+  assert(first.records.every((r) => !r.issues.length));
+  assert(
+    first.failures.some(
+      (f) => f.reason === "event_limit" && f.omittedEvents === 20 && !f.url,
+    ),
+  );
+  const known = first.records.map((r) => r.event.eventId),
+    next = await collect(
+      { kind: "daily", knownEventIds: known, recentPages: [] },
+      deps,
+    );
+  assert.equal(
+    next.records.filter((r) => !known.includes(r.event.eventId)).length,
+    20,
+  );
+  assert.equal(
+    new Set([...known, ...next.records.map((r) => r.event.eventId)]).size,
+    60,
+  );
 });
