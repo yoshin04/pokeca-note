@@ -85,7 +85,10 @@ begin
  if intent not in('draft','publish','update') then raise exception '保存操作が無効です';end if;
  if intent='draft' and d.publication_state='published' then raise exception '公開した座学は下書きに戻せません';end if;
  -- An acknowledged publication retry must not create another share or another document.
- if request is not null and d.last_save_request=request then return d;end if;
+ if request is not null and d.last_save_request=request then
+  delete from study_pending_uploads where document_id=target and path in(select distinct v#>>'{attrs,src}'from jsonb_path_query(d.body,'strict $.** ? (@.type == "image")')v);
+  return d;
+ end if;
  if intent='publish' and d.publication_state='published' then raise exception '公開済みの座学は変更を保存してください';end if;
  if intent='update' and d.publication_state<>'published' then raise exception '下書き保存または公開を選んでください';end if;
  next_state:=case when intent='draft' then 'draft' else 'published' end;

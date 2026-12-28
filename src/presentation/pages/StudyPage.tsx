@@ -950,9 +950,6 @@ function StudyContent({
         ref={publishDialog}
         aria-labelledby="publish-study-heading"
         aria-describedby="publish-study-audience"
-        onKeyDown={(event) => {
-          if (event.key === "Enter") event.preventDefault();
-        }}
       >
         <h2 id="publish-study-heading">
           {corePublisher
@@ -987,64 +984,67 @@ function StudyContent({
       </dialog>
       {selected && page === "study-detail" && (
         <>
-          {selected.owner === user && !selected.snapshot && (
-            <section>
-              <details className="study-sharing">
-                <summary>練習回へ座学を共有</summary>
-                <Form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const f = form(e);
-                    void run(async () => {
-                      await shareSnapshot(selected, String(f.practice));
-                      await message();
-                    });
-                  }}
-                >
-                  <SelectControl name="practice" required>
-                    {rows("practices")
-                      .filter((p) =>
-                        rows("participants").some(
-                          (r) => r.practice_id === p.id && r.user_id === user,
-                        ),
-                      )
-                      .map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {str(p, "title")}
-                        </option>
-                      ))}
-                  </SelectControl>
-                  <p>
-                    座学の原本の本文・添付画像と、この回でのコメントを参加者が閲覧できます。今後保存する編集も反映されます。
-                  </p>
-                  <Button type="submit">座学を参加者に共有</Button>
-                </Form>
-                {rows("practice_studies")
-                  .filter((r) => r.document_id === selected.id)
-                  .map((r) => (
-                    <p key={r.id}>
-                      {str(
-                        rows("practices").find((p) => p.id === r.practice_id),
-                        "title",
-                      )}
-                      <Button
-                        onClick={() =>
-                          void run(async () => {
-                            await rpc("unshare_study_reference", {
-                              source: selected.id,
-                              target: r.practice_id,
-                            });
-                            await message();
-                          })
-                        }
-                      >
-                        この回の共有を解除（原本は残す）
-                      </Button>
+          {selected.owner === user &&
+            !selected.snapshot &&
+            selected.publication_state !== "draft" &&
+            selected.published !== false && (
+              <section>
+                <details className="study-sharing">
+                  <summary>練習回へ座学を共有</summary>
+                  <Form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const f = form(e);
+                      void run(async () => {
+                        await shareSnapshot(selected, String(f.practice));
+                        await message();
+                      });
+                    }}
+                  >
+                    <SelectControl name="practice" required>
+                      {rows("practices")
+                        .filter((p) =>
+                          rows("participants").some(
+                            (r) => r.practice_id === p.id && r.user_id === user,
+                          ),
+                        )
+                        .map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {str(p, "title")}
+                          </option>
+                        ))}
+                    </SelectControl>
+                    <p>
+                      座学の原本の本文・添付画像と、この回でのコメントを参加者が閲覧できます。今後保存する編集も反映されます。
                     </p>
-                  ))}
-              </details>
-            </section>
-          )}
+                    <Button type="submit">座学を参加者に共有</Button>
+                  </Form>
+                  {rows("practice_studies")
+                    .filter((r) => r.document_id === selected.id)
+                    .map((r) => (
+                      <p key={r.id}>
+                        {str(
+                          rows("practices").find((p) => p.id === r.practice_id),
+                          "title",
+                        )}
+                        <Button
+                          onClick={() =>
+                            void run(async () => {
+                              await rpc("unshare_study_reference", {
+                                source: selected.id,
+                                target: r.practice_id,
+                              });
+                              await message();
+                            })
+                          }
+                        >
+                          この回の共有を解除（原本は残す）
+                        </Button>
+                      </p>
+                    ))}
+                </details>
+              </section>
+            )}
           <section>
             <h2>対面のデッキ種類</h2>
             {[

@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { revealControl } from "./reveal-control";
 import { chooseSelect } from "./choose-select";
-const base = process.env.POKECA_UI_URL || "http://127.0.0.1:5225";
+const base = process.env.POKECA_UI_URL || "http://127.0.0.1:5187";
 for (const width of [320, 375, 430, 1440])
   test(`explicit draft, publication confirmation and irreversible editing ${width}`, async ({
     page,
@@ -57,7 +57,10 @@ for (const width of [320, 375, 430, 1440])
       path: `/tmp/pokeca-item146-confirm-${width}.png`,
       fullPage: true,
     });
-    await confirmation.getByRole("button", { name: "キャンセル" }).click();
+    await confirmation
+      .getByRole("button", { name: "キャンセル" })
+      .press("Enter");
+    await expect(confirmation).not.toBeVisible();
     expect(
       await page.evaluate(
         () =>
@@ -108,6 +111,7 @@ for (const width of [320, 375, 430, 1440])
 test("guest selects one attended round and cannot publish without it", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(base);
   await page.evaluate(() => {
     const state = JSON.parse(localStorage.getItem("pokeca-demo-v1")!);
@@ -153,6 +157,10 @@ test("guest selects one attended round and cannot publish without it", async ({
   await page.getByRole("button", { name: "練習会に共有", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("共有先：参加中の架空練習会");
+  await page.screenshot({
+    path: "/tmp/pokeca-item146-guest-confirm-375.png",
+    fullPage: true,
+  });
   await dialog
     .getByRole("button", { name: "練習会に共有", exact: true })
     .click();
