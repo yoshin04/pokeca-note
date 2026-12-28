@@ -1,5 +1,4 @@
 import { useLayoutEffect, useState } from "react";
-import { typeLabel } from "./deckViewModel";
 import type { StoredRecord } from "../../../application/records/stored-record";
 import type { PokemonChoice } from "../../../domain/decks/representative-pokemon";
 import {
