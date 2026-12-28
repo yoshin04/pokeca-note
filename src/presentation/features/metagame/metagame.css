@@ -240,3 +240,59 @@
     order: 0;
   }
 }
+.collection-panel {
+  margin: 12px 0;
+}
+.collection-panel small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.collection-review {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0;
+}
+.collection-row {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.collection-row label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+}
+.collection-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.collection-detail {
+  min-width: 0;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.collection-panel summary {
+  min-height: 48px;
+  align-content: center;
+  cursor: pointer;
+}
+.collection-confirm {
+  border-top: 1px solid var(--border);
+  padding: 12px 0;
+}
+@media (min-width: 1100px) {
+  .collection-review.has-detail {
+    grid-template-columns: minmax(240px, 1fr) minmax(0, 1.5fr);
+  }
+  .collection-detail {
+    border-top: 0;
+    border-left: 1px solid var(--border);
+    padding: 0 0 0 16px;
+  }
+}
+@media (max-width: 600px) {
+  .collection-review.has-detail .collection-candidates {
+    display: none;
+  }
+}

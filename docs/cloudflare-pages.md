@@ -90,3 +90,7 @@ HTTPS の `/`、`/auth/callback`、hash route、招待 URL、静的 assets を�
 問題発生時は Cloudflare Dashboard → Workers & Pages → 対象 project → Deployments から保持中の既知の正常 production deployment へ Rollback します。初回で正常版がなければ修正した静的成果物を再ビルド・監査して同じ専用 project へ配信します。DB/RLS/メンバーを巻き戻す必要はありません。認証の不具合なら記録した以前の Site URL/allowlist へ限定的に戻します。保持期間を過ぎた deployment へは rollback できないため、Git commit と再ビルド手順を記録します。
 
 一次資料：[Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)・[Pages limits](https://developers.cloudflare.com/pages/platform/limits/)・[Rollback](https://developers.cloudflare.com/pages/configuration/rollbacks/)・[Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)・[Google provider](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)。確認日：2026-12-19。
+
+## item155の未配信拡張
+
+日次の重い解析は公開repo標準Actionsへ分け、Pages Functionsは `/api/metagame/collection` のadmin controlだけ。現在の本番へは未配信で、有効化は別承認。`build:collection` がFunctions bundleとAPI限定route/秘密非同梱を検査し、production guardでも実行する。`_routes.json` で静的pathをFunctions対象にせず、架空demoは全Functionsを除外する。旧「Functionsを作らない」は初回静的配信の範囲を指す。新運用/無料枠の制約は [collection.md](metagame/collection.md) を参照。

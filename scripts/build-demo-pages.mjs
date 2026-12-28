@@ -38,6 +38,10 @@ writeFileSync(
   Cache-Control: no-store
 `,
 );
+writeFileSync(
+  "dist-demo/_routes.json",
+  JSON.stringify({ version: 1, include: ["/*"], exclude: ["/*"] }),
+);
 const walk = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory()
@@ -46,7 +50,7 @@ const walk = (dir) =>
   );
 for (const file of walk("dist-demo")) {
   if (
-    !/^dist-demo\/(?:index\.html|_headers|_redirects|assets\/[A-Za-z0-9_-]+\.(?:js|css))$/.test(
+    !/^dist-demo\/(?:index\.html|_headers|_redirects|_routes\.json|assets\/[A-Za-z0-9_-]+\.(?:js|css))$/.test(
       file,
     )
   )

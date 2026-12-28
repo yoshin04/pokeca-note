@@ -15,9 +15,21 @@ try {
   walk("dist");
   if (!files.includes("dist/index.html") || files.length > 20000)
     throw Error("Invalid Pages output");
+  const routes = JSON.parse(readFileSync("dist/_routes.json", "utf8"));
+  if (
+    JSON.stringify(routes) !==
+    JSON.stringify({
+      version: 1,
+      include: ["/api/metagame/collection"],
+      exclude: [],
+    })
+  )
+    throw Error(
+      "Collection API route must be exact; static assets must not invoke Functions",
+    );
   for (const path of files) {
     if (
-      !/^dist\/(?:index\.html|_headers|_redirects|assets\/[A-Za-z0-9_-]+\.(?:js|css))$/.test(
+      !/^dist\/(?:index\.html|_headers|_redirects|_routes\.json|assets\/[A-Za-z0-9_-]+\.(?:js|css))$/.test(
         path,
       )
     )

@@ -58,6 +58,10 @@ test("offline review demo ignores cloud env and forbids all connection destinati
     assert.ok(assets.includes("review-demo-own"));
     const headers = readFileSync(resolve(dir, "dist-demo/_headers"), "utf8");
     assert.ok(headers.includes("connect-src 'none'"));
+    assert.deepEqual(
+      JSON.parse(readFileSync(resolve(dir, "dist-demo/_routes.json"), "utf8")),
+      { version: 1, include: ["/*"], exclude: ["/*"] },
+    );
     assert.ok(headers.includes("Referrer-Policy: no-referrer"));
   } finally {
     rmSync(dir, { recursive: true, force: true });

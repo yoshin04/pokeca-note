@@ -57,6 +57,7 @@ export type CalendarInput =
   };
 export interface AppServices
   extends Repository, Authentication, StudyNotificationReader {
+  collection: import("../domain/metagame/collection").CollectionClient;
   parseMetagameCSV(input: string): {
     events: import("../domain/metagame/metagame").Event[];
     excluded: number;

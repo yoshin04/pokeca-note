@@ -252,7 +252,8 @@ test("admin CSV import keeps last successful result on conflict and can retry sa
 }) => {
   await seed(page, "empty");
   const f = page.getByRole("region", { name: "環境考察" });
-  await f.getByText("取込・履歴（管理者）", { exact: true }).click();
+  await f.getByText("データ更新（管理者）", { exact: true }).click();
+  await f.getByText("CSVによる保守取込（通常は不要）", { exact: true }).click();
   const header =
     "record_kind,event_id,event_date,event_title,format,regulation,coverage,result_key,rank,official_deck_id,family,variant,raw_classification,source_url,cards";
   const date = new Date(Date.now() - 86400000).toISOString().slice(0, 10);

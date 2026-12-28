@@ -1,3 +1,4 @@
+import { CollectionPanel } from "./CollectionPanel";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   aggregate,
@@ -132,6 +133,7 @@ export function EnvironmentAnalysis({ model }: Props) {
     [series, setSeries] = useState<string[] | null>(null),
     [scope, setScope] = useState("all"),
     [point, setPoint] = useState("");
+  const [collectionOpen, setCollectionOpen] = useState(false);
   const [dialog, setDialog] = useState(""),
     [csv, setCSV] = useState(""),
     [busy, setBusy] = useState(false),
@@ -599,7 +601,7 @@ export function EnvironmentAnalysis({ model }: Props) {
             <p>
               {lastFailed
                 ? "データを準備できませんでした。管理者が取込内容を確認してください。"
-                : "まだ入賞結果がありません。管理者のCSV/手動取込後に表示します。"}
+                : "まだ入賞結果がありません。データ登録後に表示します。"}
             </p>
           ) : (
             <>
@@ -1189,73 +1191,83 @@ export function EnvironmentAnalysis({ model }: Props) {
         </>
       )}
       {role === "admin" && (
-        <details className="metagame-admin">
-          <summary>取込・履歴（管理者）</summary>
-          <p>
-            サイト自動取得は利用条件未確認のため無効です。手動/CSVだけ。個人利用やrobots許可を転載・大量取得の許諾と見なしません。
-          </p>
-          <p>
-            選手名・記事本文・紹介枠を入れず、公式eventID＋結果識別を揃えてください。cardsは60枚のJSON配列、未取得は空欄。
-          </p>
+        <details
+          className="metagame-admin"
+          onToggle={(e) => setCollectionOpen(e.currentTarget.open)}
+        >
+          <summary>データ更新（管理者）</summary>
+          <CollectionPanel
+            active={collectionOpen}
+            onRegistered={() => setReload((n) => n + 1)}
+          />
           <details>
-            <summary>CSVひな形</summary>
-            <pre>{services.metagameCSVTemplate}</pre>
-          </details>
-          <Form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void perform(async () => {
-                const batch = services.parseMetagameCSV(csv);
-                if (!request.current || request.current.text !== csv)
-                  request.current = { text: csv, id: services.localId() };
-                const result = (await rpc("import_metagame", {
-                  request_key: request.current.id,
-                  payload: batch.events,
-                })) as { status: string; errorCode?: string };
-                if (result.status !== "success") {
+            <summary>CSVによる保守取込（通常は不要）</summary>
+            <p>
+              通常は自動更新またはURLから取得します。CSVは既存データの保守用です。
+            </p>
+            <p>
+              選手名・記事本文・紹介枠を入れず、公式eventID＋結果識別を揃えてください。cardsは60枚のJSON配列、未取得は空欄。
+            </p>
+            <details>
+              <summary>CSVひな形</summary>
+              <pre>{services.metagameCSVTemplate}</pre>
+            </details>
+            <Form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void perform(async () => {
+                  const batch = services.parseMetagameCSV(csv);
+                  if (!request.current || request.current.text !== csv)
+                    request.current = { text: csv, id: services.localId() };
+                  const result = (await rpc("import_metagame", {
+                    request_key: request.current.id,
+                    payload: batch.events,
+                  })) as { status: string; errorCode?: string };
+                  if (result.status !== "success") {
+                    request.current = undefined;
+                    setReload((n) => n + 1);
+                    throw Error(
+                      result.errorCode === "40001"
+                        ? "既存結果と一致しないため反映しませんでした。結果識別・分類・構築を確認してください。"
+                        : "取込に失敗しました。入力を保持しています。",
+                    );
+                  }
                   request.current = undefined;
+                  setNotice({
+                    text: `取込を完了しました。記事紹介${batch.excluded}行は除外しました。`,
+                    error: false,
+                  });
                   setReload((n) => n + 1);
-                  throw Error(
-                    result.errorCode === "40001"
-                      ? "既存結果と一致しないため反映しませんでした。結果識別・分類・構築を確認してください。"
-                      : "取込に失敗しました。入力を保持しています。",
-                  );
-                }
-                request.current = undefined;
-                setNotice({
-                  text: `取込を完了しました。記事紹介${batch.excluded}行は除外しました。`,
-                  error: false,
                 });
-                setReload((n) => n + 1);
-              });
-            }}
-          >
-            <label>
-              CSVデータ
-              <Textarea
-                value={csv}
-                onChange={(e) => setCSV(e.target.value)}
-                rows={7}
-                required
-                disabled={busy}
-              />
-            </label>
-            <Button type="submit" variant="primary" disabled={busy}>
-              {busy ? "取込中…" : "確認した結果を取り込む"}
-            </Button>
-          </Form>
-          {snapshot?.history.length ? (
-            <ul>
-              {snapshot.history.map((h) => (
-                <li key={h.id}>
-                  {time(h.created_at)} ·{" "}
-                  {h.status === "success" ? "成功" : "失敗（最終成功を保持）"}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>取込履歴はありません。</p>
-          )}
+              }}
+            >
+              <label>
+                CSVデータ
+                <Textarea
+                  value={csv}
+                  onChange={(e) => setCSV(e.target.value)}
+                  rows={7}
+                  required
+                  disabled={busy}
+                />
+              </label>
+              <Button type="submit" variant="primary" disabled={busy}>
+                {busy ? "取込中…" : "確認した結果を取り込む"}
+              </Button>
+            </Form>
+            {snapshot?.history.length ? (
+              <ul>
+                {snapshot.history.map((h) => (
+                  <li key={h.id}>
+                    {time(h.created_at)} ·{" "}
+                    {h.status === "success" ? "成功" : "失敗（最終成功を保持）"}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>取込履歴はありません。</p>
+            )}
+          </details>
         </details>
       )}
       {dialog && (
