@@ -285,3 +285,40 @@ for (const width of [320, 375, 430, 1440, 1920])
       page.getByLabel("キーワード・タグ", { exact: true }),
     ).toHaveValue("");
   });
+for (const current of ["invalid", "", "standard", "all"])
+  test(`practice format survives study normalization and reload: ${current || "empty"}`, async ({
+    page,
+  }) => {
+    const token = Array.from(
+      new TextEncoder().encode(
+        JSON.stringify({ format: "エクストラ", env: "retired" }),
+      ),
+      (x) => x.toString(16).padStart(2, "0"),
+    ).join("");
+    await page.goto(
+      base +
+        "/?practiceFormat=" +
+        current +
+        "&library=" +
+        token +
+        "#/practices",
+    );
+    const format = page.getByRole("combobox", {
+      name: "形式で絞り込み",
+      exact: true,
+    });
+    const expected =
+      current === "standard"
+        ? "スタンダード"
+        : current === "all"
+          ? "すべて"
+          : "エクストラ";
+    await expect(format).toContainText(expected);
+    await page
+      .getByRole("button", { name: "座学ライブラリ", exact: true })
+      .click();
+    await expect(page.locator(".library-toolbar")).toBeVisible();
+    await page.getByRole("button", { name: "練習", exact: true }).click();
+    await page.reload();
+    await expect(format).toContainText(expected);
+  });

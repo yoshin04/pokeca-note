@@ -66,9 +66,10 @@ export function normalizeStudyFilterURL(input: URL) {
   const url = new URL(input),
     legacy = url.searchParams.get("library");
   if (legacy === null) return url;
+  const practice = url.searchParams.get("practiceFormat");
   if (
-    !url.searchParams.has("practiceFormat") &&
-    Object.hasOwn(record(legacy), "format")
+    !Object.hasOwn(formats, practice ?? "") &&
+    (practice !== null || Object.hasOwn(record(legacy), "format"))
   )
     url.searchParams.set(
       "practiceFormat",

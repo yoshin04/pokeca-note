@@ -82,3 +82,36 @@ it("normalizes old study URLs without adding history or changing practice format
   );
   expect(decodePracticeFormat(null, null)).toBe("スタンダード");
 });
+it("canonicalizes invalid or empty practice format before dropping legacy fallback", () => {
+  for (const legacyFormat of ["エクストラ", "スタンダード", "", "invalid"])
+    for (const current of [
+      null,
+      "",
+      "invalid",
+      "standard",
+      "expanded",
+      "all",
+    ]) {
+      const url = new URL(
+        "https://example.invalid/?library=" +
+          legacy({ format: legacyFormat, env: "old" }) +
+          "#/studies",
+      );
+      if (current !== null) url.searchParams.set("practiceFormat", current);
+      const before = decodePracticeFormat(
+        current,
+        url.searchParams.get("library"),
+      );
+      const next = normalizeStudyFilterURL(url);
+      expect(["standard", "expanded", "all"]).toContain(
+        next.searchParams.get("practiceFormat"),
+      );
+      expect(
+        decodePracticeFormat(
+          next.searchParams.get("practiceFormat"),
+          next.searchParams.get("library"),
+        ),
+      ).toBe(before);
+      expect(decodeLibraryState(next.searchParams.get("library"))).toEqual({});
+    }
+});
