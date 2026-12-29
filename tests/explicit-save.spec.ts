@@ -172,9 +172,7 @@ test("failed final save retains draft and stable creation identity for retry", a
   page.on("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "自分の座学", exact: true }).click();
   await page.reload();
-  await page
-    .getByRole("button", { name: "すべての座学を見る", exact: true })
-    .click();
+  await expect(page.locator(".document-grid")).toBeVisible();
   await page
     .getByRole("button", { name: "読む・コメント", exact: true })
     .click();

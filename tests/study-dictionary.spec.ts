@@ -1,8 +1,9 @@
+import { mkdirSync, writeFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { chooseSelect } from "./choose-select";
 const base = process.env.POKECA_UI_URL || "http://127.0.0.1:5187";
-for (const width of [320, 375, 1440])
-  test(`dictionary family variant matchup history search empty ${width}`, async ({
+for (const width of [320, 375, 430, 1440, 1920])
+  test(`compact search, retired URL migration and state isolation ${width}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -82,94 +83,242 @@ for (const width of [320, 375, 1440])
       ];
       localStorage.setItem("pokeca-demo-v1", JSON.stringify(state));
     });
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem("pokeca-demo-v1")!);
+      s.documents.push({
+        ...s.documents[0],
+        id: "draft-note",
+        title: "draft-note",
+        publication_state: "draft",
+        scope: "private",
+      });
+      localStorage.setItem("pokeca-demo-v1", JSON.stringify(s));
+    });
     await page.reload();
-    const family = page.getByRole("button", { name: /ドラパルト.*3件の座学/ });
-    await expect(family).toBeVisible();
+    const cards = page.locator(".document-grid > article");
+    await expect(cards).toHaveCount(7);
     await expect(
-      page.getByRole("button", { name: /未分類・未設定.*1件/ }),
-    ).toBeVisible();
-    await expect(page.locator(".dictionary-index")).not.toContainText("非公開");
-    await expect(page.locator(".dictionary-index")).not.toContainText(
-      "資料のない系統",
-    );
-    await expect(
-      page.getByRole("button", { name: "読む・コメント" }),
+      page.getByText("使用デッキから座学を探す", { exact: true }),
     ).toHaveCount(0);
-    await page.screenshot({
-      path: `test-results/dictionary-index-${width}.png`,
-      fullPage: true,
-    });
-    await family.click();
-    await expect(page.locator(".document-grid article")).toHaveCount(3);
-    await page.getByRole("button", { name: "ボム", exact: true }).click();
-    await expect(page.locator(".document-grid article")).toHaveCount(2);
-    await chooseSelect(
-      page.getByRole("combobox", { name: "相手系統で絞り込み", exact: true }),
-      { label: "ライコ" },
+    await expect(page.getByText("詳細条件", { exact: true })).toHaveCount(0);
+    const search = page.getByLabel("キーワード・タグ", { exact: true }),
+      used = page.getByRole("combobox", { name: "使用デッキ", exact: true }),
+      scope = page.getByRole("combobox", { name: "表示対象", exact: true });
+    const height = await page.evaluate(
+      () =>
+        document.querySelector(".result-count")!.getBoundingClientRect()
+          .bottom -
+        document.querySelector(".library-toolbar")!.getBoundingClientRect().top,
     );
-    await expect(page.locator(".document-grid article")).toHaveCount(1);
-    await expect(page.locator(".document-grid")).toContainText("bomb-note");
-    expect(
-      [...page.url()].every((character) => character.charCodeAt(0) <= 127),
-    ).toBe(true);
-    await page.screenshot({
-      path: `test-results/dictionary-filtered-${width}.png`,
-      fullPage: true,
-    });
+    expect(height).toBeLessThanOrEqual(width < 700 ? 260 : 152);
+    const legacy = {
+      query: "手札",
+      from: "ドラパルト",
+      format: "エクストラ",
+      env: "missing",
+      kind: "video",
+      status: "未検証",
+      fromVariant: "存在しない型",
+      to: "missing",
+      toVariant: "none",
+    };
+    const hex = Array.from(
+      new TextEncoder().encode(JSON.stringify(legacy)),
+      (x) => x.toString(16).padStart(2, "0"),
+    ).join("");
+    await page.goto(base + "/?library=" + hex + "#/studies");
+    await expect(cards).toHaveCount(5);
+    const normalized = await page.evaluate(() =>
+      JSON.parse(
+        new TextDecoder().decode(
+          Uint8Array.from(
+            new URL(location.href).searchParams.get("library")!.match(/.{2}/g)!,
+            (x) => parseInt(x, 16),
+          ),
+        ),
+      ),
+    );
+    expect(normalized).toEqual({ query: "手札", from: "ドラパルト" });
+    await page
+      .getByRole("button", { name: "検索・デッキをクリア", exact: true })
+      .click();
+    await expect(cards).toHaveCount(7);
+    await chooseSelect(used, { label: "ドラパルト" });
+    await expect(cards).toHaveCount(5);
     await page.goBack();
-    await expect(page.locator(".document-grid article")).toHaveCount(2);
+    await expect(cards).toHaveCount(7);
     await page.goForward();
-    await expect(page.locator(".document-grid article")).toHaveCount(1);
+    await expect(cards).toHaveCount(5);
     await page.reload();
-    await expect(page.locator(".document-grid article")).toHaveCount(1);
-    await page.getByRole("button", { name: "読む・コメント" }).click();
+    await expect(cards).toHaveCount(5);
+    await cards
+      .first()
+      .getByRole("button", { name: "読む・コメント", exact: true })
+      .click();
     await page
       .getByRole("button", { name: "座学ライブラリへ戻る", exact: true })
       .click();
-    await expect(page.locator(".document-grid article")).toHaveCount(1);
-    await page.getByLabel("キーワード・タグ").fill("存在しない検索語");
-    await expect(
-      page.getByText("条件に合う座学はありません。", { exact: true }),
-    ).toBeVisible();
+    await expect(cards).toHaveCount(5);
+    await search.fill("存在しない検索語");
+    await search.dispatchEvent("compositionstart");
+    await search.press("Enter");
+    await search.dispatchEvent("compositionend");
+    await expect(cards).toHaveCount(0);
+    await expect(search).toHaveValue("存在しない検索語");
+    await chooseSelect(scope, "drafts");
     await page
-      .getByRole("button", { name: "条件をすべて解除", exact: true })
+      .getByRole("button", { name: "検索・デッキをクリア", exact: true })
       .click();
-    await page.getByRole("button", { name: /未分類・未設定.*1件/ }).click();
-    await expect(page.locator(".document-grid")).toContainText(
-      "unclassified-note",
-    );
-    await page
-      .getByRole("button", { name: "← 使用デッキの索引へ", exact: true })
-      .click();
-    await chooseSelect(
-      page.getByRole("combobox", { name: "形式で絞り込み", exact: true }),
-      { label: "エクストラ" },
-    );
-    await page.getByRole("button", { name: /ドラパルト.*1件の座学/ }).click();
-    await expect(page.locator(".document-grid")).toContainText("extra-note");
-    await expect(page.locator(".document-grid article")).toHaveCount(1);
-    await page.getByText("詳細条件", { exact: true }).click();
-    await chooseSelect(
-      page.getByRole("combobox", { name: "環境（任意）", exact: true }),
-      { label: "Hレギュ（本人指定）" },
-    );
-    await expect(
-      page.getByText("条件に合う座学はありません。", { exact: true }),
-    ).toBeVisible();
-    await page
-      .getByRole("button", { name: "条件をすべて解除", exact: true })
-      .click();
-    await expect(
-      page.getByRole("button", { name: /共有系統.*1件の座学/ }),
-    ).toBeVisible();
+    await expect(cards).toHaveCount(1);
+    await expect(scope).toContainText("自分の下書きだけ");
+    await chooseSelect(scope, "unreviewed");
+    await expect(cards).toHaveCount(0);
     await page.getByRole("button", { name: "自分の座学", exact: true }).click();
-    await expect(page.locator(".dictionary-index")).not.toContainText(
-      "共有系統",
-    );
-    await expect(page.locator(".dictionary-index")).toContainText("非公開");
+    await expect(cards).toHaveCount(7);
+    await scope.click();
+    await expect(
+      page.getByRole("option", { name: "未確認の他の人の座学", exact: true }),
+    ).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await chooseSelect(scope, "drafts");
+    await expect(cards).toHaveCount(1);
+    await chooseSelect(scope, "all");
+    await expect(cards).toHaveCount(7);
+    await search.focus();
+    await page.keyboard.press("Tab");
+    await expect(used).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(scope).toBeFocused();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    await page.getByRole("button", { name: "練習", exact: true }).click();
+    const practiceFormat = page.getByRole("combobox", {
+      name: "形式で絞り込み",
+      exact: true,
+    });
+    await expect(practiceFormat).toContainText("エクストラ");
+    await chooseSelect(practiceFormat, { label: "スタンダード" });
+    await page
+      .getByRole("button", { name: "座学ライブラリ", exact: true })
+      .click();
+    await expect(cards).toHaveCount(7);
+    await page.getByRole("button", { name: "自分の座学", exact: true }).click();
+    await expect(cards).toHaveCount(7);
+    const evidence = process.env.POKECA_FILTER_EVIDENCE;
+    if (evidence) {
+      mkdirSync(evidence, { recursive: true });
+      await page.locator(".page-heading").scrollIntoViewIfNeeded();
+      await page.screenshot({
+        path: `${evidence}/after-${width}-my-studies.png`,
+        fullPage: true,
+      });
+      writeFileSync(
+        `${evidence}/after-${width}.json`,
+        JSON.stringify({ width, height }, null, 2),
+      );
+    }
+  });
+for (const width of [320, 375, 430, 1440, 1920])
+  test(`long and unavailable family remains visible without tall hidden conditions ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const from = "とても長い使用系統".repeat(12),
+      query = "長い検索文字".repeat(40);
+    const token = Array.from(
+      new TextEncoder().encode(
+        JSON.stringify({ from, query, env: "retired", to: "retired" }),
+      ),
+      (x) => x.toString(16).padStart(2, "0"),
+    ).join("");
+    await page.goto(base + "/?library=" + token + "#/studies");
+    const used = page.getByRole("combobox", {
+        name: "使用デッキ",
+        exact: true,
+      }),
+      scope = page.getByRole("combobox", { name: "表示対象", exact: true });
+    await expect(used).toContainText(from + "（該当なし）");
+    await expect(
+      page.getByLabel("キーワード・タグ", { exact: true }),
+    ).toHaveValue(query);
+    await expect(
+      page.getByText("条件に合う座学はありません。", { exact: true }).or(
+        page.getByText("まだ座学はありません。最初の下書きを作成できます。", {
+          exact: true,
+        }),
+      ),
+    ).toBeVisible();
+    await used.click();
+    await expect(
+      page.getByRole("option", { name: from + "（該当なし）", exact: true }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(used).toContainText(from);
+    const size = await page.evaluate(() => ({
+      height:
+        document.querySelector(".result-count")!.getBoundingClientRect()
+          .bottom -
+        document.querySelector(".library-toolbar")!.getBoundingClientRect().top,
+      overflow: document.documentElement.scrollWidth > innerWidth,
+    }));
+    expect(size.height).toBeLessThanOrEqual(width < 700 ? 260 : 152);
+    expect(size.overflow).toBe(false);
+    const evidence = process.env.POKECA_FILTER_EVIDENCE;
+    if (evidence) {
+      mkdirSync(evidence, { recursive: true });
+      await page.locator(".page-heading").scrollIntoViewIfNeeded();
+      await page.screenshot({
+        path: `${evidence}/after-long-${width}.png`,
+        fullPage: true,
+      });
+    }
+    await chooseSelect(scope, "drafts");
+    await page
+      .getByRole("button", { name: "検索・デッキをクリア", exact: true })
+      .click();
+    await expect(scope).toContainText("自分の下書きだけ");
+    await expect(used).toContainText("すべて");
+    await expect(
+      page.getByLabel("キーワード・タグ", { exact: true }),
+    ).toHaveValue("");
+  });
+for (const current of ["invalid", "", "standard", "all"])
+  test(`practice format survives study normalization and reload: ${current || "empty"}`, async ({
+    page,
+  }) => {
+    const token = Array.from(
+      new TextEncoder().encode(
+        JSON.stringify({ format: "エクストラ", env: "retired" }),
+      ),
+      (x) => x.toString(16).padStart(2, "0"),
+    ).join("");
+    await page.goto(
+      base +
+        "/?practiceFormat=" +
+        current +
+        "&library=" +
+        token +
+        "#/practices",
+    );
+    const format = page.getByRole("combobox", {
+      name: "形式で絞り込み",
+      exact: true,
+    });
+    const expected =
+      current === "standard"
+        ? "スタンダード"
+        : current === "all"
+          ? "すべて"
+          : "エクストラ";
+    await expect(format).toContainText(expected);
+    await page
+      .getByRole("button", { name: "座学ライブラリ", exact: true })
+      .click();
+    await expect(page.locator(".library-toolbar")).toBeVisible();
+    await page.getByRole("button", { name: "練習", exact: true }).click();
+    await page.reload();
+    await expect(format).toContainText(expected);
   });

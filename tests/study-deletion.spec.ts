@@ -47,9 +47,7 @@ for (const width of [320, 375, 1440])
       localStorage.setItem("pokeca-demo-v1", JSON.stringify(state));
     });
     await page.reload();
-    await page
-      .getByRole("button", { name: "すべての座学を見る", exact: true })
-      .click();
+    await expect(page.locator(".document-grid")).toBeVisible();
     const card = page.getByRole("article").filter({
       has: page.getByRole("heading", {
         name: "削除する旧固定版",
@@ -182,9 +180,7 @@ for (const width of [320, 375, 1440])
         localStorage.setItem("pokeca-demo-v1", JSON.stringify(state));
       }, shared);
       await page.reload();
-      await page
-        .getByRole("button", { name: "すべての座学を見る", exact: true })
-        .click();
+      await expect(page.locator(".document-grid")).toBeVisible();
       const own = page.getByRole("article").filter({
         has: page.getByRole("heading", {
           name: "長いタイトル".repeat(30),

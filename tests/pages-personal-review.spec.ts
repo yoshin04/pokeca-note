@@ -1,3 +1,4 @@
+import { chooseSelect } from "./choose-select";
 import { revealControl } from "./reveal-control";
 import { test, expect } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
@@ -216,10 +217,8 @@ for (const width of [320, 375, 1440])
       return route.fulfill({ json: tables[table ?? ""] ?? [] });
     });
     await page.goto(base);
-    const queue = page.getByLabel("自分が未確認の他の人の座学だけ", {
-      exact: true,
-    });
-    await queue.check();
+    const queue = page.getByRole("combobox", { name: "表示対象", exact: true });
+    await chooseSelect(queue, "unreviewed");
     await expect(page.locator(".document-grid article")).toHaveCount(1);
     await expect(page.locator(".document-grid")).not.toContainText(
       "非参加の秘密の回",
@@ -259,19 +258,19 @@ for (const width of [320, 375, 1440])
     await page
       .getByRole("button", { name: "座学ライブラリへ戻る", exact: true })
       .click();
-    await queue.check();
+    await chooseSelect(queue, "unreviewed");
     await expect(page.locator(".document-grid article")).toHaveCount(0);
     d.title = "公開fixtureタイトル変更";
     d.revision++;
     await page.reload();
-    await queue.check();
+    await chooseSelect(queue, "unreviewed");
     await expect(page.locator(".document-grid article")).toHaveCount(0);
     d.content_version++;
     d.revision++;
     d.plain = "更新された本文";
     d.body.content[0].content[0].text = d.plain;
     await page.reload();
-    await queue.check();
+    await chooseSelect(queue, "unreviewed");
     await expect(page.locator(".document-grid article")).toHaveCount(1);
     await page
       .getByRole("button", { name: "読む・コメント", exact: true })

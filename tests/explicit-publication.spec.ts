@@ -36,7 +36,10 @@ for (const width of [320, 375, 430, 1440])
       plain: "公開前の本文",
     });
     await page.getByRole("button", { name: "自分の座学", exact: true }).click();
-    await page.getByLabel("自分の下書きだけ", { exact: true }).check();
+    await chooseSelect(
+      page.getByRole("combobox", { name: "表示対象", exact: true }),
+      "drafts",
+    );
     await expect(page.locator(".document-grid > article")).toHaveCount(1);
     await expect(
       page.getByRole("heading", { name: "明示保存した下書き", exact: true }),

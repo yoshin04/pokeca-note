@@ -158,9 +158,7 @@ for (const width of [320, 375, 1440])
         exact: true,
       })
       .click();
-    await page
-      .getByRole("button", { name: "すべての座学を見る", exact: true })
-      .click();
+    await expect(page.locator(".document-grid")).toBeVisible();
     await page
       .getByRole("button", { name: "読む・コメント", exact: true })
       .click();

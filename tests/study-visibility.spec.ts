@@ -73,9 +73,7 @@ for (const width of [320, 375, 1440])
     });
     await page.reload();
     await page.getByRole("button", { name: "自分の座学", exact: true }).click();
-    await page
-      .getByRole("button", { name: "すべての座学を見る", exact: true })
-      .click();
+    await expect(page.locator(".document-grid")).toBeVisible();
     const card = (name: string) =>
       page
         .getByRole("article")
