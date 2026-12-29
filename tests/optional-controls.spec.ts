@@ -23,7 +23,8 @@ for (const width of [320, 1440])
     expect(
       await page.evaluate(
         () =>
-          JSON.parse(localStorage.getItem("pokeca-demo-v1")!).documents.length,
+          (JSON.parse(localStorage.getItem("pokeca-demo-v1")!).documents ?? [])
+            .length,
       ),
     ).toBe(0);
     await video.fill("https://example.com/related");
@@ -35,7 +36,8 @@ for (const width of [320, 1440])
     expect(
       await page.evaluate(
         () =>
-          JSON.parse(localStorage.getItem("pokeca-demo-v1")!).documents.length,
+          (JSON.parse(localStorage.getItem("pokeca-demo-v1")!).documents ?? [])
+            .length,
       ),
     ).toBe(1);
   });
