@@ -161,8 +161,29 @@ export function PracticeMembers({
       aria-label="練習回の参加者"
       aria-busy={busy}
     >
+      {status && <p role="status">{status}</p>}
+      {error && <p role="alert">{error}</p>}
+      <h3>参加者 {active.length}人</h3>
+      {active.map((m) => {
+        const id = String(m.user_id);
+        const profile = members.find((member) => member.id === id);
+        return (
+          <div className="practice-member-current" key={id}>
+            <span>
+              {String(profile?.display_name || id)}
+              {id === user && "（自分）"}
+            </span>
+            {owner && id !== user && (
+              <Button disabled={busy} onClick={() => void remove(id)}>
+                参加を取り消す
+              </Button>
+            )}
+          </div>
+        );
+      })}
       {owner && (
-        <>
+        <details className="participant-management">
+          <summary>参加者を追加</summary>
           <h3>この練習回に参加者を追加</h3>
           <p className="muted">
             承認済みのアプリ会員をこの回に追加します。アプリへの招待・会員承認とは別の操作です。
@@ -289,28 +310,8 @@ export function PracticeMembers({
                 ? `選択した${selected.filter((id) => !attending.has(id)).length}人を追加する`
                 : "参加者を追加する"}
           </Button>
-        </>
+        </details>
       )}
-      {status && <p role="status">{status}</p>}
-      {error && <p role="alert">{error}</p>}
-      <h3>参加者 {active.length}人</h3>
-      {active.map((m) => {
-        const id = String(m.user_id);
-        const profile = members.find((member) => member.id === id);
-        return (
-          <div className="practice-member-current" key={id}>
-            <span>
-              {String(profile?.display_name || id)}
-              {id === user && "（自分）"}
-            </span>
-            {owner && id !== user && (
-              <Button disabled={busy} onClick={() => void remove(id)}>
-                参加を取り消す
-              </Button>
-            )}
-          </div>
-        );
-      })}
       <p className="muted">
         取消時は過去の回資料も閲覧できなくなります。開催終了だけでは権限は変わりません。管理者も非参加回を閲覧できません。
       </p>

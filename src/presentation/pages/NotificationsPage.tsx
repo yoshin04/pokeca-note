@@ -50,18 +50,23 @@ export function NotificationsPage({
         <h2 id="comment-notifications-title">
           自分の座学へのコメント・自分への返信
         </h2>
-        <label>
-          <input
-            type="checkbox"
-            checked={onlyUnread}
-            onChange={(e) => setOnlyUnread(e.target.checked)}
-          />
-          未読のお知らせだけ
-        </label>
-        <Button onClick={notifications.reload} disabled={notifications.loading}>
-          お知らせを更新
-        </Button>
-        <p aria-live="polite">{notifications.items.length}件を表示</p>
+        <div className="section-toolbar notification-toolbar">
+          <label>
+            <input
+              type="checkbox"
+              checked={onlyUnread}
+              onChange={(e) => setOnlyUnread(e.target.checked)}
+            />
+            未読のお知らせだけ
+          </label>
+          <Button
+            onClick={notifications.reload}
+            disabled={notifications.loading}
+          >
+            お知らせを更新
+          </Button>
+          <p aria-live="polite">{notifications.items.length}件を表示</p>
+        </div>
         {notifications.error && <p role="alert">{notifications.error}</p>}
         {countError && !notifications.error && (
           <p role="alert">
@@ -78,43 +83,52 @@ export function NotificationsPage({
           )}
         {notifications.items.map((n) => {
           return (
-            <article key={n.id} id={`notification-${n.id}`}>
-              <h3>
-                {n.documentTitle}：
-                {n.kind === "reply"
-                  ? "返信が届きました"
-                  : "コメントが届きました"}
-              </h3>
-              <p>
-                {n.practiceTitle ?? "座学へのコメント"} ·{" "}
-                {n.readAt ? "既読" : "未読"}
-              </p>
-              <Button
-                onClick={() =>
-                  void run(async () => {
-                    try {
-                      await model.openNotificationStudy(n);
-                    } finally {
-                      notifications.reload();
-                    }
-                  })
-                }
-              >
-                座学を開く
-              </Button>
-              <Button
-                onClick={() =>
-                  void run(async () => {
-                    await rpc("set_study_notification_read", {
-                      target: n.id,
-                      seen: !n.readAt,
-                    });
-                    await refresh();
-                  })
-                }
-              >
-                {n.readAt ? "未読に戻す" : "既読にする"}
-              </Button>
+            <article
+              className="notification-row"
+              key={n.id}
+              id={`notification-${n.id}`}
+            >
+              <div>
+                <h3>
+                  {n.documentTitle}：
+                  {n.kind === "reply"
+                    ? "返信が届きました"
+                    : "コメントが届きました"}
+                </h3>
+                <p>
+                  {n.practiceTitle ?? "座学へのコメント"} ·{" "}
+                  {n.readAt ? "既読" : "未読"}
+                </p>
+              </div>
+              <div className="row-actions">
+                <Button
+                  onClick={() =>
+                    void run(async () => {
+                      try {
+                        await model.openNotificationStudy(n);
+                      } finally {
+                        notifications.reload();
+                      }
+                    })
+                  }
+                >
+                  座学を開く
+                </Button>
+                <Button
+                  className="text-action"
+                  onClick={() =>
+                    void run(async () => {
+                      await rpc("set_study_notification_read", {
+                        target: n.id,
+                        seen: !n.readAt,
+                      });
+                      await refresh();
+                    })
+                  }
+                >
+                  {n.readAt ? "未読に戻す" : "既読にする"}
+                </Button>
+              </div>
             </article>
           );
         })}

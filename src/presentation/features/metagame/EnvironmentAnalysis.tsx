@@ -516,7 +516,7 @@ export function EnvironmentAnalysis({ model }: Props) {
   return (
     <section className="metagame" aria-label="環境考察">
       <div className="metagame-title">
-        <h2>{family ? selectedFamily : "今週の環境"}</h2>
+        <h2>{family ? selectedFamily : "入賞データ"}</h2>
         {fetching && <span role="status">読込中…</span>}
       </div>
       <p className="muted">
@@ -542,43 +542,48 @@ export function EnvironmentAnalysis({ model }: Props) {
       )}
       {snapshot && (
         <>
-          <div className="metagame-filters">
-            <div role="group" aria-label="集計日数">
-              {[7, 28].map((days) => (
-                <Button
-                  key={days}
-                  aria-pressed={period === days}
-                  onClick={() => {
-                    setPeriod(days);
-                    setPoint("");
-                    setNotice(undefined);
-                  }}
-                >
-                  {days}日間
-                </Button>
-              ))}
+          <div className="metagame-summary">
+            <div className="metagame-filters">
+              <div role="group" aria-label="集計日数">
+                {[7, 28].map((days) => (
+                  <Button
+                    key={days}
+                    aria-pressed={period === days}
+                    onClick={() => {
+                      setPeriod(days);
+                      setPoint("");
+                      setNotice(undefined);
+                    }}
+                  >
+                    {days}日間
+                  </Button>
+                ))}
+              </div>
+              <Button onClick={() => setDialog("filters")}>
+                形式・集計条件
+              </Button>
             </div>
-            <Button onClick={() => setDialog("filters")}>形式・集計条件</Button>
+            <p className="muted">
+              {f} · {r} · {c}
+            </p>
+            <p className="metagame-meta">
+              {w.from}〜{w.to} ·{" "}
+              {data.current.available ? (
+                <>
+                  <b>{data.current.total}件</b> / {data.current.events.length}
+                  大会
+                </>
+              ) : (
+                <b>集計不可（表示上限外）</b>
+              )}
+              <br />
+              最終取込成功 {time(snapshot.lastSuccess)} ·
+              全大会・全入賞を網羅していません。
+              <Button onClick={() => setDialog("sources")}>
+                出典・入力データ
+              </Button>
+            </p>
           </div>
-          <p className="muted">
-            {f} · {r} · {c}
-          </p>
-          <p className="metagame-meta">
-            {w.from}〜{w.to} ·{" "}
-            {data.current.available ? (
-              <>
-                <b>{data.current.total}件</b> / {data.current.events.length}大会
-              </>
-            ) : (
-              <b>集計不可（表示上限外）</b>
-            )}
-            <br />
-            最終取込成功 {time(snapshot.lastSuccess)} ·
-            全大会・全入賞を網羅していません。
-            <Button onClick={() => setDialog("sources")}>
-              出典・入力データ
-            </Button>
-          </p>
           {events.length > 0 &&
             (!data.currentObserved || !data.previousObserved) && (
               <p className="muted">
@@ -821,94 +826,104 @@ export function EnvironmentAnalysis({ model }: Props) {
                     ))}
                   </div>
                   {tab === "overview" ? (
-                    <div className="metagame-grid">
-                      <section className="metagame-ranking">
-                        <h3>入賞シェア</h3>
-                        <p className="muted">
-                          収集対象内の割合 · 前期間のシェア順位→今回順位 / 差pt
-                        </p>
-                        {data.groups.slice(0, 8).map((g) => (
-                          <Button
-                            className="metagame-rank"
-                            key={g.family}
-                            onClick={() => chooseFamily(g.family)}
-                          >
-                            <span>
-                              {g.previousRank ?? "—"}→{g.rank}
-                            </span>
-                            <span>
-                              {g.family}
-                              <small>
-                                {g.count}/{data.current.total}件{" "}
-                                {g.reference ? "· 参考" : ""}
-                              </small>
-                            </span>
-                            <span>
-                              {percent(g.share)}
-                              <small>{points(g.delta)}</small>
-                            </span>
-                          </Button>
-                        ))}
-                        {data.groups.length > 8 && (
-                          <p>
-                            その他：
-                            {data.groups
-                              .slice(8)
-                              .reduce((n, g) => n + g.count, 0)}
-                            /{data.current.total}件 ·{" "}
-                            {percent(
-                              data.groups
-                                .slice(8)
-                                .reduce((n, g) => n + (g.share ?? 0), 0),
-                            )}
-                          </p>
-                        )}
-                        {!data.current.total && (
-                          <p>
-                            {data.current.available
-                              ? "対象期間のデータがないため、シェア・順位・差は — です。"
-                              : "表示上限外の期間を含むため、シェア・順位・差は表示しません。"}
-                          </p>
-                        )}
-                      </section>
-                      <aside className="metagame-next">
-                        <section>
-                          <h3>次に練習したい対面</h3>
-                          {recommendation ? (
-                            <>
-                              <b>{recommendation.family}</b>
-                              <p>
-                                入賞シェア {points(recommendation.delta)}{" "}
-                                {recommendation.reference
-                                  ? "· 少数件の参考表示"
-                                  : ""}
-                              </p>
-                              {practiceAction}
-                              <Button
-                                onClick={() =>
-                                  chooseFamily(recommendation.family)
-                                }
-                              >
-                                型・対面座学を見る
-                              </Button>
-                            </>
-                          ) : (
+                    <>
+                      {recommendation && (
+                        <section
+                          className="metagame-next-summary"
+                          aria-label="次に練習したい対面"
+                        >
+                          <div>
+                            <h3>次に練習したい対面</h3>
+                            <b>{recommendation.family}</b>
                             <p>
+                              入賞シェア {points(recommendation.delta)}{" "}
+                              {recommendation.reference
+                                ? "· 少数件の参考表示"
+                                : ""}
+                            </p>
+                          </div>
+                          <div className="toolbar">
+                            {practiceAction}
+                            <Button
+                              onClick={() =>
+                                chooseFamily(recommendation.family)
+                              }
+                            >
+                              型・対面座学を見る
+                            </Button>
+                          </div>
+                        </section>
+                      )}
+                      <div className="metagame-grid metagame-overview">
+                        <section className="metagame-ranking">
+                          <h3>入賞シェア</h3>
+                          <p className="muted">
+                            収集対象内の割合 · 前期間のシェア順位→今回順位 /
+                            差pt
+                          </p>
+                          {!recommendation && (
+                            <p className="muted">
                               比較可能な増加候補はありません。入賞一覧から系統を選んでください。
                             </p>
                           )}
+                          {data.groups.slice(0, 8).map((g) => (
+                            <Button
+                              className="metagame-rank"
+                              key={g.family}
+                              onClick={() => chooseFamily(g.family)}
+                            >
+                              <span>
+                                {g.previousRank ?? "—"}→{g.rank}
+                              </span>
+                              <span>
+                                {g.family}
+                                <small>
+                                  {g.count}/{data.current.total}件{" "}
+                                  {g.reference ? "· 参考" : ""}
+                                </small>
+                              </span>
+                              <span>
+                                {percent(g.share)}
+                                <small>{points(g.delta)}</small>
+                              </span>
+                            </Button>
+                          ))}
+                          {data.groups.length > 8 && (
+                            <p>
+                              その他：
+                              {data.groups
+                                .slice(8)
+                                .reduce((n, g) => n + g.count, 0)}
+                              /{data.current.total}件 ·{" "}
+                              {percent(
+                                data.groups
+                                  .slice(8)
+                                  .reduce((n, g) => n + (g.share ?? 0), 0),
+                              )}
+                            </p>
+                          )}
+                          {!data.current.total && (
+                            <p>
+                              {data.current.available
+                                ? "対象期間のデータがないため、シェア・順位・差は — です。"
+                                : "表示上限外の期間を含むため、シェア・順位・差は表示しません。"}
+                            </p>
+                          )}
                         </section>
-                        <section>
+                        <section className="metagame-notes">
                           <h3>今週の考察メモ</h3>
                           <span className="metagame-tag">
                             ルール・テンプレ生成
                           </span>
                           <h4>観測事実</h4>
                           <p>{fact}</p>
-                          <h4>仮説</h4>
-                          <p>{hypothesis}</p>
-                          <h4>次の練習</h4>
-                          <p>{proposal}</p>
+                          <details>
+                            <summary>仮説・次の練習の考え方</summary>
+                            <h4>仮説</h4>
+                            <p>{hypothesis}</p>
+                            <h4>次の練習</h4>
+                            <p>{proposal}</p>
+                          </details>
                           {selectedFamily && (
                             <>
                               <Button onClick={() => setDialog("evidence")}>
@@ -920,8 +935,8 @@ export function EnvironmentAnalysis({ model }: Props) {
                             </>
                           )}
                         </section>
-                      </aside>
-                    </div>
+                      </div>
+                    </>
                   ) : (
                     <section>
                       <h3>入賞シェアの推移</h3>

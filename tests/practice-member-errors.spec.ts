@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-const base = "http://127.0.0.1:5187";
+const base = process.env.POKECA_UI_URL || "http://127.0.0.1:5187";
 async function open(page: import("@playwright/test").Page, query = "") {
   await page.route("**/member-harness*", (route) =>
     route.fulfill({
@@ -14,6 +14,7 @@ window.__vite_plugin_react_preamble_installed__ = true;
     }),
   );
   await page.goto(`${base}/member-harness${query}`);
+  await page.locator(".participant-management > summary").click();
 }
 test("directory failure retry, partial add retry, cancellation error, parent Enter/IME", async ({
   page,

@@ -73,6 +73,7 @@ for (const width of [320, 375, 1440])
     });
     await page.goto(base + "/#/practices/future-p");
     await page.reload();
+    await revealControl(page.getByLabel("公開用の案内名", { exact: true }));
     await page
       .getByLabel("公開用の案内名", { exact: true })
       .fill("公開用の週末練習");

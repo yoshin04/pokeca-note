@@ -6,7 +6,7 @@ import { useServices } from "../ServicesContext";
 import { userMessage } from "../violationMessages";
 import { EditorContent, useEditorState } from "@tiptap/react";
 import { hasLegacy, studyTemplate } from "../features/studies/editorDocument";
-import { Form, Button, Input } from "../../shared/ui/Controls";
+import { Form, Button, Input, Disclosure } from "../../shared/ui/Controls";
 import { SelectControl } from "../../shared/ui/Select";
 
 import type { StoredRecord } from "../../application/records/stored-record";
@@ -325,29 +325,33 @@ function StudyContent({
       {page === "study-detail" && selected && (
         <div className="study-review-layout">
           <article className="study-reading-body">
-            <h1 ref={savedHeading} tabIndex={-1}>
-              {str(selected, "title")}
-            </h1>
-            <p>{environmentBadge(selected)}</p>
-            <StudyVisibility
-              document={selected}
-              user={user}
-              shares={rows("practice_studies")}
-              practices={rows("practices")}
-              participants={rows("participants")}
-            />
-            <p className="muted">{kindLabel[str(selected, "kind")]}</p>
-            <p>
-              {String(
-                (selected.metadata as Record<string, unknown>)?.tags ?? "",
-              )}
-            </p>
-            {Boolean((selected.metadata as Record<string, unknown>)?.video) && (
+            <div className="study-reading-heading">
+              <h1 ref={savedHeading} tabIndex={-1}>
+                {str(selected, "title")}
+              </h1>
+              <p>{environmentBadge(selected)}</p>
+              <StudyVisibility
+                document={selected}
+                user={user}
+                shares={rows("practice_studies")}
+                practices={rows("practices")}
+                participants={rows("participants")}
+              />
+              <p className="muted">{kindLabel[str(selected, "kind")]}</p>
               <p>
-                動画URL：
-                {String((selected.metadata as Record<string, unknown>).video)}
+                {String(
+                  (selected.metadata as Record<string, unknown>)?.tags ?? "",
+                )}
               </p>
-            )}
+              {Boolean(
+                (selected.metadata as Record<string, unknown>)?.video,
+              ) && (
+                <p>
+                  動画URL：
+                  {String((selected.metadata as Record<string, unknown>).video)}
+                </p>
+              )}
+            </div>
             <EditorContent editor={editor} aria-label="座学本文" />
           </article>
           <ReviewPanel
@@ -658,77 +662,80 @@ function StudyContent({
                 value={opponentType}
                 onChange={setOpponentType}
               />
-              <label>
-                タグ（カンマ区切り）
-                <Input
-                  name="tags"
-                  defaultValue={value(
-                    "tags",
-                    String(
-                      (selected?.metadata as Record<string, unknown>)?.tags ??
-                        "",
-                    ),
-                  )}
-                />
-              </label>
-              <label>
-                検証状態
-                <SelectControl
-                  name="status"
-                  defaultValue={value(
-                    "status",
-                    String(
-                      (selected?.metadata as Record<string, unknown>)?.status ??
-                        "未検証",
-                    ),
-                  )}
-                >
-                  <option>未検証</option>
-                  <option>検証中</option>
-                  <option>検証済み</option>
-                </SelectControl>
-              </label>
-              <label>
-                動画URL（任意）
-                <Input
-                  name="video"
-                  type="url"
-                  defaultValue={value(
-                    "video",
-                    String(
-                      (selected?.metadata as Record<string, unknown>)?.video ??
-                        "",
-                    ),
-                  )}
-                />
-              </label>
-              <label>
-                関連対面考察
-                <SelectControl
-                  name="matchup"
-                  defaultValue={value(
-                    "matchup",
-                    String(
-                      (selected?.metadata as Record<string, unknown>)
-                        ?.matchup ?? "",
-                    ),
-                  )}
-                >
-                  <option value="">未指定</option>
-                  {rows("documents")
-                    .filter(
-                      (d) =>
-                        d.kind === "matchup" &&
-                        d.id !== selected?.id &&
-                        d.published !== false,
-                    )
-                    .map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {str(d, "title")}
-                      </option>
-                    ))}
-                </SelectControl>
-              </label>
+              <Disclosure className="study-extra-fields">
+                <summary>追加情報（タグ・検証・関連）</summary>
+                <label>
+                  タグ（カンマ区切り）
+                  <Input
+                    name="tags"
+                    defaultValue={value(
+                      "tags",
+                      String(
+                        (selected?.metadata as Record<string, unknown>)?.tags ??
+                          "",
+                      ),
+                    )}
+                  />
+                </label>
+                <label>
+                  検証状態
+                  <SelectControl
+                    name="status"
+                    defaultValue={value(
+                      "status",
+                      String(
+                        (selected?.metadata as Record<string, unknown>)
+                          ?.status ?? "未検証",
+                      ),
+                    )}
+                  >
+                    <option>未検証</option>
+                    <option>検証中</option>
+                    <option>検証済み</option>
+                  </SelectControl>
+                </label>
+                <label>
+                  動画URL（任意）
+                  <Input
+                    name="video"
+                    type="url"
+                    defaultValue={value(
+                      "video",
+                      String(
+                        (selected?.metadata as Record<string, unknown>)
+                          ?.video ?? "",
+                      ),
+                    )}
+                  />
+                </label>
+                <label>
+                  関連対面考察
+                  <SelectControl
+                    name="matchup"
+                    defaultValue={value(
+                      "matchup",
+                      String(
+                        (selected?.metadata as Record<string, unknown>)
+                          ?.matchup ?? "",
+                      ),
+                    )}
+                  >
+                    <option value="">未指定</option>
+                    {rows("documents")
+                      .filter(
+                        (d) =>
+                          d.kind === "matchup" &&
+                          d.id !== selected?.id &&
+                          d.published !== false,
+                      )
+                      .map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {str(d, "title")}
+                        </option>
+                      ))}
+                  </SelectControl>
+                </label>
+              </Disclosure>
             </div>
             <div className="study-body">
               <h2>本文</h2>
@@ -739,120 +746,6 @@ function StudyContent({
                 <p className="notice">
                   旧項目とターン記録を本文末尾へ表示しています。保存時に統合し、元データと既存コメントは保持します。追従できない引用は変更済みとして扱います。
                 </p>
-              )}
-              <div className="toolbar">
-                {(["matchup", "video"] as const).map((kind) => (
-                  <Button
-                    key={kind}
-                    type="button"
-                    disabled={!editor?.isEmpty}
-                    onClick={() => {
-                      if (editor?.isEmpty)
-                        editor.commands.setContent(studyTemplate(kind));
-                    }}
-                  >
-                    {kind === "matchup" ? "対面" : "動画"}
-                    テンプレートを空本文へ挿入
-                  </Button>
-                ))}
-              </div>
-              <label>
-                本文画像（保存前に選択できます）
-                <Input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = "";
-                    if (!file) return;
-                    if (
-                      file.size > 5 * 1024 * 1024 ||
-                      !["image/png", "image/jpeg", "image/webp"].includes(
-                        file.type,
-                      )
-                    ) {
-                      setAttachmentStatus(
-                        "画像は5MB以内のPNG/JPEG/WebPを選んでください",
-                      );
-                      return;
-                    }
-                    setReading(true);
-                    setAttachmentStatus("画像を読み込み中です…");
-                    const reader = new FileReader();
-                    readers.current.add(reader);
-                    reader.onload = () => {
-                      readers.current.delete(reader);
-                      editor
-                        ?.chain()
-                        .focus("end")
-                        .setImage({
-                          src: String(reader.result),
-                          title: localId(),
-                        })
-                        .run();
-                      markDirty();
-                      persist();
-                      setReading(false);
-                      setAttachmentStatus(
-                        "画像を追加しました。保存時にアップロードします。不要な画像は本文で選択して削除できます。",
-                      );
-                    };
-                    reader.onerror = () => {
-                      readers.current.delete(reader);
-                      setReading(false);
-                      setAttachmentStatus(
-                        "画像を読み込めませんでした。選び直してください。",
-                      );
-                    };
-                    reader.readAsDataURL(file);
-                  }}
-                />
-              </label>
-              <p aria-live="polite" className="muted">
-                {attachmentStatus}
-              </p>
-              <p className="muted">
-                未保存の本文・画像はこの端末に下書きとして残ります。共有端末では利用後に下書きを破棄してください。
-              </p>
-              {draftWarning && (
-                <p aria-live="polite" className="notice">
-                  {draftWarning}
-                </p>
-              )}
-              <Button
-                onClick={async () => {
-                  if (
-                    !window.confirm(
-                      "この端末の下書きを破棄して、保存済みの内容に戻しますか？",
-                    )
-                  )
-                    return;
-                  ready.current = false;
-                  try {
-                    await clearDraft();
-                    clean();
-                    window.location.reload();
-                  } catch (error) {
-                    ready.current = true;
-                    setDraftWarning(userMessage(error));
-                  }
-                }}
-              >
-                端末の下書きを破棄
-              </Button>
-              {selected && (
-                <Button
-                  onClick={() =>
-                    void run(async () => {
-                      await images.cleanupPending?.(selected.id);
-                      setError(
-                        "1日以上前の未完了画像を回収しました。本文と端末の下書きは保持しています。",
-                      );
-                    })
-                  }
-                >
-                  未完了画像を回収
-                </Button>
               )}
               <div className="toolbar">
                 <Button
@@ -875,6 +768,20 @@ function StudyContent({
                 </Button>
               </div>
               <EditorContent editor={editor} aria-label="座学本文" />
+              {attachmentStatus && (
+                <p aria-live="polite" className="muted">
+                  {attachmentStatus}
+                </p>
+              )}
+              <p className="muted">
+                未保存の本文・画像はこの端末に下書きとして残ります。共有端末では利用後に下書きを破棄してください。
+              </p>
+              {draftWarning && (
+                <p aria-live="polite" className="notice">
+                  {draftWarning}
+                </p>
+              )}
+
               <p
                 id="study-save-result"
                 hidden={!pending && !model.error}
@@ -942,6 +849,112 @@ function StudyContent({
                   </Button>
                 </details>
               )}
+              <Disclosure className="study-tools">
+                <summary>画像・テンプレート・端末下書き</summary>
+                <div className="toolbar">
+                  {(["matchup", "video"] as const).map((kind) => (
+                    <Button
+                      key={kind}
+                      type="button"
+                      disabled={!editor?.isEmpty}
+                      onClick={() => {
+                        if (editor?.isEmpty)
+                          editor.commands.setContent(studyTemplate(kind));
+                      }}
+                    >
+                      {kind === "matchup" ? "対面" : "動画"}
+                      テンプレートを空本文へ挿入
+                    </Button>
+                  ))}
+                </div>
+                <label>
+                  本文画像（保存前に選択できます）
+                  <Input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (!file) return;
+                      if (
+                        file.size > 5 * 1024 * 1024 ||
+                        !["image/png", "image/jpeg", "image/webp"].includes(
+                          file.type,
+                        )
+                      ) {
+                        setAttachmentStatus(
+                          "画像は5MB以内のPNG/JPEG/WebPを選んでください",
+                        );
+                        return;
+                      }
+                      setReading(true);
+                      setAttachmentStatus("画像を読み込み中です…");
+                      const reader = new FileReader();
+                      readers.current.add(reader);
+                      reader.onload = () => {
+                        readers.current.delete(reader);
+                        editor
+                          ?.chain()
+                          .focus("end")
+                          .setImage({
+                            src: String(reader.result),
+                            title: localId(),
+                          })
+                          .run();
+                        markDirty();
+                        persist();
+                        setReading(false);
+                        setAttachmentStatus(
+                          "画像を追加しました。保存時にアップロードします。不要な画像は本文で選択して削除できます。",
+                        );
+                      };
+                      reader.onerror = () => {
+                        readers.current.delete(reader);
+                        setReading(false);
+                        setAttachmentStatus(
+                          "画像を読み込めませんでした。選び直してください。",
+                        );
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                  />
+                </label>
+                <Button
+                  onClick={async () => {
+                    if (
+                      !window.confirm(
+                        "この端末の下書きを破棄して、保存済みの内容に戻しますか？",
+                      )
+                    )
+                      return;
+                    ready.current = false;
+                    try {
+                      await clearDraft();
+                      clean();
+                      window.location.reload();
+                    } catch (error) {
+                      ready.current = true;
+                      setDraftWarning(userMessage(error));
+                    }
+                  }}
+                >
+                  端末の下書きを破棄
+                </Button>
+                {selected && (
+                  <Button
+                    onClick={() =>
+                      void run(async () => {
+                        await images.cleanupPending?.(selected.id);
+                        setError(
+                          "1日以上前の未完了画像を回収しました。本文と端末の下書きは保持しています。",
+                        );
+                      })
+                    }
+                  >
+                    未完了画像を回収
+                  </Button>
+                )}
+              </Disclosure>
             </div>
           </fieldset>
         </Form>

@@ -296,3 +296,67 @@
     display: none;
   }
 }
+
+/* Recommendation, ranking, then supporting analysis share one reading/Tab order. */
+main[data-navigation="true"] .metagame {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.metagame-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 12px 0;
+}
+.metagame-summary > p {
+  margin: 0;
+}
+.metagame-summary .metagame-meta {
+  flex-basis: 100%;
+}
+.metagame-summary .metagame-meta button {
+  margin-left: 8px;
+}
+.metagame-next-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  border-left: 4px solid var(--navy);
+  margin: 16px 0;
+}
+.metagame-next-summary > div {
+  min-width: 0;
+}
+.metagame-next-summary h3 {
+  margin: 0 0 8px;
+}
+.metagame-next-summary p {
+  margin: 8px 0 0;
+}
+.metagame-next-summary .toolbar {
+  margin: 0;
+}
+.metagame-overview .metagame-ranking {
+  order: initial;
+}
+.metagame-notes h3 {
+  margin-top: 0;
+}
+.metagame-notes details {
+  margin: 12px 0;
+}
+.metagame-notes p {
+  max-width: 85ch;
+}
+@media (max-width: 999px) {
+  .metagame-next-summary {
+    display: block;
+  }
+  .metagame-next-summary .toolbar {
+    margin-top: 12px;
+  }
+}
