@@ -155,6 +155,7 @@ test("real Supabase adapter saves, freezes construction, uploads, reviews and sh
     .click();
   await page.getByLabel("デッキ系統", { exact: true }).fill("HTTPライコ");
   await page.getByLabel("型の名前（任意）").fill("HTTP型");
+  await page.locator(".deck-icon-tools > summary").click();
   await page.getByRole("button", { name: "アイコンラ", exact: true }).click();
   await page.getByRole("button", { name: "デッキ種類を保存" }).click();
   await expect(
@@ -588,6 +589,7 @@ test("desktop real DB type edit and both-side dictionary search", async ({
     .click();
   await page.getByLabel("デッキ系統", { exact: true }).fill("PC研究系統");
   await page.getByLabel("型の名前（任意）").fill("PC研究型");
+  await page.locator(".deck-icon-tools > summary").click();
   await page.getByRole("button", { name: "アイコン超", exact: true }).click();
   await page.getByRole("button", { name: "デッキ種類を保存" }).click();
   const row = page.locator("article").filter({
