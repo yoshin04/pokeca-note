@@ -2275,3 +2275,302 @@ main[data-navigation="true"]:is([data-page="studies"], [data-page="my-studies"])
   min-height: 56px;
   margin: 0;
 }
+
+/* Shared authenticated workspace: the page fills the navigation remainder.
+   Reading measures and short fields are bounded inside their own groups. */
+main[data-navigation="true"] .page-content {
+  max-width: none;
+  margin-inline: 0;
+}
+main[data-navigation="true"] .page-content :is(h1, h2, h3) {
+  overflow-wrap: anywhere;
+}
+main[data-navigation="true"] .page-title-row {
+  margin: 24px 0 20px;
+  gap: 12px;
+}
+main[data-navigation="true"] .page-title-row:empty {
+  display: none;
+}
+main[data-navigation="true"] .page-title-row .page-heading {
+  margin: 0;
+  line-height: 1.3;
+}
+main[data-navigation="true"] fieldset {
+  min-width: 0;
+}
+.section-toolbar,
+.row-actions,
+.form-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.section-toolbar {
+  margin: 12px 0 20px;
+}
+.section-toolbar > :is(label, p) {
+  margin: 0;
+}
+.section-toolbar > label {
+  flex: 0 1 320px;
+  min-width: 0;
+}
+.section-toolbar > .muted {
+  flex: 1 1 280px;
+  max-width: 85ch;
+}
+.row-actions > button,
+.form-actions > button {
+  margin: 0;
+  min-height: 48px;
+}
+.form-actions {
+  margin-top: 20px;
+}
+.notification-toolbar > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  flex: 0 1 auto;
+}
+.notification-toolbar input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+.notification-row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.notification-row > div {
+  min-width: 0;
+}
+.notification-row h3 {
+  margin: 0 0 6px;
+}
+.notification-row p {
+  margin: 0;
+  color: var(--muted);
+}
+button.text-action[data-variant="secondary"]:not(:disabled) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--navy);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.practice-summary-copy {
+  min-width: 0;
+}
+.practice-summary h2 {
+  margin: 0 0 8px;
+}
+.practice-summary p {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
+.practice-management {
+  margin-top: 24px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.practice-management label {
+  max-width: 52rem;
+}
+.practice-workspace > h3 {
+  margin: 20px 0 8px;
+}
+.practice-workspace > button {
+  margin-right: 8px;
+}
+.participant-management {
+  margin-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.study-reading-heading {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.study-reading-heading h1 {
+  margin: 0 0 12px;
+}
+.study-reading-heading p {
+  margin: 8px 0;
+}
+.study-reading-heading p:empty {
+  display: none;
+}
+.study-reading-body .tiptap {
+  max-width: 85ch;
+}
+.study-extra-fields,
+.study-tools {
+  padding-block: 8px;
+  border-top: 1px solid var(--border);
+  margin-top: 16px;
+}
+.study-body .tiptap {
+  min-height: 320px;
+}
+.study-body > :is(p, .notice) {
+  max-width: 85ch;
+}
+.study-meta > .environment-choice {
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 0 0 12px;
+  box-shadow: none;
+  background: transparent;
+}
+.study-tools .toolbar {
+  margin-block: 8px;
+}
+.study-tools button {
+  min-height: 48px;
+}
+.deck-type-basics,
+.deck-type-preview {
+  min-width: 0;
+}
+.deck-type-basics > label {
+  max-width: 48rem;
+}
+.deck-icon-tools {
+  margin-top: 16px;
+}
+.deck-icon-tools fieldset {
+  border: 0;
+  padding: 0;
+}
+.deck-search-toolbar label {
+  flex: 1 1 320px;
+  max-width: 56rem;
+}
+.document-grid > article {
+  padding: 16px;
+}
+.document-grid .study-excerpt {
+  line-height: 1.65;
+  margin: 12px 0;
+}
+.document-grid .dictionary-types {
+  margin-block: 12px;
+}
+.document-grid h2 {
+  margin: 10px 0;
+  font-size: 20px;
+  line-height: 1.4;
+}
+.document-grid .muted {
+  margin: 8px 0;
+}
+@media (min-width: 1000px) {
+  main[data-navigation="true"] {
+    width: calc(100% - 200px);
+    max-width: none;
+    margin: 0 0 0 200px;
+    padding: 28px 20px 70px;
+  }
+  main[data-navigation="true"] .page-content {
+    max-width: none;
+  }
+  main[data-navigation="true"] form[data-study-form] fieldset {
+    grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+    gap: 24px;
+  }
+  main[data-navigation="true"] .study-review-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(360px, 23vw, 440px);
+  }
+  .study-body .tiptap {
+    min-height: 360px;
+    max-width: 85ch;
+  }
+  .practice-summary,
+  .notification-row {
+    display: flex;
+    flex-direction: row;
+    align-items: start;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .practice-summary-copy,
+  .notification-row > div:first-child {
+    flex: 1;
+  }
+  .practice-summary .row-actions,
+  .notification-row .row-actions {
+    flex: 0 1 auto;
+  }
+  .practice-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(320px, 1fr);
+    align-items: start;
+    gap: 16px;
+  }
+  .practice-workspace > :is(h3, button) {
+    grid-column: 1/-1;
+    justify-self: start;
+  }
+  .practice-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 24px;
+    align-items: start;
+  }
+  .practice-form > :is(p, button, .environment-choice),
+  .practice-form > label:has(textarea) {
+    grid-column: 1/-1;
+  }
+  .practice-form > label {
+    max-width: 52rem;
+    margin: 0;
+  }
+  .practice-form > button {
+    justify-self: start;
+  }
+  .deck-type-editor {
+    display: grid;
+    grid-template-columns: minmax(300px, 0.85fr) minmax(340px, 1.15fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .type-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  }
+}
+@media (max-width: 999px) {
+  main[data-navigation="true"] {
+    padding-inline: 12px;
+  }
+  main[data-navigation="true"] .page-title-row {
+    margin: 20px 0 16px;
+  }
+  main[data-navigation="true"] .page-heading {
+    font-size: 22px;
+  }
+  .section-toolbar {
+    gap: 8px;
+    margin-block: 12px 16px;
+  }
+  .practice-workspace {
+    display: block;
+  }
+  .document-grid > article {
+    padding: 14px;
+  }
+  .study-meta {
+    padding: 0;
+    border: 0;
+  }
+  .study-extra-fields,
+  .study-tools {
+    margin-top: 12px;
+  }
+}

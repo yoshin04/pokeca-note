@@ -3,6 +3,7 @@ import type {
   FormHTMLAttributes,
   DialogHTMLAttributes,
   HTMLAttributes,
+  DetailsHTMLAttributes,
   KeyboardEvent,
   InputHTMLAttributes,
   ReactNode,
@@ -204,3 +205,19 @@ export const Form = forwardRef<
     />
   );
 });
+
+/** Optional controls stay mounted; reveal invalid fields before native validation focuses them. */
+export function Disclosure({
+  onInvalidCapture,
+  ...props
+}: DetailsHTMLAttributes<HTMLDetailsElement>) {
+  return (
+    <details
+      {...props}
+      onInvalidCapture={(event) => {
+        event.currentTarget.open = true;
+        onInvalidCapture?.(event);
+      }}
+    />
+  );
+}

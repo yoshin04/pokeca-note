@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { Buffer } from "node:buffer";
 const publicBase = process.env.POKECA_PAGES_URL;
-const base = publicBase || "http://127.0.0.1:5187";
+const base = publicBase || process.env.POKECA_UI_URL || "http://127.0.0.1:5187";
 const user = "10000000-0000-4000-8000-000000000001";
 const practice = "30000000-0000-4000-8000-000000000001";
 const environment = "20000000-0000-4000-8000-000000000001";
@@ -147,6 +147,7 @@ for (const width of [320, 375, 1440]) {
       await page.goto(base);
       await page.getByRole("button", { name: "練習", exact: true }).click();
       await page.getByRole("button", { name: "詳細・参加者・座学" }).click();
+      await page.locator(".participant-management > summary").click();
       await page.getByRole("checkbox", { name: /山田 あおい/ }).check();
       await page.getByRole("checkbox", { name: /山田 はるか/ }).check();
       const add = page.getByRole("button", { name: "選択した2人を追加する" });
@@ -213,6 +214,7 @@ for (const width of [320, 375, 1440]) {
       await page.goto(`${base}/#/practices`);
       await page.reload();
       await page.getByRole("button", { name: "詳細・参加者・座学" }).click();
+      await page.locator(".participant-management > summary").click();
     }
     await expect(
       page.getByRole("checkbox", { name: /参加済み会員/ }),

@@ -61,9 +61,7 @@ for (const width of [320, 375, 430, 999, 1000, 1280, 1440, 1920]) {
         expect(
           Math.abs(record.content!.x + record.content!.width / 2 - center),
         ).toBeLessThanOrEqual(1);
-        if (route !== "studies")
-          expect(record.main.width).toBeLessThanOrEqual(1280);
-        else expect(record.main.width).toBe(width - 200);
+        expect(record.main.width).toBe(width - 200);
         expect(record.content!.width).toBeGreaterThanOrEqual(
           Math.min(width - 272, 900),
         );

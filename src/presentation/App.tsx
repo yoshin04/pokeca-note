@@ -262,10 +262,34 @@ export function App() {
             <div className="page-content">
               <div className="page-title-row">
                 {page !== "study-detail" && (
-                  <h1 className="page-heading">{pageLabel(page)}</h1>
+                  <h1 className="page-heading">
+                    {page === "study-edit"
+                      ? model.selected
+                        ? "座学を編集"
+                        : "座学を書く"
+                      : pageLabel(page)}
+                  </h1>
                 )}
                 {["studies", "my-studies"].includes(page) && (
-                  <Button onClick={() => model.open()}>＋ 座学を書く</Button>
+                  <Button variant="primary" onClick={() => model.open()}>
+                    ＋ 座学を書く
+                  </Button>
+                )}
+                {page === "practices" && (
+                  <Button
+                    variant="primary"
+                    onClick={() => setPage("practice-new", "new")}
+                  >
+                    ＋ 練習会を登録
+                  </Button>
+                )}
+                {page === "deck-types" && (
+                  <Button
+                    variant="primary"
+                    onClick={() => setPage("deck-new", "new")}
+                  >
+                    ＋ デッキ種類を登録
+                  </Button>
                 )}
               </div>
               {page === "notifications" && (
@@ -276,27 +300,29 @@ export function App() {
               )}
               {page === "practices" && (
                 <>
-                  <label className="format-control">
-                    形式で絞り込み
-                    <SelectControl
-                      value={formatFilter}
-                      onChange={(e) => {
-                        setFormatFilter(e.target.value);
-                      }}
-                    >
-                      <option>スタンダード</option>
-                      <option>エクストラ</option>
-                      <option value="">すべて</option>
-                    </SelectControl>
-                  </label>
-                  <p className="muted">
-                    現行スタンダード：
-                    {str(
-                      rows("environments").find((e) => e.id === current),
-                      "name",
-                    )}
-                    。過去環境の資料も表示します。
-                  </p>
+                  <div className="section-toolbar practice-filter-toolbar">
+                    <label className="format-control">
+                      形式で絞り込み
+                      <SelectControl
+                        value={formatFilter}
+                        onChange={(e) => {
+                          setFormatFilter(e.target.value);
+                        }}
+                      >
+                        <option>スタンダード</option>
+                        <option>エクストラ</option>
+                        <option value="">すべて</option>
+                      </SelectControl>
+                    </label>
+                    <p className="muted">
+                      現行スタンダード：
+                      {str(
+                        rows("environments").find((e) => e.id === current),
+                        "name",
+                      )}
+                      。過去環境の資料も表示します。
+                    </p>
+                  </div>
                 </>
               )}
               {["studies", "my-studies"].includes(page) && (

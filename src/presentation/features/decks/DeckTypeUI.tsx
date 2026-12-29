@@ -5,7 +5,7 @@ import {
   pokemonChoices,
   pokemonFields,
 } from "../../../application/pokemonRecords";
-import { Form, Button, Input } from "../../../shared/ui/Controls";
+import { Form, Button, Input, Disclosure } from "../../../shared/ui/Controls";
 import { SelectControl } from "../../../shared/ui/Select";
 import { DeckDisplay } from "./PokemonIcon";
 import { DeckEnvironmentChoice } from "./DeckEnvironmentChoice";
@@ -106,13 +106,12 @@ export function DeckTypeMaster({
   }, [editingId, mode]);
   return (
     <div className="type-master">
-      {mode === "list" ? (
-        <Button onClick={() => onEdit()}>＋ デッキ種類を登録</Button>
-      ) : (
+      {mode === "form" && (
         <Button onClick={onList}>デッキ種類一覧へ戻る</Button>
       )}
       {mode === "form" && (
         <Form
+          className="deck-type-form"
           key={editing?.id ?? "new"}
           onSubmit={(e) => {
             e.preventDefault();
@@ -130,108 +129,125 @@ export function DeckTypeMaster({
             });
           }}
         >
-          <h2>{editing ? "デッキ種類を編集" : "デッキ種類を登録"}</h2>
-          <p>
-            カードや構築版は不要です。座学の使用デッキ・相手デッキとして選ぶ種類を登録します。
-          </p>
-          <label>
-            デッキ系統
-            <Input
-              name="family"
-              defaultValue={String(editing?.family ?? "")}
-              list="deck-family-list"
-              placeholder="ドラパルト、タケルライコ…"
-              required
-            />
-          </label>
-          <datalist id="deck-family-list">
-            {[...new Set(types.map((t) => String(t.family)))].map((f) => (
-              <option key={f}>{f}</option>
-            ))}
-          </datalist>
-          <label>
-            型の名前（任意）
-            <Input
-              name="variant"
-              defaultValue={String(editing?.variant ?? "")}
-              placeholder="ボムドラパ、バシャドラパ…"
-            />
-          </label>
-          <DeckEnvironmentChoice
-            key={editing?.id ?? "new-environment"}
-            environments={environments}
-            initial={String(editing ? (editing.environment_id ?? "") : current)}
-            current={current}
-            onDirty={onDirty}
-          />
-          <fieldset>
-            <legend>読み込み失敗時の文字アイコン</legend>
-            <div className="icon-choices">
-              {[
-                "◈",
-                "ド",
-                "ラ",
-                "草",
-                "炎",
-                "水",
-                "雷",
-                "超",
-                "闘",
-                "悪",
-                "鋼",
-                "無",
-              ].map((value) => (
-                <Button
-                  type="button"
-                  key={value}
-                  aria-label={`アイコン${value}`}
-                  aria-pressed={icon === value}
-                  onClick={() => setIcon(value)}
-                >
-                  {value}
-                </Button>
-              ))}
-            </div>
-            <label>
-              アイコン文字
-              <Input
-                value={icon}
-                maxLength={8}
-                onChange={(e) => setIcon(e.target.value)}
-                required
+          <div className="deck-type-editor">
+            <div className="deck-type-basics">
+              <h2>基本情報</h2>
+              <p className="muted">
+                カードや構築版は不要です。座学の使用デッキ・相手デッキとして選ぶ種類を登録します。
+              </p>
+              <label>
+                デッキ系統
+                <Input
+                  name="family"
+                  defaultValue={String(editing?.family ?? "")}
+                  list="deck-family-list"
+                  placeholder="ドラパルト、タケルライコ…"
+                  required
+                />
+              </label>
+              <datalist id="deck-family-list">
+                {[...new Set(types.map((t) => String(t.family)))].map((f) => (
+                  <option key={f}>{f}</option>
+                ))}
+              </datalist>
+              <label>
+                型の名前（任意）
+                <Input
+                  name="variant"
+                  defaultValue={String(editing?.variant ?? "")}
+                  placeholder="ボムドラパ、バシャドラパ…"
+                />
+              </label>
+              <DeckEnvironmentChoice
+                key={editing?.id ?? "new-environment"}
+                environments={environments}
+                initial={String(
+                  editing ? (editing.environment_id ?? "") : current,
+                )}
+                current={current}
+                onDirty={onDirty}
               />
-            </label>
-          </fieldset>
-          <PokemonPicker
-            key={editing?.id ?? "new"}
-            value={pokemon}
-            onChange={(next) => {
-              setPokemon(next);
-              onDirty();
-            }}
-          />
-          <Button type="submit">デッキ種類を保存</Button>
-          {editing && (
-            <Button type="button" onClick={() => onEdit()}>
-              新しく登録する
+              <Disclosure className="deck-icon-tools">
+                <summary>文字アイコンを変更</summary>
+                <fieldset>
+                  <legend>読み込み失敗時の文字アイコン</legend>
+                  <div className="icon-choices">
+                    {[
+                      "◈",
+                      "ド",
+                      "ラ",
+                      "草",
+                      "炎",
+                      "水",
+                      "雷",
+                      "超",
+                      "闘",
+                      "悪",
+                      "鋼",
+                      "無",
+                    ].map((value) => (
+                      <Button
+                        type="button"
+                        key={value}
+                        aria-label={`アイコン${value}`}
+                        aria-pressed={icon === value}
+                        onClick={() => setIcon(value)}
+                      >
+                        {value}
+                      </Button>
+                    ))}
+                  </div>
+                  <label>
+                    アイコン文字
+                    <Input
+                      value={icon}
+                      maxLength={8}
+                      onChange={(e) => setIcon(e.target.value)}
+                      required
+                    />
+                  </label>
+                </fieldset>
+              </Disclosure>
+            </div>
+            <div className="deck-type-preview">
+              <PokemonPicker
+                key={editing?.id ?? "new"}
+                value={pokemon}
+                onChange={(next) => {
+                  setPokemon(next);
+                  onDirty();
+                }}
+              />
+            </div>
+          </div>
+          <div className="form-actions">
+            <Button type="submit" variant="primary">
+              デッキ種類を保存
             </Button>
-          )}
+            {editing && (
+              <Button type="button" onClick={() => onEdit()}>
+                新しく登録する
+              </Button>
+            )}
+          </div>
         </Form>
       )}
       {mode === "list" && (
         <div>
-          <label>
-            デッキ種類を名称検索
-            <Input value={query} onChange={(e) => onQuery(e.target.value)} />
-          </label>
-          <p>
-            {
-              types.filter((t) =>
-                `${t.family} ${t.variant} ${t.name}`.includes(query),
-              ).length
-            }
-            件のデッキ種類
-          </p>
+          <div className="section-toolbar deck-search-toolbar">
+            <label>
+              デッキ種類を名称検索
+              <Input value={query} onChange={(e) => onQuery(e.target.value)} />
+            </label>
+            <p>
+              {
+                types.filter((t) =>
+                  `${t.family} ${t.variant} ${t.name}`.includes(query),
+                ).length
+              }
+              件のデッキ種類
+            </p>
+          </div>
           <div className="type-grid">
             {types
               .filter((t) =>
