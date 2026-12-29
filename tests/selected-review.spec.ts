@@ -40,9 +40,7 @@ for (const width of [320, 375, 430, 999, 1000, 1280, 1440, 1920])
       localStorage.setItem("pokeca-demo-v1", JSON.stringify(s));
     });
     await page.reload();
-    await page
-      .getByRole("button", { name: "すべての座学を見る", exact: true })
-      .click();
+    await expect(page.locator(".document-grid")).toBeVisible();
     await page.getByRole("button", { name: "読む・コメント" }).click();
     const paragraph = page.locator(".tiptap p").nth(1);
     await paragraph.scrollIntoViewIfNeeded();

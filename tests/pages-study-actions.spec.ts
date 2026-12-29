@@ -1,3 +1,4 @@
+import { chooseSelect } from "./choose-select";
 import { revealControl } from "./reveal-control";
 import { test, expect } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
@@ -307,13 +308,10 @@ for (const width of [320, 375, 1440])
     await expect(dialog).not.toBeVisible();
     await expect(page.locator(".result-count")).toBeFocused();
     await expect(page.locator(".result-count")).toContainText("1件の座学");
-    await page
-      .getByRole("button", { name: "← 使用デッキの索引へ", exact: true })
-      .click();
-    await expect(
-      page.getByRole("button", { name: /ドラパルト.*1件の座学/ }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: /ドラパルト.*1件の座学/ }).click();
+    await chooseSelect(
+      page.getByRole("combobox", { name: "使用デッキ", exact: true }),
+      { label: "ドラパルト" },
+    );
     await page.locator(".document-grid article").scrollIntoViewIfNeeded();
     await page.screenshot({
       path: `test-results/pages-list-delete-${width}.png`,

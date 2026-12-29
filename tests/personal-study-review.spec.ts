@@ -1,3 +1,4 @@
+import { chooseSelect } from "./choose-select";
 import { revealControl } from "./reveal-control";
 import { openConversationContext } from "./conversation-context";
 import { test, expect } from "@playwright/test";
@@ -77,10 +78,8 @@ for (const width of [320, 375, 1440])
       localStorage.setItem("pokeca-demo-v1", JSON.stringify(s));
     });
     await page.reload();
-    const queue = page.getByLabel("自分が未確認の他の人の座学だけ", {
-      exact: true,
-    });
-    await queue.check();
+    const queue = page.getByRole("combobox", { name: "表示対象", exact: true });
+    await chooseSelect(queue, "unreviewed");
     await expect(page.locator(".document-grid article")).toHaveCount(2);
     await expect(
       page.getByRole("heading", { name: "自分の資料", exact: true }),
@@ -178,7 +177,7 @@ for (const width of [320, 375, 1440])
     await page
       .getByRole("button", { name: "座学ライブラリへ戻る", exact: true })
       .click();
-    await queue.check();
+    await chooseSelect(queue, "unreviewed");
     await expect(page.locator(".document-grid article")).toHaveCount(1);
     await expect(
       page.getByRole("heading", { name: "他人の座学B", exact: true }),
@@ -193,7 +192,7 @@ for (const width of [320, 375, 1440])
       localStorage.setItem("pokeca-demo-v1", JSON.stringify(s));
     });
     await page.reload();
-    await queue.check();
+    await chooseSelect(queue, "unreviewed");
     await expect(page.locator(".document-grid article")).toHaveCount(2);
     await cardA()
       .getByRole("button", { name: "読む・コメント", exact: true })

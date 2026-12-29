@@ -28,9 +28,7 @@ for (const width of [320, 375, 430, 1440])
     await expect(
       page.getByRole("complementary", { name: "架空データ専用デモ" }),
     ).toContainText("本番には接続しません");
-    await page
-      .getByRole("button", { name: "すべての座学を見る", exact: true })
-      .click();
+    await expect(page.locator(".document-grid")).toBeVisible();
     const card = page
       .getByRole("article")
       .filter({

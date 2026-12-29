@@ -112,9 +112,7 @@ for (const width of [320, 375, 430, 999, 1000, 1280, 1440, 1920]) {
       measurements.push({ route, ...record });
     }
     await page.goto(base + "/#/studies");
-    await page
-      .getByRole("button", { name: "すべての座学を見る", exact: true })
-      .click();
+    await expect(page.locator(".document-grid")).toBeVisible();
     const grid = page.locator(".document-grid");
     await expect(grid).toBeVisible();
     if (phase === "after") {

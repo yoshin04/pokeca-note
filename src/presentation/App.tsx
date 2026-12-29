@@ -58,7 +58,6 @@ export function App() {
     setError,
     formatFilter,
     setFormatFilter,
-    setEnvFilter,
     run,
     refresh,
     rows,
@@ -283,7 +282,6 @@ export function App() {
                       value={formatFilter}
                       onChange={(e) => {
                         setFormatFilter(e.target.value);
-                        setEnvFilter("");
                       }}
                     >
                       <option>スタンダード</option>
