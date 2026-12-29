@@ -72,9 +72,8 @@ for (const width of [320, 375, 430, 1440])
       fullPage: true,
     });
     const ranking = await page.locator(".metagame-ranking").boundingBox(),
-      next = await page.locator(".metagame-next").boundingBox();
-    if (width < 1100) expect(next!.y).toBeLessThan(ranking!.y);
-    else expect(ranking!.x + ranking!.width).toBeLessThan(next!.x);
+      next = await page.locator(".metagame-next-summary").boundingBox();
+    expect(next!.y + next!.height).toBeLessThanOrEqual(ranking!.y);
     await feature
       .getByRole("button", { name: "次回の練習に追加", exact: true })
       .click();
