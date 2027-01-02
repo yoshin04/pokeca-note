@@ -1002,6 +1002,7 @@ export function EnvironmentAnalysis({ model }: Props) {
                                               {i > 0 &&
                                                 values[i - 1] !== null && (
                                                   <line
+                                                    pointerEvents="none"
                                                     x1={x(i - 1)}
                                                     x2={x(i)}
                                                     y1={y(values[i - 1]!)}

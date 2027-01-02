@@ -171,6 +171,9 @@ for (const width of [320, 375, 430, 1440])
       ),
     ).toBe(true);
     const point = page.locator(".metagame-chart [role=button]").first();
+    // A following flat segment must not cover an earlier point's hit area.
+    await point.click({ timeout: 5000 });
+    await expect(feature.getByRole("status").last()).toContainText("/16件");
     await point.focus();
     await point.press("Enter");
     await expect(feature.getByRole("status").last()).toContainText("/16件");
@@ -341,4 +344,28 @@ test("admin CSV import keeps last successful result on conflict and can retry sa
           .data.results.length,
     ),
   ).toBe(1);
+});
+
+// Touch uses the same earlier flat point hit area as mouse/keyboard.
+test("flat trend points remain tappable under following segments", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  try {
+    await seed(page);
+    const feature = page.getByRole("region", { name: "環境考察" });
+    const point = page.locator(".metagame-chart [role=button]").first();
+    await point.tap({ timeout: 5000 });
+    await expect(feature.getByRole("status").last()).toContainText("68.8%");
+    await point.focus();
+    await point.press("Space");
+    await expect(point).toBeFocused();
+    await expect(feature.getByRole("status").last()).toContainText("/16件");
+  } finally {
+    await context.close();
+  }
 });
