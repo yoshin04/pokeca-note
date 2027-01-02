@@ -1,3 +1,7 @@
+import {
+  PracticeCalendar,
+  practiceTime,
+} from "../features/practices/PracticeCalendar";
 import { PracticeTargets } from "../features/metagame/PracticeTargets";
 import { PracticePlan } from "../features/practices/PracticePlan";
 import { PracticeLinks } from "../features/practices/PracticeLinks";
@@ -157,18 +161,59 @@ export function PracticesPage({
             >
               <div className="practice-summary">
                 <div className="practice-summary-copy">
-                  <h2 className="practice-theme">{str(p, "title")}</h2>
+                  {page === "practice-detail" && (
+                    <h2 className="practice-theme">{str(p, "title")}</h2>
+                  )}
+                  <div className="practice-date-row">
+                    <p className="practice-datetime">
+                      <time dateTime={str(p, "starts")}>
+                        {practiceTime(p.starts)}
+                      </time>{" "}
+                      〜{" "}
+                      <time dateTime={str(p, "ends")}>
+                        {practiceTime(p.ends)}
+                      </time>
+                      <small>日本時間（Asia/Tokyo）</small>
+                    </p>
+                    {page === "practice-detail" && (
+                      <PracticeCalendar practice={p} />
+                    )}
+                  </div>
+                  {page === "practices" && (
+                    <h2 className="practice-theme">{str(p, "title")}</h2>
+                  )}
                   <small>{environmentBadge(p)}</small>
-                  <p>
-                    {new Date(str(p, "starts")).toLocaleString("ja-JP")} 〜{" "}
-                    {new Date(str(p, "ends")).toLocaleString("ja-JP")}
-                    <br />
-                    {str(p, "location")}
+                  <p className="practice-location">
+                    {str(p, "location") || "場所未設定"}
                   </p>
+                  {rows("participants").some(
+                    (row) => row.practice_id === p.id && row.user_id === user,
+                  ) && (
+                    <p className="practice-personal-state">
+                      <span>参加中</span>
+                      <span>
+                        {rows("practice_plans").find(
+                          (row) =>
+                            row.practice_id === p.id && row.user_id === user,
+                        )?.status === "submitted"
+                          ? "予定提出済み"
+                          : rows("practice_plans").some(
+                                (row) =>
+                                  row.practice_id === p.id &&
+                                  row.user_id === user,
+                              )
+                            ? "予定は下書き"
+                            : "予定は未入力"}
+                      </span>
+                    </p>
+                  )}
                 </div>
                 <div className="row-actions">
                   {p.owner === user && (
-                    <Button onClick={() => setPage("practice-edit", p.id)}>
+                    <Button
+                      className="text-action"
+                      onClick={() => setPage("practice-edit", p.id)}
+                    >
                       この練習回を編集
                     </Button>
                   )}
@@ -183,18 +228,61 @@ export function PracticesPage({
                 <>
                   <PracticeTargets key={`${user}/${p.id}`} practiceId={p.id} />
                   <div className="practice-workspace">
-                    {rows("participants").some(
-                      (r) => r.practice_id === p.id && r.user_id === user,
-                    ) && (
-                      <PracticePlan
-                        key={`${p.id}/${user}`}
-                        practice={p}
-                        user={user}
-                        rows={rows}
-                        refresh={message}
-                        onStudies={() => setPage("my-studies")}
-                      />
-                    )}
+                    <div className="practice-preparation">
+                      {rows("participants").some(
+                        (r) => r.practice_id === p.id && r.user_id === user,
+                      ) && (
+                        <PracticePlan
+                          key={`${p.id}/${user}`}
+                          practice={p}
+                          user={user}
+                          rows={rows}
+                          refresh={message}
+                          onStudies={() => setPage("my-studies")}
+                        />
+                      )}
+                      <section className="practice-shared">
+                        {" "}
+                        <h3>この回で共有された座学</h3>
+                        {rows("documents")
+                          .filter(
+                            (d) =>
+                              d.practice_id === p.id ||
+                              rows("practice_studies").some(
+                                (r) =>
+                                  r.practice_id === p.id &&
+                                  r.document_id === d.id,
+                              ),
+                          )
+                          .map((d) => (
+                            <Button
+                              key={d.id}
+                              onClick={() => open(d, true, p.id)}
+                            >
+                              {str(d, "title")}
+                              {d.snapshot ? "（旧共有資料）" : "（原本・最新）"}
+                            </Button>
+                          ))}
+                        <Button
+                          onClick={() =>
+                            open({
+                              id: "",
+                              owner: user,
+                              kind: "reflection",
+                              environment_id: p.environment_id,
+                              title: str(p, "title") + "の振り返り",
+                              metadata: {},
+                              body: {
+                                type: "doc",
+                                content: [{ type: "paragraph" }],
+                              },
+                            })
+                          }
+                        >
+                          非公開の振り返りを書く
+                        </Button>
+                      </section>
+                    </div>
                     <PracticeMembers
                       key={p.id}
                       practice={p}
@@ -205,90 +293,13 @@ export function PracticesPage({
                       rpc={rpc}
                       refresh={message}
                     />
-                    <Button
-                      onClick={() =>
-                        open({
-                          id: "",
-                          owner: user,
-                          kind: "reflection",
-                          environment_id: p.environment_id,
-                          title: str(p, "title") + "の振り返り",
-                          metadata: {},
-                          body: {
-                            type: "doc",
-                            content: [{ type: "paragraph" }],
-                          },
-                        })
-                      }
-                    >
-                      非公開の振り返りを書く
-                    </Button>
-                    <h3>この回で共有された座学</h3>
-                    {rows("documents")
-                      .filter(
-                        (d) =>
-                          d.practice_id === p.id ||
-                          rows("practice_studies").some(
-                            (r) =>
-                              r.practice_id === p.id && r.document_id === d.id,
-                          ),
-                      )
-                      .map((d) => (
-                        <Button key={d.id} onClick={() => open(d, true, p.id)}>
-                          {str(d, "title")}
-                          {d.snapshot ? "（旧共有資料）" : "（原本・最新）"}
-                        </Button>
-                      ))}
                   </div>
-                  <details className="practice-management">
-                    <summary>予定への追加・参加リンクの管理</summary>
-                    <small>
-                      予定には固定名「ポケカ練習会」・日時・場所のみ含みます。テーマ詳細は出力しません。
-                    </small>
-                    <div className="toolbar">
-                      <Button
-                        onClick={() =>
-                          void run(async () => {
-                            const c = calendar({
-                              id: p.id,
-                              title: str(p, "title"),
-                              location: str(p, "location"),
-                              starts: str(p, "starts"),
-                              ends: str(p, "ends"),
-                            });
-                            const url = URL.createObjectURL(
-                              new Blob([c.ics], {
-                                type: "text/calendar;charset=utf-8",
-                              }),
-                            );
-                            const a = document.createElement("a");
-                            a.href = url;
-                            a.download = "practice.ics";
-                            a.click();
-                            URL.revokeObjectURL(url);
-                          })
-                        }
-                      >
-                        ICSを保存
-                      </Button>
-                      <a
-                        target="_blank"
-                        rel="noreferrer"
-                        href={
-                          calendar({
-                            id: p.id,
-                            title: str(p, "title"),
-                            location: str(p, "location"),
-                            starts: str(p, "starts"),
-                            ends: str(p, "ends"),
-                          }).google
-                        }
-                      >
-                        Google予定へ追加
-                      </a>
-                    </div>
-                    {p.owner === user && <PracticeLinks practiceId={p.id} />}
-                  </details>
+                  {p.owner === user && (
+                    <details className="practice-management">
+                      <summary>参加リンクの管理</summary>
+                      <PracticeLinks practiceId={p.id} />
+                    </details>
+                  )}
                 </>
               )}
             </article>
