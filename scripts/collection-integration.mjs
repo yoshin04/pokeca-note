@@ -345,11 +345,22 @@ try {
       COLLECTION_RUN_ID: entryId,
     },
     {
-      rpcFetch: (url, opts) =>
-        fetch(
+      rpcFetch: async (url, opts) => {
+        const response = await fetch(
           status.API_URL + url.slice(web.COLLECTION_SUPABASE_URL.length),
           opts,
-        ),
+        );
+        if (!response.ok) {
+          const failure = await response
+            .clone()
+            .json()
+            .catch(() => ({}));
+          throw Error(
+            `Isolated collector RPC ${url.split("/").at(-1)}: HTTP ${response.status}, ${failure.code ?? "unknown"}, ${failure.message ?? "request failed"}`,
+          );
+        }
+        return response;
+      },
       now: Date.parse("2026-12-28"),
       pause: async () => {},
       fetchPage: async (url, { consume }) => {
