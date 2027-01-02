@@ -181,18 +181,26 @@ test("real Supabase adapter saves, freezes construction, uploads, reviews and sh
   await page.getByLabel("開始（端末の時間帯）").fill("2026-12-19T18:00");
   await page.getByLabel("終了（端末の時間帯）").fill("2026-12-19T20:00");
   await page.getByRole("button", { name: "練習回を作成" }).click();
-  await page.locator(".practice-management > summary").click();
-  await expect(page.getByRole("button", { name: "ICSを保存" })).toBeVisible();
+  await page
+    .getByRole("button", { name: "カレンダーに追加", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "予定ファイルを保存（.ics）" }),
+  ).toBeVisible();
   expect(
     await page.locator(".practice-theme").evaluate((e) => e.textContent),
   ).toBe("HTTP回\n非公開のテーマ詳細");
   expect(
     decodeURIComponent(
       (await page
-        .getByRole("link", { name: "Google予定へ追加" })
+        .getByRole("link", { name: "Googleカレンダーで開く" })
         .getAttribute("href")) ?? "",
     ),
   ).not.toContain("非公開");
+  await page
+    .getByRole("dialog", { name: "カレンダーに追加", exact: true })
+    .getByRole("button", { name: "閉じる", exact: true })
+    .click();
   await page.getByText("この練習回を編集", { exact: true }).click();
   await page
     .getByRole("textbox", { name: "テーマ", exact: true })

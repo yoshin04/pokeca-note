@@ -5,7 +5,7 @@ import {
 const escapeICS = (s: string) =>
   s
     .replace(/\\/g, "\\\\")
-    .replace(/\r?\n/g, "\\n")
+    .replace(/\r\n|\r|\n/g, "\\n")
     .replace(/,/g, "\\,")
     .replace(/;/g, "\\;");
 export function calendar(p: {
@@ -31,7 +31,7 @@ export function calendar(p: {
     "VERSION:2.0",
     "PRODID:-//Pokeca Note//JA",
     "BEGIN:VEVENT",
-    `UID:${p.id}@pokeca-note.local`,
+    `UID:${escapeICS(p.id)}@pokeca-note.local`,
     `DTSTAMP:${stamp(new Date().toISOString())}`,
     `DTSTART:${start}`,
     `DTEND:${end}`,

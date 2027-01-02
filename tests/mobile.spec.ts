@@ -48,7 +48,16 @@ test("mobile demo creates, searches, reviews, reference-shares, and changes envi
   await page.getByLabel("開始（端末の時間帯）").fill("2026-12-19T18:00");
   await page.getByLabel("終了（端末の時間帯）").fill("2026-12-19T20:00");
   await page.getByRole("button", { name: "練習回を作成" }).click();
-  await expect(page.getByRole("button", { name: "ICSを保存" })).toBeVisible();
+  await page
+    .getByRole("button", { name: "カレンダーに追加", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "予定ファイルを保存（.ics）" }),
+  ).toBeVisible();
+  await page
+    .getByRole("dialog", { name: "カレンダーに追加", exact: true })
+    .getByRole("button", { name: "閉じる", exact: true })
+    .click();
   await page
     .getByRole("button", { name: "座学ライブラリ", exact: true })
     .click();
@@ -481,9 +490,12 @@ test("practice theme preserves multiple lines and remains outside calendar expor
     await page.locator(".practice-theme").evaluate((e) => e.textContent),
   ).toBe(edited);
   await page.getByRole("button", { name: "詳細・参加者・座学" }).click();
+  await page
+    .getByRole("button", { name: "カレンダーに追加", exact: true })
+    .click();
   const href = decodeURIComponent(
     (await page
-      .getByRole("link", { name: "Google予定へ追加" })
+      .getByRole("link", { name: "Googleカレンダーで開く" })
       .getAttribute("href")) ?? "",
   );
   expect(href).toContain("ポケカ練習会");
