@@ -1,3 +1,4 @@
+import { Dashboard, chartColors, chartGlyphs, chartDashes } from "./Dashboard";
 import { CollectionPanel } from "./CollectionPanel";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -62,7 +63,7 @@ function TrendPlot({ children }: { children: (width: number) => ReactNode }) {
     const node = container.current;
     if (!node) return;
     const observer = new ResizeObserver(([entry]) => {
-      setWidth(Math.min(660, entry.contentRect.width));
+      setWidth(entry.contentRect.width);
     });
     observer.observe(node);
     return () => observer.disconnect();
@@ -125,7 +126,6 @@ export function EnvironmentAnalysis({ model }: Props) {
     [format, setFormat] = useState(""),
     [reg, setReg] = useState(""),
     [coverage, setCoverage] = useState(""),
-    [tab, setTab] = useState("overview"),
     [family, setFamily] = useState(""),
     [detailTab, setDetailTab] = useState("types"),
     [variant, setVariant] = useState<string>(),
@@ -237,9 +237,9 @@ export function EnvironmentAnalysis({ model }: Props) {
   };
   const data = comparison(events, w),
     previous = previousWindow(w);
-  const recommendation = data.groups.find(
-    (g) => g.delta !== null && g.delta >= 2,
-  );
+  const recommendation = data.groups
+    .filter((g) => g.delta !== null && g.delta >= 2)
+    .sort((a, b) => b.delta! - a.delta!)[0];
   const selectedFamily = family || recommendation?.family || "";
   const scoped = aggregate(events, w, selectedFamily),
     oldScoped = aggregate(events, previous, selectedFamily);
@@ -433,15 +433,14 @@ export function EnvironmentAnalysis({ model }: Props) {
     to: shift(to, -7 * (weeks - i - 1)),
     from: shift(to, -7 * (weeks - i - 1) - 6),
   }));
-  const trendFamilies = aggregate(events, {
+  const paletteFamilies = aggregate(events, {
     ...w,
     from:
       completeFrom && completeFrom > shift(to, -41)
         ? completeFrom
         : shift(to, -41),
-  })
-    .groups.slice(0, 3)
-    .map((g) => g.family);
+  }).groups.map((group) => group.family);
+  const trendFamilies = paletteFamilies.slice(0, 4);
   const enabled = series === null ? trendFamilies : series;
   const activeSeries = trendFamilies.filter(
     (g) => enabled.includes(g) && (scope === "all" || scope === g),
@@ -516,7 +515,11 @@ export function EnvironmentAnalysis({ model }: Props) {
   return (
     <section className="metagame" aria-label="環境考察">
       <div className="metagame-title">
-        <h2>{family ? selectedFamily : "入賞データ"}</h2>
+        {family ? (
+          <h2>{selectedFamily}</h2>
+        ) : (
+          <span className="dashboard-kicker">METAGAME REPORT</span>
+        )}
         {fetching && <span role="status">読込中…</span>}
       </div>
       <p className="muted">
@@ -567,16 +570,7 @@ export function EnvironmentAnalysis({ model }: Props) {
               {f} · {r} · {c}
             </p>
             <p className="metagame-meta">
-              {w.from}〜{w.to} ·{" "}
-              {data.current.available ? (
-                <>
-                  <b>{data.current.total}件</b> / {data.current.events.length}
-                  大会
-                </>
-              ) : (
-                <b>集計不可（表示上限外）</b>
-              )}
-              <br />
+              {w.from}〜{w.to} · <br />
               最終取込成功 {time(snapshot.lastSuccess)} ·
               全大会・全入賞を網羅していません。
               <Button onClick={() => setDialog("sources")}>
@@ -804,45 +798,430 @@ export function EnvironmentAnalysis({ model }: Props) {
                 </>
               ) : (
                 <>
-                  <div
-                    className="metagame-tabs"
-                    role="group"
-                    aria-label="環境の表示"
-                  >
-                    {[
-                      ["overview", "環境・次の練習"],
-                      ["trend", "推移を見る"],
-                    ].map(([id, label]) => (
-                      <Button
-                        key={id}
-                        aria-pressed={tab === id}
-                        onClick={() => {
-                          setNotice(undefined);
-                          setTab(id);
-                        }}
+                  <Dashboard
+                    data={data}
+                    events={events}
+                    windows={chartWindows}
+                    families={paletteFamilies}
+                    choose={chooseFamily}
+                    chart={
+                      <section
+                        className="dashboard-trend"
+                        id="environment-trend"
                       >
-                        {label}
-                      </Button>
-                    ))}
-                  </div>
-                  {tab === "overview" ? (
-                    <>
-                      {recommendation && (
-                        <section
-                          className="metagame-next-summary"
-                          aria-label="次に練習したい対面"
-                        >
-                          <div>
-                            <h3>次に練習したい対面</h3>
-                            <b>{recommendation.family}</b>
-                            <p>
-                              入賞シェア {points(recommendation.delta)}{" "}
-                              {recommendation.reference
-                                ? "· 少数件の参考表示"
-                                : ""}
-                            </p>
+                        <div className="dashboard-cardhead">
+                          <h3>入賞シェアの推移</h3>
+                          <span>週単位 · %</span>
+                        </div>
+                        <p className="muted">
+                          淡い帯は選択した集計期間。線・記号・色で系統を区別します。
+                        </p>
+                        <details className="dashboard-chart-settings">
+                          <summary>推移の表示設定</summary>{" "}
+                          <div className="metagame-filters">
+                            <label>
+                              推移の期間
+                              <SelectControl
+                                value={weeks}
+                                onChange={(e) => {
+                                  setWeeks(Number(e.target.value));
+                                  setPoint("");
+                                }}
+                              >
+                                <option value={6}>直近6週間</option>
+                                <option value={4}>直近4週間</option>
+                              </SelectControl>
+                            </label>
+                            <label>
+                              表示系統
+                              <SelectControl
+                                value={scope}
+                                onChange={(e) => {
+                                  setScope(e.target.value);
+                                  setPoint("");
+                                }}
+                              >
+                                <option value="all">上位4系統</option>
+                                {trendFamilies.map((g) => (
+                                  <option key={g}>{g}</option>
+                                ))}
+                              </SelectControl>
+                            </label>
                           </div>
-                          <div className="toolbar">
+                        </details>
+                        <div className="metagame-legend">
+                          {trendFamilies.map((g, i) => (
+                            <Button
+                              key={g}
+                              style={{ color: chartColors[i] }}
+                              aria-pressed={enabled.includes(g)}
+                              onClick={() => {
+                                setSeries(
+                                  enabled.includes(g)
+                                    ? enabled.filter((x) => x !== g)
+                                    : [...enabled, g],
+                                );
+                                setPoint("");
+                              }}
+                            >
+                              {chartGlyphs[i]} {g}
+                            </Button>
+                          ))}
+                        </div>
+                        {activeSeries.length ? (
+                          <TrendPlot>
+                            {(plotWidth) => {
+                              const left = 55;
+                              const span = plotWidth - left - 35;
+                              const x = (i: number) =>
+                                left + (i * span) / (weeks - 1);
+                              const markerStep = Math.min(
+                                12,
+                                span / (weeks - 1) / 4,
+                              );
+                              const hitRadius = Math.max(
+                                1,
+                                Math.min(6, markerStep / 2 - 0.5),
+                              );
+                              const maximum = Math.max(
+                                0,
+                                ...chartWindows.flatMap((cw) => {
+                                  const week = aggregate(events, cw);
+                                  return activeSeries.map((name) =>
+                                    week.total
+                                      ? (week.groups.find(
+                                          (g) => g.family === name,
+                                        )?.share ?? 0)
+                                      : 0,
+                                  );
+                                }),
+                              );
+                              const step =
+                                maximum >= 75
+                                  ? 25
+                                  : Math.max(5, Math.ceil(maximum / 3 / 5) * 5);
+                              const ceiling = maximum >= 75 ? 100 : step * 3;
+                              const ticks = Array.from(
+                                { length: maximum >= 75 ? 5 : 4 },
+                                (_, i) => i * step,
+                              );
+                              const y = (value: number) =>
+                                255 - (value / ceiling) * 220;
+                              const markerOffset = (
+                                i: number,
+                                family: string,
+                                value: number,
+                              ) => {
+                                const sample = aggregate(
+                                  events,
+                                  chartWindows[i],
+                                );
+                                const near = activeSeries.filter(
+                                  (name) =>
+                                    Math.abs(
+                                      y(
+                                        sample.groups.find(
+                                          (group) => group.family === name,
+                                        )?.share ?? 0,
+                                      ) - y(value),
+                                    ) < 12,
+                                );
+                                return (
+                                  (near.indexOf(family) -
+                                    (near.length - 1) / 2) *
+                                  markerStep
+                                );
+                              };
+                              return (
+                                <svg
+                                  viewBox={`0 0 ${plotWidth} 300`}
+                                  role="group"
+                                  aria-label="入賞シェア推移。縦軸%、横軸各週。点と週別ボタンを選択できます。"
+                                >
+                                  <rect
+                                    x={Math.max(
+                                      left,
+                                      x(weeks - 1 - (period / 7 - 0.5)),
+                                    )}
+                                    y="35"
+                                    width={
+                                      plotWidth -
+                                      35 -
+                                      Math.max(
+                                        left,
+                                        x(weeks - 1 - (period / 7 - 0.5)),
+                                      )
+                                    }
+                                    height="220"
+                                    fill="#f1f4f9"
+                                  />
+                                  {ticks.map((n) => (
+                                    <g key={n}>
+                                      <line
+                                        x1="45"
+                                        x2={plotWidth - 20}
+                                        y1={y(n)}
+                                        y2={y(n)}
+                                        stroke="#cbd2dc"
+                                      />
+                                      <text
+                                        x="40"
+                                        y={y(n) + 4}
+                                        textAnchor="end"
+                                      >
+                                        {n}%
+                                      </text>
+                                    </g>
+                                  ))}
+                                  {chartWindows.map((cw, i) => (
+                                    <text
+                                      key={cw.to}
+                                      x={x(i)}
+                                      y="285"
+                                      fontSize={plotWidth < 400 ? 11 : 13}
+                                      textAnchor="middle"
+                                    >
+                                      {cw.from.slice(5).replace("-", "/")}
+                                    </text>
+                                  ))}
+                                  {activeSeries.map((g) => {
+                                    const index = trendFamilies.indexOf(g),
+                                      values = chartWindows.map((cw) => {
+                                        const d = aggregate(events, cw);
+                                        return d.total
+                                          ? (d.groups.find(
+                                              (x) => x.family === g,
+                                            )?.share ?? 0)
+                                          : null;
+                                      });
+                                    return (
+                                      <g key={g} stroke={chartColors[index]}>
+                                        {values.map((n, i) =>
+                                          n === null ? null : (
+                                            <g key={i}>
+                                              {i > 0 &&
+                                                values[i - 1] !== null && (
+                                                  <line
+                                                    x1={x(i - 1)}
+                                                    x2={x(i)}
+                                                    y1={y(values[i - 1]!)}
+                                                    y2={y(n)}
+                                                    strokeWidth="3"
+                                                    strokeDasharray={
+                                                      chartDashes[index]
+                                                    }
+                                                  />
+                                                )}
+                                              <g
+                                                role="button"
+                                                transform={`translate(${markerOffset(i, g, n)} 0)`}
+                                                tabIndex={0}
+                                                aria-label={`${chartWindows[i].from}週 ${g} ${percent(n)}`}
+                                                onClick={() => {
+                                                  const cw = chartWindows[i],
+                                                    d = aggregate(events, cw),
+                                                    prev = aggregate(
+                                                      events,
+                                                      previousWindow(cw),
+                                                    ),
+                                                    count =
+                                                      d.groups.find(
+                                                        (x) => x.family === g,
+                                                      )?.count ?? 0,
+                                                    old =
+                                                      prev.groups.find(
+                                                        (x) => x.family === g,
+                                                      )?.count ?? 0;
+                                                  setPoint(
+                                                    `${cw.from}週 ${g} ${count}/${d.total}件 ${percent(n)} 前週比${points(prev.total ? n - (old / prev.total) * 100 : null)}`,
+                                                  );
+                                                }}
+                                                onKeyDown={(e) => {
+                                                  if (
+                                                    e.key === "Enter" ||
+                                                    e.key === " "
+                                                  ) {
+                                                    e.preventDefault();
+                                                    e.currentTarget.dispatchEvent(
+                                                      new MouseEvent("click", {
+                                                        bubbles: true,
+                                                      }),
+                                                    );
+                                                  }
+                                                }}
+                                              >
+                                                <circle
+                                                  cx={x(i)}
+                                                  cy={y(n)}
+                                                  r={hitRadius}
+                                                  fill="transparent"
+                                                  stroke="none"
+                                                />
+                                                {index === 0 ? (
+                                                  <circle
+                                                    cx={x(i)}
+                                                    cy={y(n)}
+                                                    r="3.5"
+                                                    fill="white"
+                                                    strokeWidth="1.8"
+                                                  />
+                                                ) : index === 1 ? (
+                                                  <rect
+                                                    x={x(i) - 3}
+                                                    y={y(n) - 3}
+                                                    width="6"
+                                                    height="6"
+                                                    transform={`rotate(45 ${x(i)} ${y(n)})`}
+                                                    fill="white"
+                                                    strokeWidth="1.8"
+                                                  />
+                                                ) : index === 2 ? (
+                                                  <path
+                                                    d={`M${x(i)},${y(n) - 4} l4,7 h-8 Z`}
+                                                    fill="white"
+                                                    strokeWidth="1.8"
+                                                  />
+                                                ) : (
+                                                  <rect
+                                                    x={x(i) - 3}
+                                                    y={y(n) - 3}
+                                                    width="6"
+                                                    height="6"
+                                                    fill="white"
+                                                    strokeWidth="1.8"
+                                                  />
+                                                )}
+                                              </g>
+                                            </g>
+                                          ),
+                                        )}
+                                      </g>
+                                    );
+                                  })}
+                                </svg>
+                              );
+                            }}
+                          </TrendPlot>
+                        ) : (
+                          <p>
+                            {trendFamilies.length
+                              ? "凡例を選択して推移を表示してください。"
+                              : "推移を表示できる観測がありません。"}
+                          </p>
+                        )}
+                        {chartWindows.some(
+                          (cw) => aggregate(events, cw).total === 0,
+                        ) && (
+                          <p>
+                            欠損または上限外の週があります。0%として補完しません。
+                          </p>
+                        )}
+                        <details className="metagame-chart-data">
+                          <summary>週別データを選ぶ</summary>
+                          {chartWindows.map((cw) => {
+                            const d = aggregate(events, cw);
+                            return (
+                              <div key={cw.to}>
+                                <b>
+                                  {cw.from}〜{cw.to}
+                                </b>
+                                {!d.total ? (
+                                  <p>
+                                    {d.available
+                                      ? "欠損週（0%ではありません）"
+                                      : "表示上限外（集計不可）"}
+                                  </p>
+                                ) : (
+                                  activeSeries.map((g) => {
+                                    const count =
+                                      d.groups.find((x) => x.family === g)
+                                        ?.count ?? 0;
+                                    const prev = aggregate(
+                                        events,
+                                        previousWindow(cw),
+                                      ),
+                                      old =
+                                        prev.groups.find((x) => x.family === g)
+                                          ?.count ?? 0;
+                                    const label = `${cw.from}週 ${g} ${count}/${d.total}件 ${percent((count / d.total) * 100)} 前週比${points(prev.total ? (count / d.total) * 100 - (old / prev.total) * 100 : null)}`;
+                                    return (
+                                      <Button
+                                        key={g}
+                                        onClick={() => setPoint(label)}
+                                      >
+                                        {g} {percent((count / d.total) * 100)}
+                                      </Button>
+                                    );
+                                  })
+                                )}
+                              </div>
+                            );
+                          })}
+                        </details>
+                        <p role="status">
+                          {point ||
+                            "週別のボタンを選ぶと、件数・母数・前週差を表示します。"}
+                        </p>
+                        <p className="muted">
+                          未表示の系統を含め各週100%。欠損週の線はつなぎません。
+                        </p>
+                      </section>
+                    }
+                    insight={
+                      <section
+                        className="metagame-notes metagame-next-summary dashboard-insight"
+                        aria-label="変化から次の練習へ"
+                      >
+                        <span className="dashboard-kicker">
+                          CHANGE → PRACTICE
+                        </span>
+                        <h3>
+                          {recommendation
+                            ? `${recommendation.family}の変化を、次の練習へ。`
+                            : "入賞の変化から、次の練習へ。"}
+                        </h3>
+                        {recommendation ? (
+                          <>
+                            <strong className="dashboard-rise">
+                              {points(recommendation.delta)}
+                            </strong>
+                            <p>
+                              {oldScoped.rows.length}件 → {scoped.rows.length}件
+                              ·{" "}
+                              {recommendation.reference
+                                ? "少数件の参考表示"
+                                : "収集対象内の変化"}
+                            </p>
+                          </>
+                        ) : (
+                          <p>
+                            比較可能な増加候補はありません。入賞一覧から系統を選んでください。
+                          </p>
+                        )}
+                        <span className="metagame-tag">
+                          ルール・テンプレ生成
+                        </span>
+                        <details>
+                          <summary>観測事実・仮説・練習の考え方</summary>
+                          <h4>観測事実</h4>
+                          <p>{fact}</p>
+                          <h4>仮説</h4>
+                          <p>{hypothesis}</p>
+                          <h4>次の練習</h4>
+                          <p>{proposal}</p>
+                        </details>
+                        {selectedFamily && (
+                          <>
+                            <Button onClick={() => setDialog("evidence")}>
+                              根拠・生成ルール
+                            </Button>
+                            <Button onClick={() => setDialog("note")}>
+                              座学の下書きにする
+                            </Button>
+                          </>
+                        )}
+                        {recommendation && (
+                          <div className="dashboard-practice">
                             {practiceAction}
                             <Button
                               onClick={() =>
@@ -851,354 +1230,13 @@ export function EnvironmentAnalysis({ model }: Props) {
                             >
                               型・対面座学を見る
                             </Button>
+                            <h4>関連する座学</h4>
+                            {relatedLinks}
                           </div>
-                        </section>
-                      )}
-                      <div className="metagame-grid metagame-overview">
-                        <section className="metagame-ranking">
-                          <h3>入賞シェア</h3>
-                          <p className="muted">
-                            収集対象内の割合 · 前期間のシェア順位→今回順位 /
-                            差pt
-                          </p>
-                          {!recommendation && (
-                            <p className="muted">
-                              比較可能な増加候補はありません。入賞一覧から系統を選んでください。
-                            </p>
-                          )}
-                          {data.groups.slice(0, 8).map((g) => (
-                            <Button
-                              className="metagame-rank"
-                              key={g.family}
-                              onClick={() => chooseFamily(g.family)}
-                            >
-                              <span>
-                                {g.previousRank ?? "—"}→{g.rank}
-                              </span>
-                              <span>
-                                {g.family}
-                                <small>
-                                  {g.count}/{data.current.total}件{" "}
-                                  {g.reference ? "· 参考" : ""}
-                                </small>
-                              </span>
-                              <span>
-                                {percent(g.share)}
-                                <small>{points(g.delta)}</small>
-                              </span>
-                            </Button>
-                          ))}
-                          {data.groups.length > 8 && (
-                            <p>
-                              その他：
-                              {data.groups
-                                .slice(8)
-                                .reduce((n, g) => n + g.count, 0)}
-                              /{data.current.total}件 ·{" "}
-                              {percent(
-                                data.groups
-                                  .slice(8)
-                                  .reduce((n, g) => n + (g.share ?? 0), 0),
-                              )}
-                            </p>
-                          )}
-                          {!data.current.total && (
-                            <p>
-                              {data.current.available
-                                ? "対象期間のデータがないため、シェア・順位・差は — です。"
-                                : "表示上限外の期間を含むため、シェア・順位・差は表示しません。"}
-                            </p>
-                          )}
-                        </section>
-                        <section className="metagame-notes">
-                          <h3>今週の考察メモ</h3>
-                          <span className="metagame-tag">
-                            ルール・テンプレ生成
-                          </span>
-                          <h4>観測事実</h4>
-                          <p>{fact}</p>
-                          <details>
-                            <summary>仮説・次の練習の考え方</summary>
-                            <h4>仮説</h4>
-                            <p>{hypothesis}</p>
-                            <h4>次の練習</h4>
-                            <p>{proposal}</p>
-                          </details>
-                          {selectedFamily && (
-                            <>
-                              <Button onClick={() => setDialog("evidence")}>
-                                根拠・生成ルール
-                              </Button>
-                              <Button onClick={() => setDialog("note")}>
-                                座学の下書きにする
-                              </Button>
-                            </>
-                          )}
-                        </section>
-                      </div>
-                    </>
-                  ) : (
-                    <section>
-                      <h3>入賞シェアの推移</h3>
-                      <div className="metagame-filters">
-                        <label>
-                          推移の期間
-                          <SelectControl
-                            value={weeks}
-                            onChange={(e) => {
-                              setWeeks(Number(e.target.value));
-                              setPoint("");
-                            }}
-                          >
-                            <option value={6}>直近6週間</option>
-                            <option value={4}>直近4週間</option>
-                          </SelectControl>
-                        </label>
-                        <label>
-                          表示系統
-                          <SelectControl
-                            value={scope}
-                            onChange={(e) => {
-                              setScope(e.target.value);
-                              setPoint("");
-                            }}
-                          >
-                            <option value="all">上位3系統</option>
-                            {trendFamilies.map((g) => (
-                              <option key={g}>{g}</option>
-                            ))}
-                          </SelectControl>
-                        </label>
-                      </div>
-                      <div className="metagame-legend">
-                        {trendFamilies.map((g, i) => (
-                          <Button
-                            key={g}
-                            aria-pressed={enabled.includes(g)}
-                            onClick={() => {
-                              setSeries(
-                                enabled.includes(g)
-                                  ? enabled.filter((x) => x !== g)
-                                  : [...enabled, g],
-                              );
-                              setPoint("");
-                            }}
-                          >
-                            {["●", "◆", "▲"][i]} {g}
-                          </Button>
-                        ))}
-                      </div>
-                      {activeSeries.length ? (
-                        <TrendPlot>
-                          {(plotWidth) => {
-                            const left = plotWidth >= 660 ? 55 : 45;
-                            const span = plotWidth - left - 35;
-                            const x = (i: number) =>
-                              left + (i * span) / (weeks - 1);
-                            const hitRadius = Math.min(
-                              24,
-                              span / (weeks - 1) / 2 - 2,
-                            );
-                            return (
-                              <svg
-                                viewBox={`0 0 ${plotWidth} 300`}
-                                role="group"
-                                aria-label="入賞シェア推移。縦軸%、横軸各週。点と週別ボタンを選択できます。"
-                              >
-                                {[0, 25, 50, 75, 100].map((n) => (
-                                  <g key={n}>
-                                    <line
-                                      x1="45"
-                                      x2={plotWidth - 20}
-                                      y1={255 - n * 2.2}
-                                      y2={255 - n * 2.2}
-                                      stroke="#cbd2dc"
-                                    />
-                                    <text
-                                      x="40"
-                                      y={259 - n * 2.2}
-                                      textAnchor="end"
-                                    >
-                                      {n}%
-                                    </text>
-                                  </g>
-                                ))}
-                                {chartWindows.map((cw, i) => (
-                                  <text
-                                    key={cw.to}
-                                    x={x(i)}
-                                    y="285"
-                                    fontSize={plotWidth < 400 ? 11 : 13}
-                                    textAnchor="middle"
-                                  >
-                                    {cw.from.slice(5).replace("-", "/")}
-                                  </text>
-                                ))}
-                                {activeSeries.map((g) => {
-                                  const index = trendFamilies.indexOf(g),
-                                    values = chartWindows.map((cw) => {
-                                      const d = aggregate(events, cw);
-                                      return d.total
-                                        ? (d.groups.find((x) => x.family === g)
-                                            ?.share ?? 0)
-                                        : null;
-                                    });
-                                  return (
-                                    <g
-                                      key={g}
-                                      stroke={
-                                        ["#203b70", "#9b532a", "#586b27"][index]
-                                      }
-                                    >
-                                      {values.map((n, i) =>
-                                        n === null ? null : (
-                                          <g key={i}>
-                                            {i > 0 &&
-                                              values[i - 1] !== null && (
-                                                <line
-                                                  x1={x(i - 1)}
-                                                  x2={x(i)}
-                                                  y1={
-                                                    255 - values[i - 1]! * 2.2
-                                                  }
-                                                  y2={255 - n * 2.2}
-                                                  strokeWidth="3"
-                                                  strokeDasharray={
-                                                    ["", "8 5", "2 5"][index]
-                                                  }
-                                                />
-                                              )}
-                                            <g
-                                              role="button"
-                                              tabIndex={0}
-                                              aria-label={`${chartWindows[i].from}週 ${g} ${percent(n)}`}
-                                              onClick={() => {
-                                                const cw = chartWindows[i],
-                                                  d = aggregate(events, cw),
-                                                  prev = aggregate(
-                                                    events,
-                                                    previousWindow(cw),
-                                                  ),
-                                                  count =
-                                                    d.groups.find(
-                                                      (x) => x.family === g,
-                                                    )?.count ?? 0,
-                                                  old =
-                                                    prev.groups.find(
-                                                      (x) => x.family === g,
-                                                    )?.count ?? 0;
-                                                setPoint(
-                                                  `${cw.from}週 ${g} ${count}/${d.total}件 ${percent(n)} 前週比${points(prev.total ? n - (old / prev.total) * 100 : null)}`,
-                                                );
-                                              }}
-                                              onKeyDown={(e) => {
-                                                if (
-                                                  e.key === "Enter" ||
-                                                  e.key === " "
-                                                ) {
-                                                  e.preventDefault();
-                                                  e.currentTarget.dispatchEvent(
-                                                    new MouseEvent("click", {
-                                                      bubbles: true,
-                                                    }),
-                                                  );
-                                                }
-                                              }}
-                                            >
-                                              <circle
-                                                cx={x(i)}
-                                                cy={255 - n * 2.2}
-                                                r={hitRadius}
-                                                fill="transparent"
-                                                stroke="none"
-                                              />
-                                              <text
-                                                x={x(i)}
-                                                y={260 - n * 2.2}
-                                                textAnchor="middle"
-                                                fill={
-                                                  [
-                                                    "#203b70",
-                                                    "#9b532a",
-                                                    "#586b27",
-                                                  ][index]
-                                                }
-                                                stroke="none"
-                                              >
-                                                {["●", "◆", "▲"][index]}
-                                              </text>
-                                            </g>
-                                          </g>
-                                        ),
-                                      )}
-                                    </g>
-                                  );
-                                })}
-                              </svg>
-                            );
-                          }}
-                        </TrendPlot>
-                      ) : (
-                        <p>凡例を選択して推移を表示してください。</p>
-                      )}
-                      {chartWindows.some(
-                        (cw) => aggregate(events, cw).total === 0,
-                      ) && (
-                        <p>
-                          欠損または上限外の週があります。0%として補完しません。
-                        </p>
-                      )}
-                      <details className="metagame-chart-data">
-                        <summary>週別データを選ぶ</summary>
-                        {chartWindows.map((cw) => {
-                          const d = aggregate(events, cw);
-                          return (
-                            <div key={cw.to}>
-                              <b>
-                                {cw.from}〜{cw.to}
-                              </b>
-                              {!d.total ? (
-                                <p>
-                                  {d.available
-                                    ? "欠損週（0%ではありません）"
-                                    : "表示上限外（集計不可）"}
-                                </p>
-                              ) : (
-                                activeSeries.map((g) => {
-                                  const count =
-                                    d.groups.find((x) => x.family === g)
-                                      ?.count ?? 0;
-                                  const prev = aggregate(
-                                      events,
-                                      previousWindow(cw),
-                                    ),
-                                    old =
-                                      prev.groups.find((x) => x.family === g)
-                                        ?.count ?? 0;
-                                  const label = `${cw.from}週 ${g} ${count}/${d.total}件 ${percent((count / d.total) * 100)} 前週比${points(prev.total ? (count / d.total) * 100 - (old / prev.total) * 100 : null)}`;
-                                  return (
-                                    <Button
-                                      key={g}
-                                      onClick={() => setPoint(label)}
-                                    >
-                                      {g} {percent((count / d.total) * 100)}
-                                    </Button>
-                                  );
-                                })
-                              )}
-                            </div>
-                          );
-                        })}
-                      </details>
-                      <p role="status">
-                        {point ||
-                          "週別のボタンを選ぶと、件数・母数・前週差を表示します。"}
-                      </p>
-                      <p className="muted">
-                        未表示の系統を含め各週100%。欠損週の線はつなぎません。
-                      </p>
-                    </section>
-                  )}
+                        )}
+                      </section>
+                    }
+                  />
                 </>
               )}
             </>
