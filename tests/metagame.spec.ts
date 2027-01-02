@@ -73,7 +73,19 @@ for (const width of [320, 375, 430, 1440])
     });
     const ranking = await page.locator(".metagame-ranking").boundingBox(),
       next = await page.locator(".metagame-next-summary").boundingBox();
-    expect(next!.y + next!.height).toBeLessThanOrEqual(ranking!.y);
+    if (width < 1100) expect(next!.y).toBeGreaterThan(ranking!.y);
+    else expect(next!.x).toBeGreaterThan(ranking!.x + ranking!.width);
+    await expect(page.locator(".dashboard-composition")).toContainText("16件");
+    const shares = await page
+      .locator(".dashboard-donut circle")
+      .evaluateAll((nodes) =>
+        nodes.reduce(
+          (sum, n) =>
+            sum + Number(n.getAttribute("stroke-dasharray")!.split(" ")[0]),
+          0,
+        ),
+      );
+    expect(shares).toBeCloseTo(100);
     await feature
       .getByRole("button", { name: "次回の練習に追加", exact: true })
       .click();
@@ -112,9 +124,7 @@ for (const width of [320, 375, 430, 1440])
     await expect(
       feature.getByText("練習候補への追加を取り消しました。", { exact: true }),
     ).toBeVisible();
-    await feature
-      .getByRole("button", { name: "推移を見る", exact: true })
-      .click();
+    await page.locator("#environment-trend").scrollIntoViewIfNeeded();
     await expect(page.locator(".metagame-chart")).toBeVisible();
     const plot = page.locator(".metagame-chart");
     await expect
@@ -133,6 +143,15 @@ for (const width of [320, 375, 430, 1440])
         .locator("svg")
         .evaluate((svg) => getComputedStyle(svg).fontSize),
     ).toBe("13px");
+    for (const marker of await plot
+      .getByRole("button", { name: /週 架空.*50%$/ })
+      .all()) {
+      const family = (await marker.getAttribute("aria-label"))!
+        .split("週 ")[1]
+        .split(" ")[0];
+      await marker.click();
+      await expect(feature.getByRole("status").last()).toContainText(family);
+    }
     await latest.click();
     await expect(feature.getByRole("status").last()).toContainText(
       "8/16件 50%",
@@ -163,9 +182,7 @@ for (const width of [320, 375, 430, 1440])
       }),
     ).toBeVisible();
     await page.locator(".metagame-legend button").first().click();
-    await feature
-      .getByRole("button", { name: "環境・次の練習", exact: true })
-      .click();
+    await page.locator(".metagame-ranking").scrollIntoViewIfNeeded();
     await page
       .locator(".metagame-rank")
       .filter({ hasText: "架空ドラパルト" })
@@ -242,7 +259,7 @@ for (const mode of ["empty", "no-cards", "gap", "stale"])
       );
       await expect(f.locator("table")).toHaveCount(0);
     } else if (mode === "gap") {
-      await f.getByRole("button", { name: "推移を見る", exact: true }).click();
+      await page.locator("#environment-trend").scrollIntoViewIfNeeded();
       await expect(f).toContainText("欠損週（0%ではありません）");
     } else await expect(f.getByRole("alert")).toContainText("最終成功");
   });

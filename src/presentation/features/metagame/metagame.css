@@ -360,3 +360,393 @@ main[data-navigation="true"] .metagame {
     margin-top: 12px;
   }
 }
+/* Approved dashboard: actual observations remain the sole source of every value. */
+.dashboard-kicker {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  font-weight: 750;
+  color: #8a7641;
+}
+.metagame-summary {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.metagame-summary .metagame-meta {
+  flex: 1 1 360px;
+  text-align: right;
+  font-size: 12px;
+}
+.metagame-summary .metagame-filters > div {
+  padding: 3px;
+  background: #e8edf3;
+  border-radius: 8px;
+}
+.metagame-summary .metagame-filters > div button {
+  border: 0;
+  background: transparent;
+  min-height: 44px;
+}
+.metagame-summary .metagame-filters > div button[aria-pressed="true"] {
+  background: white;
+  color: var(--navy);
+  box-shadow: 0 2px 5px #203b7010;
+}
+.dashboard-metrics {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.dashboard-metrics > div {
+  border-right: 1px solid var(--border);
+  padding-right: 24px;
+  min-width: 0;
+}
+.dashboard-metrics > div:last-child {
+  border: 0;
+}
+.dashboard-metrics span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.dashboard-metrics strong {
+  font-size: 27px;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--navy);
+}
+.dashboard-metrics small {
+  font-size: 12px;
+  color: var(--muted);
+  margin-left: 8px;
+  overflow-wrap: anywhere;
+}
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2.1fr) minmax(280px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.dashboard-grid > section {
+  border: 1px solid #e3e8ef;
+  border-radius: 13px;
+  background: white;
+  padding: 22px;
+  margin: 0;
+  min-width: 0;
+}
+.dashboard-grid .metagame-ranking {
+  order: initial;
+}
+.dashboard-cardhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dashboard-cardhead h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.dashboard-cardhead > span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.dashboard-trend > .muted {
+  font-size: 12px;
+  margin: 8px 0;
+}
+.dashboard-trend .metagame-filters {
+  margin-top: 12px;
+  gap: 8px 12px;
+}
+.dashboard-trend .metagame-filters > label {
+  flex: 1 1 160px;
+  max-width: 240px;
+  font-size: 12px;
+}
+.dashboard-trend .select-trigger {
+  min-height: 44px;
+  padding-block: 6px;
+  font-size: 12px;
+}
+.dashboard-trend .metagame-legend {
+  gap: 4px;
+  margin: 8px 0;
+}
+.dashboard-trend .metagame-legend button {
+  border: 1px solid transparent;
+  padding: 6px 8px;
+  font-size: 12px;
+  min-height: 44px;
+}
+.dashboard-trend .metagame-legend button[aria-pressed="true"] {
+  background: #f5f7fa;
+  border-color: #e3e8ef;
+}
+.dashboard-trend .metagame-legend button[aria-pressed="false"] {
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+.dashboard-trend .metagame-chart {
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+}
+.dashboard-trend .metagame-chart svg {
+  color: var(--muted);
+}
+.dashboard-trend .metagame-chart-data {
+  font-size: 12px;
+  margin: 0;
+}
+.dashboard-trend > p[role="status"] {
+  padding: 10px;
+  margin: 6px 0;
+  background: #f1f4f9;
+  border-radius: 8px;
+  font-size: 12px;
+  min-height: 42px;
+}
+.dashboard-donut {
+  width: 190px;
+  aspect-ratio: 1;
+  margin: 20px auto;
+  position: relative;
+}
+.dashboard-donut svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.dashboard-donut > div {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.dashboard-donut strong {
+  font-size: 29px;
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-donut span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.dashboard-mix-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.dashboard-mix-legend li {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 12px;
+}
+.dashboard-mix-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.dashboard-mix-legend small {
+  grid-column: 2/-1;
+  color: var(--muted);
+  font-size: 11px;
+}
+.dashboard-composition > .muted {
+  font-size: 11px;
+  margin-bottom: 0;
+}
+.dashboard-rank-head,
+.dashboard-ranking .metagame-rank {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 80px 90px 85px;
+  gap: 12px;
+  align-items: center;
+}
+.dashboard-rank-head {
+  margin-top: 20px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11px;
+}
+.dashboard-ranking .metagame-rank {
+  padding: 17px 0;
+  min-height: 80px;
+}
+.dashboard-ranking .metagame-rank:hover {
+  background: #f6f8fb;
+}
+.dashboard-ranking .metagame-rank > span:nth-last-child(-n + 2) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-ranking .metagame-rank small {
+  font-size: 11px;
+  font-weight: 400;
+}
+.dashboard-rank-number {
+  color: #8290a5;
+  font-size: 14px;
+}
+.dashboard-family {
+  font-weight: 700;
+}
+.dashboard-spark {
+  width: 100%;
+  height: 30px;
+  overflow: visible;
+}
+.dashboard-delta {
+  color: var(--navy);
+  font-size: 13px;
+}
+.dashboard-grid .dashboard-insight {
+  display: block;
+  background: #203b70;
+  color: white;
+}
+.dashboard-insight .dashboard-kicker,
+.dashboard-insight .muted {
+  color: #d9e2f1;
+}
+.dashboard-insight h3 {
+  margin: 12px 0 8px;
+  font-size: 23px;
+  line-height: 1.45;
+}
+.dashboard-insight .dashboard-rise {
+  display: block;
+  font-size: 34px;
+  letter-spacing: -0.5px;
+}
+.dashboard-insight p {
+  font-size: 13px;
+}
+.dashboard-insight .metagame-tag {
+  background: #ffffff20;
+  color: white;
+}
+.dashboard-insight button[data-variant="secondary"] {
+  background: transparent;
+  border-color: #a9bad3;
+  color: white;
+  margin: 4px 6px 4px 0;
+}
+.dashboard-insight .dashboard-practice {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #ffffff40;
+}
+.dashboard-insight .dashboard-practice h4 {
+  font-size: 12px;
+  color: #d9e2f1;
+}
+.dashboard-insight details > summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+}
+@media (max-width: 1100px) {
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .dashboard-grid > section {
+    padding: 16px;
+  }
+  .dashboard-composition {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+  }
+  .dashboard-composition .dashboard-cardhead,
+  .dashboard-composition > .muted {
+    grid-column: 1/-1;
+  }
+  .dashboard-donut {
+    width: 110px;
+    margin: 0;
+  }
+  .dashboard-donut strong {
+    font-size: 23px;
+  }
+  .dashboard-mix-legend {
+    gap: 8px;
+  }
+  .dashboard-trend .metagame-filters > label {
+    flex: 1;
+    max-width: none;
+  }
+  .dashboard-metrics {
+    gap: 16px;
+  }
+  .dashboard-metrics > div {
+    flex: 1;
+    padding-right: 12px;
+  }
+  .dashboard-metrics small {
+    display: block;
+    margin: 3px 0 0;
+  }
+  .dashboard-metrics strong small {
+    display: inline;
+    margin-left: 5px;
+  }
+  .metagame-summary .metagame-meta {
+    text-align: left;
+  }
+  .dashboard-rank-head,
+  .dashboard-ranking .metagame-rank {
+    grid-template-columns: 22px minmax(0, 1fr) 42px 50px 54px;
+    gap: 6px;
+  }
+  .dashboard-ranking .metagame-rank {
+    font-size: 12px;
+    padding: 13px 0;
+  }
+  .dashboard-ranking .metagame-rank small {
+    font-size: 10px;
+  }
+  .dashboard-rank-head {
+    font-size: 10px;
+  }
+  .dashboard-rank-head > span:nth-child(3) {
+    font-size: 0;
+  }
+  .dashboard-insight h3 {
+    font-size: 21px;
+  }
+}
+.dashboard-chart-settings {
+  margin-top: 8px;
+  font-size: 12px;
+}
+.dashboard-chart-settings summary {
+  cursor: pointer;
+  min-height: 36px;
+  align-content: center;
+  text-align: right;
+  color: var(--muted);
+}
+.dashboard-chart-settings .metagame-filters {
+  margin-bottom: 12px;
+}
+.dashboard-trend .metagame-chart svg text {
+  fill: var(--muted);
+}
+.dashboard-trend .metagame-chart svg [role="button"] text {
+  fill: inherit;
+}

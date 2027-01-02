@@ -267,7 +267,9 @@ export function App() {
                       ? model.selected
                         ? "座学を編集"
                         : "座学を書く"
-                      : pageLabel(page)}
+                      : page === "environments"
+                        ? "環境を知って、次の一戦へ。"
+                        : pageLabel(page)}
                   </h1>
                 )}
                 {["studies", "my-studies"].includes(page) && (
