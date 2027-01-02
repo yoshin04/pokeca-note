@@ -86,6 +86,8 @@ export function PracticeCalendar({ practice }: { practice: StoredRecord }) {
             <Button
               onClick={() => {
                 if (!allow("file")) return;
+                setMessage("");
+                setError("");
                 try {
                   downloadText(
                     links!.ics,

@@ -135,6 +135,47 @@ for (const width of [320, 375, 430, 1440, 1920])
         return w.calendarRevocations.length;
       }),
     ).toBe(1);
+    if (width === 375) {
+      await page.evaluate(() => {
+        const saved = URL.createObjectURL;
+        const w = window as unknown as { restoreCalendarCreate: () => void };
+        w.restoreCalendarCreate = () => {
+          URL.createObjectURL = saved;
+        };
+        URL.createObjectURL = () => {
+          throw Error("injected file preparation failure");
+        };
+      });
+      await dialog
+        .getByRole("button", {
+          name: "予定ファイルを保存（.ics）",
+          exact: true,
+        })
+        .click();
+      await expect(dialog.getByRole("alert")).toContainText("準備できません");
+      await expect(dialog.getByRole("status")).toHaveCount(0);
+      await page.evaluate(() => {
+        const w = window as unknown as { restoreCalendarCreate: () => void };
+        w.restoreCalendarCreate();
+      });
+      await page.clock.fastForward(1001);
+      const retry = page.waitForEvent("download");
+      await dialog
+        .getByRole("button", {
+          name: "予定ファイルを保存（.ics）",
+          exact: true,
+        })
+        .click();
+      await retry;
+      await expect(dialog.getByRole("status")).toContainText(
+        "ダウンロードを開始",
+      );
+      await expect(dialog.getByRole("alert")).toHaveCount(0);
+      await dialog.getByRole("button", { name: "閉じる", exact: true }).click();
+      await trigger.click();
+      await expect(dialog.getByRole("status")).toHaveCount(0);
+      await expect(dialog.getByRole("alert")).toHaveCount(0);
+    }
     let popups = 0;
     page.on("popup", () => popups++);
     const popupReady = page.waitForEvent("popup");
