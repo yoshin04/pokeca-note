@@ -18,3 +18,5 @@ PCは推移+現在構成、注目デッキ+変化から練習の2×2。SPは同�
 既存metagame browser回帰に、ドーナツ100%と同率markerの各選択を追加。
 独立技術/UIは固定headと固定previewで別途確認。本件環境dashboardの本番反映は本人承認範囲だが、CI/独立確認成功後にguardを通す。
 練習UI/calendar（item167）は別PRでpreviewまで、本番は別判断。
+
+折れ線は表示専用（pointer-events: none）とし、後続の横ばい区間が古い週の点を覆っても点のクリック・tapを遮らない。点のkeyboard/focusと欠損週の線切断は維持する。
