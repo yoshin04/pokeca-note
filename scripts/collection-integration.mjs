@@ -30,6 +30,18 @@ const opt = { auth: { persistSession: false, autoRefreshToken: false } },
   imports = [];
 const key = () => crypto.randomUUID(),
   eventId = "98" + Date.now();
+// The real DB validates page receipts against its current JST date, even with an injected collector clock.
+const fixtureNow = Date.now();
+const jstDay = (offset) =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tokyo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(fixtureNow + offset * 86400000));
+const fixtureDate = jstDay(-1),
+  fixtureURL = `https://pokekameshi.com/cityleague${fixtureDate.replaceAll("-", "")}/`;
+const alternateURL = `https://pokekameshi.com/cityleague${jstDay(-2).replaceAll("-", "")}/`;
 async function ok(p) {
   const r = await p;
   if (r.error)
@@ -113,7 +125,7 @@ try {
     request(tokens[0], {
       action: "enqueue",
       request: req,
-      url: "https://pokekameshi.com/cityleague20261227/",
+      url: fixtureURL,
     }),
     web,
     fetcher,
@@ -125,7 +137,7 @@ try {
   const ack = await ok(
     owner.rpc("collection_enqueue", {
       request_key: req,
-      source_url: "https://pokekameshi.com/cityleague20261227/",
+      source_url: fixtureURL,
     }),
   );
   assert.equal(ack, job);
@@ -138,7 +150,7 @@ try {
   );
   const aliasA = key(),
     aliasB = key(),
-    sameURL = "https://pokekameshi.com/cityleague20261227/";
+    sameURL = fixtureURL;
   const aliases = await Promise.all(
     [
       owner.rpc("collection_enqueue", {
@@ -154,7 +166,7 @@ try {
   assert.deepEqual(aliases, [job, job]);
   const changedAlias = await pending.rpc("collection_enqueue", {
     request_key: aliasB,
-    source_url: "https://pokekameshi.com/cityleague20261226/",
+    source_url: alternateURL,
   });
   assert.equal(changedAlias.error?.code, "22023");
   const changedRetry = await pending.rpc("collection_enqueue", {
@@ -176,7 +188,7 @@ try {
   );
   const ranks = [1, 2, 4, 4, 8, 8, 8, 8, 16, 16, 16, 16, 16, 16, 16, 16];
   const html =
-    `<h1>シティリーグ12/27</h1><div class="entry-content"><h2>架空会場</h2><a href="https://players.pokemon-card.com/event/detail/${eventId}/result">公式結果</a>` +
+    `<h1>シティリーグ${fixtureDate.slice(5).replace("-", "/")}</h1><div class="entry-content"><h2>架空会場</h2><a href="https://players.pokemon-card.com/event/detail/${eventId}/result">公式結果</a>` +
     ranks
       .map(
         (r, i) =>
@@ -185,7 +197,7 @@ try {
       .join("") +
     "</div>";
   const result = await collect(claim, {
-    now: Date.parse("2026-12-28T00:00:00Z"),
+    now: fixtureNow,
     pause: async () => {},
     consume: () =>
       ok(
@@ -321,7 +333,7 @@ try {
   const nextId = eventId + "1";
   const extra = structuredClone(result.records);
   extra[0].event.eventId = nextId;
-  extra[0].event.title = "シティリーグ 2026-12-27 / 大会" + nextId;
+  extra[0].event.title = `シティリーグ ${fixtureDate} / 大会${nextId}`;
   const partial = await daily([...changed, ...extra]);
   events.push(nextId);
   assert.equal(partial.summary.registered, 16);
@@ -361,13 +373,13 @@ try {
         }
         return response;
       },
-      now: Date.parse("2026-12-28"),
+      now: fixtureNow,
       pause: async () => {},
       fetchPage: async (url, { consume }) => {
         await consume();
         if (url.endsWith("robots.txt")) return "User-agent: *\nAllow: /";
         if (/\/feed\/?$/.test(url))
-          return `<rss><item><title>シティリーグ</title><link>https://pokekameshi.com/cityleague20261227/</link><pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate></item></rss>`;
+          return `<rss><item><title>シティリーグ</title><link>${fixtureURL}</link><pubDate>${new Date(fixtureDate + "T00:00:00Z").toUTCString()}</pubDate></item></rss>`;
         return html;
       },
     },
